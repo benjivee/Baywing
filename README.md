@@ -60,6 +60,16 @@ Weapon loads and damage are simplified for the game.
 
 Readouts use War Thunder's metric units (km/h, metres, m/s). There is one speed, the true speed through the air; stall marks and speed limits are shown to match it. Knots and feet are available under Units in the menu.
 
+## Landings and crashes
+
+Each aircraft stands on its own landing gear, with springs, dampers, tyres and strength worked out from its weight, size and landing speed. Carrier aircraft get stronger legs. Struts compress and rebound, so a bounce comes from the physics. Tyres spin up, grip, skid, lock and burst, and a wet or icy runway takes longer to stop on.
+
+What a crash does depends on speed, angle, weight and the part that hits first. Legs fold, propellers stop, engines, wing pieces, fin and tail come off, and the rest flies or slides on with what is left. Aircraft can also land on the belly, ditch, burn, or collide in the air.
+
+On the way down a panel shows speed, descent, height, landing angle, the runway line, crosswind, gear and flaps. After landing you get a result from Perfect to Crash landing, with the figures and the reasons.
+
+After a crash: Enter for the options, Backspace to fly again, V (C with classic keys) for another camera, Y for the replay. The crash camera and the slow motion can be changed in Settings.
+
 ## Display, cameras and sound
 
 - Outside the cockpit, a flight display shows heading, speed, Mach, G, throttle with afterburner, altitude, climb, fuel left, and only the gear, flap, airbrake and weapon readouts that matter at the time. Warnings flash above it.
@@ -122,6 +132,7 @@ Gamepads, joysticks and touch screens also work. The full list is under Controls
 
 ## Code
 
+- `js/gear.js`: landing gear and airframe strength of every aircraft; `js/contact.js`: tyres, struts, impacts, water and damage; `js/landing.js`: judges a landing; `js/wreck.js`: loose parts, sparks, dust and marks
 - `js/physics.js`: six-degree-of-freedom flight model, engines, landing gear, control laws and autopilot
 - `js/fleet.js`: the hangar, one compact row of data per aircraft; `js/aircraft.js`: six hand-tuned aircraft
 - `js/shapes.js`: the outline of each aircraft in metres (fuselage, wing, tail, intakes, canopy); `js/airframe.js`: turns it into a 3D model; `js/models.js`: shapes, paint and the six detailed models; `js/cockpit.js` and `js/instruments.js`: cockpits, displays and HUD
@@ -136,7 +147,7 @@ Gamepads, joysticks and touch screens also work. The full list is under Controls
 - `js/thumbs.js` and `assets/hangar/`: the aircraft pictures in the menu. After changing an aircraft's shape, redraw them with `tools/thumbs.mjs`
 - `js/hud.js`: the flight display outside the cockpit; `js/audio.js`: all sound
 - `js/main.js`: menu, input, cameras, callouts and the approach logic
-- `test/loadout.test.mjs`: cards and weapon loads of every aircraft; `test/flight.test.mjs`: takeoff, handling and automatic landing in every aircraft; `test/handling.test.mjs`: turns, stalls, failures and runway state; `test/performance.test.mjs`: climb, top speed, ceiling and stall against the published figures in `test/reference.mjs`. Run `npm install`, then `npm test`
+- `test/loadout.test.mjs`: cards and weapon loads of every aircraft; `test/flight.test.mjs`: takeoff, handling and automatic landing in every aircraft; `test/landing.test.mjs`: landings, crashes and ditchings in every aircraft; `test/handling.test.mjs`: turns, stalls, failures and runway state; `test/performance.test.mjs`: climb, top speed, ceiling and stall against the published figures in `test/reference.mjs`. Run `npm install`, then `npm test`
 - `tools/isles.py`: generates the Tarrow Isles. The other scripts in `tools/` made the San Francisco Bay files. They download public Sentinel-2, Overture Maps, Terrain Tiles and OurAirports data
 
 ## Data credits

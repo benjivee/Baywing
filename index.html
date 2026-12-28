@@ -99,6 +99,7 @@
     <label>Landing runway<select id="ils"></select></label>
     <p id="ap-note"></p>
   </section>
+  <section id="landing" class="result" role="status" aria-label="Landing results" hidden></section>
   <div id="pbox" hidden><section aria-label="Paused"><h2>Paused</h2><button id="p-go" class="main">Resume</button><button id="p-again">Restart flight</button><button id="p-train">Training</button><button id="p-rep">Watch replay</button><button id="p-set">Settings</button><button id="p-help">Controls</button><button id="p-menu">Back to the hangar</button></section></div>
   <div id="touch" hidden>
     <div id="pad"><i></i></div><div id="thr"><i></i><b>Throttle</b></div>
@@ -111,11 +112,13 @@
   <label>Controls<select id="control"><option value="aim">Mouse aim: War Thunder style</option><option value="keys">Classic keys or joystick</option></select></label>
   <label>Flight help<select id="assist"><option value="1">Assisted: holds your flight path</option><option value="0">Full realism: you trim by hand</option></select></label><p id="assistnote"></p>
   <label>Units<select id="units"></select></label>
+  <label>Camera after a crash<select id="crashcam"><option value="cinema">Outside: circles the impact</option><option value="stay">Stay in the view you had, cockpit too</option><option value="free">Free: you move it</option></select></label>
+  <label>Slow motion at impact<select id="slowmo"><option value="1">On</option><option value="0">Off</option></select></label>
   <label>Graphics<select id="quality"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="ultra">Ultra</option></select></label><p id="gpu"></p></div>
   <form method="dialog"><button>Done</button></form></dialog>
 <dialog id="tdlg"><h2 tabindex="-1" autofocus>Training</h2><div class="go"><button id="t-go">Start exercise</button><button id="t-stop" class="plain">Stop this exercise</button><form method="dialog"><button class="plain">Back</button></form></div></dialog>
 <dialog id="help"><h2 tabindex="-1" autofocus>Controls</h2><h3>Combat</h3><div id="fight" class="keys"></div><h3>Flying</h3><div id="keys" class="keys"></div><p id="mousehelp"></p><p id="firsthelp"></p><form method="dialog"><button>Close</button></form></dialog>
-<dialog id="end"><h2 id="endtitle"></h2><p id="endtext"></p><div class="go"><button id="again">Fly again</button><button id="airagain" class="plain" hidden>Start in the air</button><button id="e-rep" class="plain">Watch replay</button><button id="keep" class="plain" hidden>Keep flying</button><button id="tomenu" class="plain">Back to the hangar</button></div></dialog>
+<dialog id="end"><h2 id="endtitle"></h2><p id="endtext"></p><section id="endland" class="result" aria-label="Landing results" hidden></section><div class="go"><button id="again">Fly again</button><button id="airagain" class="plain" hidden>Start in the air</button><button id="e-rep" class="plain">Watch replay</button><button id="e-look" class="plain">Look around</button><button id="keep" class="plain" hidden>Keep flying</button><button id="tomenu" class="plain">Back to the hangar</button></div></dialog>
 
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/utils/":"./vendor/three/"}}</script>
 <script type="module" src="js/main.js"></script>

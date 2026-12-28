@@ -4,6 +4,7 @@
 import { AIRCRAFT } from './aircraft.js';
 import { isa, maxDry, waveCD, G, KT, FT } from './physics.js';
 import { characterise, indK } from './aero.js';
+import { groundData } from './gear.js';
 const D = Math.PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
 export const CATEGORIES = [['ga', 'Small propeller planes'], ['biz', 'Private and business jets'], ['air', 'Passenger planes'], ['fgt', 'Fighter jets'], ['bmb', 'Bombers and attack aircraft'], ['crg', 'Cargo and transport planes'], ['his', 'Historical aircraft'], ['spc', 'Special and unusual aircraft'], ['exp', 'Experimental and futuristic aircraft']];
@@ -198,4 +199,4 @@ function eyeOf(s, r) { const { z0 } = s.geo, L = s.L, h = s.h; if (s.uav) return
 
 const MINE = { b738: ['air', 39.5, 3.76, 4], a320: ['air', 37.6, 3.95, 4.14], b744: ['air', 70.6, 6.5, 7.8], f16: ['fgt', 15.06, 1.5, 1.6], f22: ['fgt', 18.9, 3.5, 1.7], a10: ['bmb', 16.26, 1.25, 1.8] };
 export const FLEET = {}; for (const id in R) { const r = R[id]; if (r) FLEET[id] = build(id, r); else { const s = AIRCRAFT[id], [cat, L, w, h] = MINE[id]; FLEET[id] = Object.assign(s, { id, cat, L, w, h, size: s.b, hud: s.kind === 'fighter' }); } }
-for (const id in SPEED) matchSpeed(FLEET[id], SPEED[id]); for (const id in CLIMB) matchClimb(FLEET[id], CLIMB[id]); for (const id in FLEET) characterise(FLEET[id]);
+for (const id in SPEED) matchSpeed(FLEET[id], SPEED[id]); for (const id in CLIMB) matchClimb(FLEET[id], CLIMB[id]); for (const id in FLEET) { characterise(FLEET[id]); groundData(FLEET[id]); }

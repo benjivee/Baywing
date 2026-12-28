@@ -103,10 +103,10 @@ export class Builder {
       a.me.quaternion.setFromAxisAngle(a.ax, r * (a.sign || 1)); }
   }
   gearLights(f, dt, night, t) { const Q = this.q;
-    const k = f.gearPos, e = k * k * (3 - 2 * k); this.gear?.forEach(g => { g.g.visible = k > .03; Q.setFromAxisAngle(g.ax, g.ang * (1 - e)); g.g.quaternion.copy(Q); const c = f.contacts[g.n]; if (g.steer && k > .98) g.g.rotation.y = -f.in.yaw * .5 * Math.max(.05, 1 - f.gs / 45); g.sl.position.y = c ? c.d + (g.dy || 0) : 0; const v = c && c.on ? f.gs / g.r : (g.v || 0) * .985; g.v = v; g.spin.forEach(w => w.rotation.x -= v * dt); });
+    const k = f.gearPos, e = k * k * (3 - 2 * k); this.gear?.forEach(g => { g.g.visible = k > .03; Q.setFromAxisAngle(g.ax, g.ang * (1 - e)); g.g.quaternion.copy(Q); const c = f.contacts[g.n]; if (g.steer && k > .98) g.g.rotation.y = -f.in.yaw * .5 * Math.max(.05, 1 - f.gs / 45); g.sl.position.y = c ? c.d + (g.dy || 0) : 0; const v = c ? (c.om ?? 0) / g.r : 0; g.v = v; g.spin.forEach(w => w.rotation.x -= v * dt); });
     this.bays?.forEach(d => { d.g.visible = k > .02; const o = Math.min(1, k * 2.2) * 94 * D; for (const [m, q] of d.d) m.rotation.z = q * o; });
     if (!this.lm) return; this.lm.material.uniforms.uS.value = Math.min(.9, .12 + f.s.b * .012) * (1 + night * .8);
-    const c = this.lm.geometry.attributes.color; this.lights.forEach((l, i) => { let v = 0; if (l.kind === 'nav') v = .25 + night * .9; else if (l.kind === 'strobe') { const q = (t + (l.c[0] > .9 && l.c[1] < .5 ? .5 : 0)) % 1.15; v = q < .05 || (q > .13 && q < .17) ? 3.4 : 0; } else if (l.kind === 'land') v = (f.gearPos > .9 || f.pos.y < 3000) && f.lightsOn !== false ? .8 + night * 1.6 : 0; else if (l.kind === 'form') v = night * .25; if (l.kind === 'land') v = -v; c.setXYZ(i, l.c[0] * v * l.s, l.c[1] * v * l.s, l.c[2] * v * l.s); }); c.needsUpdate = true;
+    const c = this.lm.geometry.attributes.color; this.lights.forEach((l, i) => { let v = 0; if (l.kind === 'nav') v = .25 + night * .9; else if (l.kind === 'strobe') { const q = (t + (l.c[0] > .9 && l.c[1] < .5 ? .5 : 0)) % 1.15; v = q < .05 || (q > .13 && q < .17) ? 3.4 : 0; } else if (l.kind === 'land') v = (f.gearPos > .9 || f.pos.y < 3000) && f.lightsOn !== false ? .8 + night * 1.6 : 0; else if (l.kind === 'form') v = night * .25; const B = f.body; if (B?.v && (Math.abs(l.p.x) > (l.p.x < 0 ? B.cut[0] : B.cut[1]) * f.s.b / 2 + .1 || B.lost.has('tail') && l.p.z > f.s.L * .3)) v = 0; if (l.kind === 'land') v = -v; c.setXYZ(i, l.c[0] * v * l.s, l.c[1] * v * l.s, l.c[2] * v * l.s); }); c.needsUpdate = true;
   }
 }
 

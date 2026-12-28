@@ -2,11 +2,11 @@
 import * as T from 'three';
 import { DEG, wrapPi } from './physics.js';
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), ease = (r, dt) => 1 - Math.exp(-dt * r);
-export const VIEWS = ['chase', 'cockpit', 'gun', 'orbit', 'free', 'flyby', 'cinema', 'tower'], VNAME = { chase: 'Chase', cockpit: 'Cockpit', gun: 'Gun camera', orbit: 'Orbit', free: 'Free', flyby: 'Fly-by', cinema: 'Cinematic', tower: 'Tower' };
+export const VIEWS = ['chase', 'cockpit', 'gun', 'orbit', 'free', 'flyby', 'cinema', 'tower'], VNAME = { chase: 'Chase', cockpit: 'Cockpit', gun: 'Gun camera', orbit: 'Orbit', free: 'Free', flyby: 'Fly-by', cinema: 'Cinematic', tower: 'Tower', impact: 'Crash camera' };
 const UP = V(0, 1, 0);
 export class Cameras {
   constructor(cam, world) { this.cam = cam; this.world = world; this.free = { yaw: 0, pitch: .12, sy: 0, sp: .12 }; this.q = new T.Quaternion(); this.a = new T.Quaternion(); this.e = new T.Euler(0, 0, 0, 'YXZ'); this.v = V(); this.w = V(); this.head = V(); this.headV = V(); this.lag = V(); this.lookV = V(); this.zoom = 1; this.t = 0; this.fly = null; this.shot = null; this.reset(); }
-  reset(f) { this.ok = false; this.fly = null; this.shot = null; this.lag.set(0, 0, 0); this.head.set(0, 0, 0); this.headV.set(0, 0, 0); this.pv = null; if (f) { this.free.yaw = this.free.sy = f.hdg - .5; this.free.pitch = this.free.sp = .14; } }
+  reset(f) { this.ok = false; this.fly = null; this.shot = null; this.imp = null; this.lag.set(0, 0, 0); this.head.set(0, 0, 0); this.headV.set(0, 0, 0); this.pv = null; if (f) { this.free.yaw = this.free.sy = f.hdg - .5; this.free.pitch = this.free.sp = .14; } }
   // Smooth shaking: a few slow waves in place of random jumps
   shakeAt(k, n) { const t = this.t; return k * (Math.sin(t * 31.7 + n * 2.1) * .5 + Math.sin(t * 47.3 + n * 5.3) * .3 + Math.sin(t * 73.1 + n) * .2); }
   // How the aircraft's own acceleration pushes the camera and the pilot about
@@ -31,6 +31,15 @@ export class Cameras {
   from(f) { this.blend = { t: 0, p: this.cam.position.clone().sub(f.pos), q: this.cam.quaternion.clone() }; }
   look(p) { this.cam.up.copy(UP); this.cam.lookAt(p); }
   orbitView(f, orbit, b) { const d = b * 1.3 * this.zoom, a = f.hdg + Math.PI + orbit.yaw, e = orbit.pitch, p = f.pos; this.cam.position.set(p.x + Math.sin(a) * Math.cos(e) * d, p.y + Math.sin(e) * d, p.z - Math.cos(a) * Math.cos(e) * d); this.look(p); return 50; }
+  // Stands beside the place where it happens, slides along with the wreck and circles slowly. at: where the impact was, for a replay
+  impact(f, b, dt, at) {
+    const c = this.cam, W = this.world(), p = f.pos; if (!this.imp) { const l = Math.hypot(f.vel.x, f.vel.z), fx = l > 3 ? f.vel.x / l : Math.sin(f.hdg), fz = l > 3 ? f.vel.z / l : -Math.cos(f.hdg), sd = this.sd = -(this.sd || 1), o = at || p, a = Math.min(l * .5, b * 1.6), q = V(o.x + fx * a - fz * b * 1.5 * sd, 0, o.z + fz * a + fx * b * 1.5 * sd); q.y = Math.max(o.y + b * .32, W.height(q.x, q.z) + 2.5); this.imp = { c: q, l: at ? V().copy(p) : V().copy(p), sd, t: 0 }; }
+    const S = this.imp; S.t += dt; S.l.lerp(p, ease(at ? 12 : 7, dt)); const dx = S.c.x - S.l.x, dz = S.c.z - S.l.z, d = Math.hypot(dx, dz) || 1, near = b * 1.35 * this.zoom, far = at && f.gs > 20 ? 1e9 : b * 2.6 * this.zoom, w = d > far ? far : d < near ? near : d, k = ease(1.3, dt), ang = S.sd * .10 * dt * (f.gs < 12 ? 1 : .3), nx = dx * Math.cos(ang) - dz * Math.sin(ang), nz = dx * Math.sin(ang) + dz * Math.cos(ang); S.c.x += (S.l.x + nx * w / d - S.c.x) * (w === d ? 1 : k); S.c.z += (S.l.z + nz * w / d - S.c.z) * (w === d ? 1 : k);
+    const g = W.height(S.c.x, S.c.z) + 2.2, y = Math.max(g, S.l.y + b * .3); S.c.y += (Math.max(g, y) - S.c.y) * k; if (S.c.y < g) S.c.y = g; c.position.copy(S.c); this.look(S.l); return clamp(2 * Math.atan(b * .62 / Math.max(b * .8, c.position.distanceTo(S.l))) / DEG * 1.3, 4, 55);
+  }
+  // A blow is felt by every camera, less so far away
+  jolt(k) { this.kick = Math.min(1.6, Math.max(this.kick || 0, k)); }
+  shakeAll(dt) { const k = this.kick || 0; if (k < .005) return; this.kick = k * Math.exp(-dt * 2.6); const s = k * .035 * this.cam.fov / 55; this.cam.quaternion.multiply(this.a.setFromEuler(this.e.set(this.shakeAt(s, 4), this.shakeAt(s, 5), this.shakeAt(s * .7, 6)))); }
   // Turns freely about the aircraft and keeps its own direction while the aircraft manoeuvres
   freeView(f, b, dt) { const F = this.free, k = ease(12, dt), d = b * 1.35 * this.zoom; F.pitch = clamp(F.pitch, -1.45, 1.45); F.sy += wrapPi(F.yaw - F.sy) * k; F.sp += (F.pitch - F.sp) * k; const c = Math.cos(F.sp), p = f.pos; this.cam.position.set(p.x - Math.sin(F.sy) * c * d, p.y + Math.sin(F.sp) * d, p.z + Math.cos(F.sy) * c * d); this.look(p); return 50; }
   zoomFit(p, b, k = 1) { return clamp(2 * Math.atan(b * .75 / Math.max(b, this.cam.position.distanceTo(p))) / DEG * 1.35 * k, 1.5, 60); }
