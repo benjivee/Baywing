@@ -70,6 +70,9 @@ export class Flight {
   }
   // Tail in the propeller wash: rudder and elevator work before the aircraft is moving fast.
   wash() { const e = this.s.eng; return e.type === 'prop' && !this.s.vtol && e.dia ? 1 + (e.n > 1 ? .4 : 1) * Math.min(1.2, .3 * Math.max(0, this.thr || 0) / (e.n * .785 * e.dia * e.dia) / Math.max(60, this.qbar)) : 1; }
+  // True airspeed over indicated. The flight model and its limits work in indicated speed; every readout shows true speed,
+  // so limits, stall marks and the autothrottle target are multiplied by this before they are shown.
+  get tk() { return this.ias > 15 ? this.tas / this.ias : 1 / Math.sqrt(this.at.sigma); }
   get mass() { return this.s.mass.empty + this.s.mass.payload + this.fuel + this.store; }
   // Lift of the wing while the air still follows it. Slender wings add the pull of the vortex above them.
   attached(al, fl, pg = 1) { const A = this.s.aero; return A.CL0 + fl + A.CLa * al * pg + (A.Kv || 0) * al * Math.abs(al); }

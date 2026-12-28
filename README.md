@@ -29,7 +29,7 @@ Weapon loads and damage are simplified for the game.
 - **Weather**: heat and height thin the air. Gusts, thermals, hill winds and storm drafts move the aircraft, and wet or icy runways lengthen the stop.
 - **Limits**: wings break if you stay far above the maximum speed. Warbird controls get heavy in a dive. In full realism, a held stall drops a wing into a spin.
 
-Readouts use War Thunder's metric units (km/h, metres, m/s). Knots and feet are available under Units in the menu.
+Readouts use War Thunder's metric units (km/h, metres, m/s). There is one speed, the true speed through the air; stall marks and speed limits are shown to match it. Knots and feet are available under Units in the menu.
 
 ## Aircraft
 
