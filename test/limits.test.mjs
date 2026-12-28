@@ -1,6 +1,6 @@
 // Overspeed limits and lasting top speed: no aircraft may warn at its own published top speed, and the SR-71 must be able to climb to
 // Mach 3.18 without a warning while still being held back low down. Usage: node test/limits.test.mjs
-import { FLEET } from '../js/fleet.js'; import { Flight, KT, FT, isa } from '../js/physics.js'; import { REF } from './reference.mjs';
+import { FLEET } from '../js/fleet.js'; import { Flight, KT, FT, isa } from '../js/physics.js'; import { REF } from './reference.mjs'; import { defaults } from '../js/loadout.js';
 const env = { height: () => 0, surface: () => 'water', wind: () => [0, 0, 0], turb: 0 }, dt = 1 / 120; let bad = 0;
 const ok = (c, m) => { if (!c) bad++; console.log(`${c ? 'ok  ' : 'FAIL'} ${m}`); };
 const mk = (s, y, v) => { const f = new Flight(s, env, { assist: true, fuel: .5, infiniteFuel: true }); f.gearDown = false; f.place({ x: 0, z: 0, y, hdg: 0, speed: v }); f.in.throttle = 1; f.gHold = 0; return f; };
@@ -15,4 +15,16 @@ const s = FLEET.sr71, warnAt = y => { const a = isa(y).a; for (let M = .4; M < 3
 ok(warnAt(0) < .85 && warnAt(6000) < 1.2, `SR-71 warns at Mach ${warnAt(0).toFixed(2)} at sea level and ${warnAt(6000).toFixed(2)} at 6,000 m`); ok(warnAt(24384) > 3.2, `SR-71 free to Mach ${warnAt(24384).toFixed(2)} at 24,400 m`);
 const f = mk(s, 2000, 200); let t = 0, w = 0; for (; t < 900 && f.mach < 3.18 && !f.crashed; t += dt) { f.step(dt); const e = f.tas * Math.sqrt(f.at.rho / 1.225) / KT; f.in.pitch = Math.max(-.3, Math.min(.3, (Math.max(-.03, Math.min(.5, (e - 440) * .006)) - f.gamma) * 2)); if (f.overspeed()) w += dt; }
 ok(f.mach >= 3.18 && !w && !f.torn, `SR-71 climbs from 2,000 m to Mach ${f.mach.toFixed(2)} at ${f.pos.y | 0} m in ${(t / 60).toFixed(0)} min, ${w.toFixed(0)} s of warnings`);
+// From the runway to top speed the way a person flies it, weaving and not quite on speed: the usual fuel must be enough
+for (const id in FLEET) {
+  const s = FLEET[id], T = s.row?.top; if (!(s.limits.Mmo > 1) || s.drop) continue; const mach = T?.[0] < 5, Y = (mach ? T[1] : Math.min(40000, s.limits.ceiling * .8)) * FT, Mt = (mach ? T[0] : s.limits.Mmo) * .93, fuel = defaults(id).fuel;
+  const f = new Flight(s, { ...env, surface: () => 'runway' }, { assist: true, fuel: fuel / 100 }); f.flap = s.toFlap; f.place({ x: 0, z: 0, hdg: 0, ground: true }); f.park = false; f.in.throttle = 1; let t = 0;
+  for (; t < 3000 && f.fuel > 0 && !f.crashed && !f.torn; t += dt) {
+    f.step(dt); if (f.onGround) { f.in.pitch = f.ias > f.vRot * KT ? .4 : 0; continue; } if (f.ra > 30) f.gearDown = false; if (f.ra > 150) f.flap = 0;
+    let g = (f.ias / KT - f.vmo * .7) * .006; if (f.pos.y < 9000) g = Math.max(g, (f.mach - .88) * 4); if (f.mach > Mt) g = Math.max(g, .03); g = Math.max(f.pos.y < 1500 ? .03 : -.03, Math.min(.35, g)) + .05 * Math.sin(t / 9); if (f.pos.y > Y) g = Math.min(g, -.002 * (f.pos.y - Y) / 50); else if (Y - f.pos.y < 600) g = Math.min(g, .03);
+    f.in.pitch = Math.max(-.3, Math.min(.3, (g - f.gamma) * 2)); f.in.roll = Math.max(-1, Math.min(1, (.5 * Math.sin(t / 25) - f.phi) * 1.5)); if (f.mach >= Mt && Math.abs(f.pos.y - Y) < Y * .12) break;
+  }
+  const left = f.fuel / s.mass.fuel * 100; ok(f.mach >= Mt && left > 12, `${id} on ${fuel}% fuel: Mach ${f.mach.toFixed(2)} at ${Math.round(f.pos.y)} m after ${(t / 60).toFixed(1)} min, ${left.toFixed(0)}% left, ${(f.fuel / f.ff / 60).toFixed(0)} min at that burn`);
+}
+{ const f = mk(s, 24400, 940); for (let t = 0; t < 200; t += dt) f.step(dt); const lb = f.ff * 3600 / .4536; ok(lb > 33000 && lb < 46000, `SR-71 burns ${Math.round(lb)} lb an hour at Mach ${f.mach.toFixed(2)} (published 36,000 to 44,000)`); }
 console.log(bad ? `${bad} failed` : 'all passed'); process.exit(bad ? 1 : 0);

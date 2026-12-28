@@ -271,7 +271,7 @@ export class Flight {
       const f = Math.pow(clamp((e.n1 - 21) / 79, 0, 1), 1.8); let t = (dead ? 0 : (.035 + .965 * f) * dry * (dg.eng) * (1 - Math.min(1, this.cut || 0)) * (1 + e.ab * (s.eng.ab / s.eng.mil - 1) * (1 + .12 * M))) * (e.rev > .5 ? -s.eng.rev : 1);
       // A dead engine is a brake. A windmilling propeller drags hard until it is feathered.
       if (dead && s.eng.type !== 'rocket') { const D = this.qbar * (prop ? .785 * s.eng.dia ** 2 * (s.eng.n > 1 && e.dead > 4 || s.eng.electric ? .012 : .085) : s.eng.mil / 9e4 * .07) * (s.vtol ? .2 : 1); t -= D; }
-      e.thrust = t; T += t; yawT -= t * s.eng.y[n]; const w = s.eng.type === 'prop' ? (dead ? 0 : (.08 + .92 * f) * s.eng.power * s.eng.sfc) : s.eng.type === 'rocket' ? (f > .02 && !dead ? t * s.eng.tsfc : 0) : Math.abs(t) * s.eng.tsfc * (1 + .45 * M) * (1 + e.ab * 1.7) + (dead ? 0 : s.eng.mil * 1e-6); e.ff = dead ? 0 : w; ff += e.ff;
+      e.thrust = t; T += t; yawT -= t * s.eng.y[n]; const w = s.eng.type === 'prop' ? (dead ? 0 : (.08 + .92 * f) * s.eng.power * s.eng.sfc) : s.eng.type === 'rocket' ? (f > .02 && !dead ? t * s.eng.tsfc : 0) : Math.abs(t) * s.eng.tsfc * ((1 + .45 * Math.min(M, 1.35)) * (1 - e.ab) + e.ab * (2.7 - .1 * Math.min(M, 3))) + (dead ? 0 : s.eng.mil * 1e-6); e.ff = dead ? 0 : w; ff += e.ff;
     });
     if (this.hb > 0 && (this.assist || this.ap.on)) { // height hold in the hover: half throttle stays level
       const hov = this.ap.on && this.ap.hov, c = (i.throttle - .5) * 2; let vc = hov ? this.hc.vs : Math.abs(c) < .06 ? 0 : c > 0 ? c * 6 : c * 5; if (!hov && this.ra < 9) vc = Math.max(vc, -1.4); const max = dry * s.eng.n * (this.fuel > 0 ? this.eng.filter(e => !e.fail).length / s.eng.n : 0);

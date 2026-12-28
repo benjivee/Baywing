@@ -27,8 +27,10 @@ export function options(id) {
   for (const k of ['ir', 'rd', 'ag']) if (a[k]) o.w[k] = [[a[k][0], a[k][1]]];
   const rk = [a.rk, ROCKETS[id]].filter(Boolean); if (rk.length) o.w.rk = rk; const b = [a.b, ...(BOMBS[id] || [])].filter(Boolean); if (b.length) o.w.b = b; return o;
 }
+// Usual fuel in percent where 45 is too little: enough to take off, climb by hand to top speed and have a useful amount left (test/limits.test.mjs)
+const FUEL = { sr71: 65, xb70: 60, f16: 60, f18: 60, raf: 60, ef2k: 60, su57: 60, su35: 60, j20: 60, mig31: 60, x59: 60, tor: 70, f15: 75, f22: 75, f14: 75, f111: 75, gripen: 80, mig29: 80, m2000: 85 };
 export function defaults(id) {
-  const a = ARMS[id], s = FLEET[id], c = { fuel: s.drop ? 100 : 45, paint: 0 }; if (!a) return c; Object.assign(c, { gun: 100, belt: 'std', conv: s.eng.type === 'prop' ? 400 : 900, fl: a.fl || 0 }); for (const k of KINDS) if (a[k]) c[k] = a[k][1]; return c;
+  const a = ARMS[id], s = FLEET[id], c = { fuel: s.drop ? 100 : FUEL[id] || 45, paint: 0 }; if (!a) return c; Object.assign(c, { gun: 100, belt: 'std', conv: s.eng.type === 'prop' ? 400 : 900, fl: a.fl || 0 }); for (const k of KINDS) if (a[k]) c[k] = a[k][1]; return c;
 }
 // Saved choices on top of the usual ones, cleaned of anything the aircraft does not have
 export function configOf(id, saved) { const d = defaults(id), c = { ...d, ...(saved || {}) }, o = options(id); if (o) for (const k of KINDS) { if (!o.w[k]) { delete c[k]; continue; } const t = o.w[k][c[k + 't'] || 0] || o.w[k][0]; if (!o.w[k][c[k + 't'] || 0]) c[k + 't'] = 0; c[k] = clamp(c[k] || 0, 0, t[1]); } return c; }

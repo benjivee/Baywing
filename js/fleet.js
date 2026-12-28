@@ -134,7 +134,7 @@ const SPEED = { e55p: [859, 10000], a124: [865, 9000], a225: [850, 9000], p8: [8
 function matchSpeed(s, [kmh, y]) { const at = isa(y), v = kmh / 3.6, M = v / at.a, q = .5 * at.rho * v * v * s.S, A = s.aero, sup = s.supersonic ?? s.kind !== 'airliner', cl = (s.mass.empty + s.mass.payload + .5 * s.mass.fuel) * G / q; let lo = A.Mcrit - .14, hi = A.Mcrit + .1; for (let i = 0; i < 14; i++) { A.Mcrit = (lo + hi) / 2; if (maxDry(s.eng, at, M) > (A.CD0 + waveCD(A, M, sup, cl) + indK(A, M) * cl * cl) * q) hi = A.Mcrit; else lo = A.Mcrit; } }
 function matchClimb(s, want) { const at = isa(0), W = s.mass.max * G, e = s.eng, A = s.aero, sup = s.supersonic ?? s.kind !== 'airliner', best = () => { let b = -99; for (let v = 50; v < 300; v += 5) { const M = v / at.a, q = .6125 * v * v * s.S, cl = W / q; if (cl > 1.2 || v > s.limits.Vmo * KT) continue; b = Math.max(b, (maxDry(e, at, M) * (e.ab ? e.ab / e.mil * (1 + .12 * M) : 1) - (A.CD0 + waveCD(A, M, sup, cl) + indK(A, M) * cl * cl) * q) * v / W); } return b; }; let lo = .45, hi = 1.3; for (let i = 0; i < 14; i++) { e.mid = (lo + hi) / 2; if (best() > want) hi = e.mid; else lo = e.mid; } }
 // Extra thrust near the design Mach number, found by flying each aircraft level at its published top speed until it held it (test/limits.test.mjs).
-const TOP = { sr71: 1.32, xb70: 1.38, mig31: 1.37, conc: 1.24, tor: 1.2, ef2k: 1.04, su57: 1.035, j20: 1.025, m2000: 1.015 };
+const TOP = { sr71: 1.32, mig31: 1.37, conc: 1.24, tor: 1.2, ef2k: 1.04, su57: 1.035, j20: 1.025, m2000: 1.015 };
 const CLASS = { // damping and control derivatives by type of aircraft
   airliner: { Cma: -1.2, Cm0: .03, Cmq: -23, Cde: .55, Cyb: -.8, Clb: -.1, Clp: -.45, Clr: .12, Cda: .085, Cnb: .15, Cnp: -.03, Cnr: -.22, Cdr: .1 },
   light: { Cma: -.9, Cm0: .03, Cmq: -15, Cde: .55, Cyb: -.5, Clb: -.08, Clp: -.46, Clr: .12, Cda: .08, Cnb: .085, Cnp: -.03, Cnr: -.12, Cdr: .06 },
@@ -201,5 +201,5 @@ function eyeOf(s, r) { const { z0 } = s.geo, L = s.L, h = s.h; if (s.uav) return
 
 const MINE = { b738: ['air', 39.5, 3.76, 4], a320: ['air', 37.6, 3.95, 4.14], b744: ['air', 70.6, 6.5, 7.8], f16: ['fgt', 15.06, 1.5, 1.6], f22: ['fgt', 18.9, 3.5, 1.7], a10: ['bmb', 16.26, 1.25, 1.8] };
 export const FLEET = {}; for (const id in R) { const r = R[id]; if (r) FLEET[id] = build(id, r); else { const s = AIRCRAFT[id], [cat, L, w, h] = MINE[id]; FLEET[id] = Object.assign(s, { id, cat, L, w, h, size: s.b, hud: s.kind === 'fighter' }); } }
-for (const id in TOP) FLEET[id].eng.hi = TOP[id]; FLEET.f16.aero.wave = .84;
+for (const id in TOP) FLEET[id].eng.hi = TOP[id]; FLEET.f16.aero.wave = .84; FLEET.xb70.eng.rMx *= 1.38; // the XB-70 needs it over the whole range, or it stops at Mach 2.4
 for (const id in SPEED) matchSpeed(FLEET[id], SPEED[id]); for (const id in CLIMB) matchClimb(FLEET[id], CLIMB[id]); for (const id in FLEET) { characterise(FLEET[id]); groundData(FLEET[id]); }
