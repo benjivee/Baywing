@@ -2,10 +2,10 @@
 import * as T from 'three';
 import { DEG, wrapPi } from './physics.js';
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), ease = (r, dt) => 1 - Math.exp(-dt * r);
-export const VIEWS = ['chase', 'cockpit', 'orbit', 'free', 'flyby', 'cinema', 'tower'], VNAME = { chase: 'Chase', cockpit: 'Cockpit', orbit: 'Orbit', free: 'Free', flyby: 'Fly-by', cinema: 'Cinematic', tower: 'Tower' };
+export const VIEWS = ['chase', 'cockpit', 'gun', 'orbit', 'free', 'flyby', 'cinema', 'tower'], VNAME = { chase: 'Chase', cockpit: 'Cockpit', gun: 'Gun camera', orbit: 'Orbit', free: 'Free', flyby: 'Fly-by', cinema: 'Cinematic', tower: 'Tower' };
 const UP = V(0, 1, 0);
 export class Cameras {
-  constructor(cam, world) { this.cam = cam; this.world = world; this.free = { yaw: 0, pitch: .12, sy: 0, sp: .12 }; this.q = new T.Quaternion(); this.a = new T.Quaternion(); this.e = new T.Euler(0, 0, 0, 'YXZ'); this.v = V(); this.w = V(); this.head = V(); this.headV = V(); this.lag = V(); this.zoom = 1; this.t = 0; this.fly = null; this.shot = null; this.reset(); }
+  constructor(cam, world) { this.cam = cam; this.world = world; this.free = { yaw: 0, pitch: .12, sy: 0, sp: .12 }; this.q = new T.Quaternion(); this.a = new T.Quaternion(); this.e = new T.Euler(0, 0, 0, 'YXZ'); this.v = V(); this.w = V(); this.head = V(); this.headV = V(); this.lag = V(); this.lookV = V(); this.zoom = 1; this.t = 0; this.fly = null; this.shot = null; this.reset(); }
   reset(f) { this.ok = false; this.fly = null; this.shot = null; this.lag.set(0, 0, 0); this.head.set(0, 0, 0); this.headV.set(0, 0, 0); this.pv = null; if (f) { this.free.yaw = this.free.sy = f.hdg - .5; this.free.pitch = this.free.sp = .14; } }
   // Smooth shaking: a few slow waves in place of random jumps
   shakeAt(k, n) { const t = this.t; return k * (Math.sin(t * 31.7 + n * 2.1) * .5 + Math.sin(t * 47.3 + n * 5.3) * .3 + Math.sin(t * 73.1 + n) * .2); }
@@ -19,6 +19,16 @@ export class Cameras {
     const c = this.cam, sh = f.shake * .006 + (f.eng[0].ab || 0) * .0011 + (f.onGround ? Math.min(1, f.gs / 80) * .0012 : 0); c.position.copy(f.pos).add(this.v.set(this.lag.x, d * up + this.lag.y, d).applyQuaternion(dir)); c.quaternion.copy(dir).multiply(this.a.setFromEuler(this.e.set(-.045 + this.shakeAt(sh, 1), this.shakeAt(sh, 2), this.shakeAt(sh * .6, 3)))); return 52 + 7 * clamp((f.tas - 60) / 380, 0, 1);
   }
   chaseBody(f, orbit, b, dt) { const s = f.s; if (!this.ok) { this.q.copy(f.q); this.ok = true; } this.q.slerp(f.q, ease(s.kind === 'airliner' ? 2.2 : 3.6, dt)); const e = this.e.setFromQuaternion(this.q, 'YXZ'); e.z *= .55; this.a.setFromEuler(e); const dir = this.dq ||= new T.Quaternion(); dir.copy(this.a).multiply(this.a.setFromEuler(this.e.set(-orbit.pitch * .6 + .06, orbit.yaw - .6, 0))); return this.chase(f, dir, b, dt, true); }
+  // Beside the guns and looking where they point
+  gun(f) { const s = f.s, c = this.cam, z = s.geo ? -s.geo.z0 : s.L * .5; c.position.copy(f.pos).addScaledVector(f.f, z + .6).addScaledVector(f.u, s.eng.type === 'prop' ? s.h * .3 : .2); const sh = f.shake * .006 + (f.buffet || 0) * .004; c.quaternion.copy(f.q).multiply(this.a.setFromEuler(this.e.set(this.shakeAt(sh, 1), this.shakeAt(sh, 2), 0))); return 30; }
+  // Rides behind a missile, rocket or bomb. When it hits, the camera stays for a moment to show the result. False when that is over
+  weapon(m, dt) {
+    const c = this.cam, W = this.weap; if (!W || W.m !== m) this.weap = { m, p: m.p.clone(), v: m.v.clone(), after: 0 }; const w = this.weap; if (!m.gone) { w.p.copy(m.p); w.v.copy(m.v); } else if ((w.after += dt) > 3) { this.weap = null; return false; }
+    const d = this.v.copy(w.v).normalize(), back = m.gone ? 60 + w.after * 25 : 11, p = this.w.copy(w.p).addScaledVector(d, -back); p.y += m.gone ? 18 + w.after * 6 : 2.2; w.c ||= p.clone(); w.c.lerp(p, m.gone ? ease(1.6, dt) : 1); c.position.copy(w.c); c.up.copy(UP); c.lookAt(this.lookV.copy(w.p).addScaledVector(d, m.gone ? 0 : 60)); return 58;
+  }
+  // Moves from the last picture to the new one in place of a hard cut. The old one keeps its place beside the aircraft
+  ease(f, dt) { const B = this.blend; if (!B) return; if ((B.t += dt) >= .55) { this.blend = null; return; } const c = this.cam, k = 1 - Math.pow(1 - B.t / .55, 3), p = this.w.copy(B.p).add(f.pos); if (p.distanceToSquared(c.position) > 9e4) { this.blend = null; return; } c.position.lerpVectors(p, c.position, k); this.a.copy(B.q).slerp(c.quaternion, k); c.quaternion.copy(this.a); }
+  from(f) { this.blend = { t: 0, p: this.cam.position.clone().sub(f.pos), q: this.cam.quaternion.clone() }; }
   look(p) { this.cam.up.copy(UP); this.cam.lookAt(p); }
   orbitView(f, orbit, b) { const d = b * 1.3 * this.zoom, a = f.hdg + Math.PI + orbit.yaw, e = orbit.pitch, p = f.pos; this.cam.position.set(p.x + Math.sin(a) * Math.cos(e) * d, p.y + Math.sin(e) * d, p.z - Math.cos(a) * Math.cos(e) * d); this.look(p); return 50; }
   // Turns freely about the aircraft and keeps its own direction while the aircraft manoeuvres

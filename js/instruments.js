@@ -89,6 +89,9 @@ export function drawDials(g, w, h, f) {
   g.fillStyle = '#121314'; g.fillRect(16, 416, w - 32, 80); (f.warn || []).slice(0, 2).forEach((t, i) => T(g, t, 30, 438 + i * 34, i ? Y : R, 22, 'left')); if (!f.warn?.length) T(g, 'NO WARNINGS', 30, 456, '#5a5f60', 18, 'left');
 }
 
+// Two small dials one above the other. L: [label, unit, full scale, value]
+export function drawPair(g, w, h, L) { g.fillStyle = '#1d1f20'; g.fillRect(0, 0, w, h); L.forEach(([l, u, m, v], i) => { const y = 128 + i * 256; dial(g, 256, y, 120, l, u); scale(g, 256, y, 120, m, m / 4, m / 8); needle(g, 256, y, 120, at(v, m)); }); }
+
 // Conformal head-up display. P projects a world direction to screen coordinates.
 export function drawHUD(g, w, h, f, P, k, world) {
   const col = '#3dff6e', cx = w / 2, cy = P.center[1]; g.save(); g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 2 * k; g.shadowColor = 'rgba(0,40,10,.75)'; g.shadowBlur = 3 * k; const tx = (s, x, y, z = 15, al) => T(g, s, x, y, col, Math.round(z * k), al), bx = 190 * k;

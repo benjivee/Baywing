@@ -254,7 +254,8 @@ export class Flight {
       const dead = e.fail || this.fuel <= 0, mill = dead ? 8 + Math.min(22, this.tas * .12) : 0, cmd = dead ? mill : revCmd ? 85 : this.n1cmd(), up = cmd > e.n1, prop = s.eng.type === 'prop', x = e.n1 / 100;
       // Turbines gather speed slowly from idle and faster near full power. Thin air makes them slower still.
       const tau = s.eng.spool * (prop || s.eng.type === 'rocket' ? (up && e.n1 < 55 ? .42 : .24) : up ? (.62 - .44 * x) * (1 + .5 * (1 - Math.min(1, this.at.sigma))) : .2 + .1 * (1 - x));
-      e.n1 += (cmd - e.n1) * Math.min(1, dt / tau); const lit = abOn && !dead && e.n1 > 95; e.lt = lit ? (e.lt || 0) + dt : 0; e.ab += ((e.lt > .35 ? (i.throttle - .86) / .14 * .7 + .3 : 0) - e.ab) * Math.min(1, dt * (lit ? 2.2 : 4)); e.rev += clamp(revCmd - e.rev, -dt * .8, dt * .8); // the burner takes a moment to light
+      e.n1 += (cmd - e.n1) * Math.min(1, dt / (!dead && e.n1 < 18 ? Math.max(tau, prop ? 2.2 : 5) : tau)); // an engine that starts from rest takes its time
+      const lit = abOn && !dead && e.n1 > 95; e.lt = lit ? (e.lt || 0) + dt : 0; e.ab += ((e.lt > .35 ? (i.throttle - .86) / .14 * .7 + .3 : 0) - e.ab) * Math.min(1, dt * (lit ? 2.2 : 4)); e.rev += clamp(revCmd - e.rev, -dt * .8, dt * .8); // the burner takes a moment to light
       e.dead = dead ? (e.dead || 0) + dt : 0;
       const f = Math.pow(clamp((e.n1 - 21) / 79, 0, 1), 1.8); let t = (dead ? 0 : (.035 + .965 * f) * dry * (dg?.eng ?? 1) * (1 - Math.min(1, this.cut || 0)) * (1 + e.ab * (s.eng.ab / s.eng.mil - 1) * (1 + .12 * M))) * (e.rev > .5 ? -s.eng.rev : 1);
       // A dead engine is a brake. A windmilling propeller drags hard until it is feathered.
