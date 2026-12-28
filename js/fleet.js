@@ -3,6 +3,7 @@
 // Aircraft marked est: true have few official figures, so parts of the row are estimates.
 import { AIRCRAFT } from './aircraft.js';
 import { isa, maxDry, waveCD, G, KT, FT } from './physics.js';
+import { characterise, indK } from './aero.js';
 const D = Math.PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
 export const CATEGORIES = [['ga', 'Small propeller planes'], ['biz', 'Private and business jets'], ['air', 'Passenger planes'], ['fgt', 'Fighter jets'], ['bmb', 'Bombers and attack aircraft'], ['crg', 'Cargo and transport planes'], ['his', 'Historical aircraft'], ['spc', 'Special and unusual aircraft'], ['exp', 'Experimental and futuristic aircraft']];
@@ -132,6 +133,8 @@ const CLASS = { // damping and control derivatives by type of aircraft
   fighter: { Cma: -.05, Cm0: 0, Cmq: -5.2, Cde: .36, Cyb: -1.0, Clb: -.08, Clp: -.32, Clr: .08, Cda: .055, Cnb: .19, Cnp: -.02, Cnr: -.4, Cdr: .08 },
 };
 
+// Distance between the main wheels in metres, where the plain rule below is well off
+const TRACK = { m2000: 3.4, raf: 2.9, ef2k: 3.1, gripen: 2.4, f18: 3.1, mig31: 3.6, su35: 4.3, f14: 5, conc: 7.7, sr71: 5.1, xb70: 7, c5: 11.4, c17: 10.3, a124: 8.1, a225: 8.8, lanc: 7.2, b17: 6.4, spit: 1.75, bf109: 2.0, fw190: 3.5, p51: 3.6 };
 function build(id, r) {
   const [S, b, L, sw, tr, di] = r.g, [w, h] = r.f, m = { empty: r.m[0], payload: r.m[1], fuel: r.m[2], max: r.m[3] }, land = m.empty + m.payload + .25 * m.fuel, to = m.empty + m.payload + .6 * m.fuel;
   const kind = r.kind || (r.c === 'ga' ? 'light' : /biz|air|crg/.test(r.c) || r.jet?.[3] === 'high' ? 'airliner' : r.prop ? (r.prop[0] > 1 ? 'airliner' : 'fighter') : 'fighter'), prop = !!r.prop, war = kind === 'fighter' && prop, big = kind === 'airliner', rk = r.rocket || r.scram; if (war) r.tw = 1;
@@ -149,8 +152,8 @@ function build(id, r) {
   // Solve for the published top speed
   const [topV, topH] = r.top || [0, 0]; if (topV) { const at = isa(topH * FT), V = prop ? topV * KT : topV * at.a, M = V / at.a, q = .5 * at.rho * V * V * S, cl = (m.empty + m.payload + .5 * m.fuel) * G / q;
     if (r.vt) { A.CD0 = { v22: .055, v280: .045, joby: .032 }[id]; eng.fade = [55, V, q * (A.CD0 + A.K * cl * cl) / maxDry(eng, at, M, V)]; } // rotors sized for hover are lightly loaded in cruise
-    else if (prop) { const cd = maxDry(eng, at, M, V) / q - A.K * cl * cl; A.CD0 = clamp(cd, .013, .075); r.cdRaw = cd; A.Mcrit = Math.max(A.Mcrit, M + .04); }
-    else { eng.Mx = topV; eng.rMx = 1; const wv = waveCD(A, M, sup), T = q * (A.CD0 + wv + A.K * cl * cl), abf = eng.ab && !r.dryTop ? 1 + (eng.ab / eng.mil - 1) * (1 + .12 * M) : 1; eng.rMx = clamp(T / (maxDry(eng, at, M, V) * abf), .15, 6); r.rRaw = eng.rMx; } }
+    else if (prop) { const cd = maxDry(eng, at, M, V) / q - indK(A, M) * cl * cl; A.CD0 = clamp(cd, .013, .075); r.cdRaw = cd; A.Mcrit = Math.max(A.Mcrit, M + .04); }
+    else { eng.Mx = topV; eng.rMx = 1; const wv = waveCD(A, M, sup), T = q * (A.CD0 + wv + indK(A, M) * cl * cl), abf = eng.ab && !r.dryTop ? 1 + (eng.ab / eng.mil - 1) * (1 + .12 * M) : 1; eng.rMx = clamp(T / (maxDry(eng, at, M, V) * abf), .15, 6); r.rRaw = eng.rMx; } }
   // Flaps: enough lift to fly the published approach speed at a normal attitude
   const Va = r.v[0] * KT, clA = land * G / (.5 * 1.225 * Va * Va * S), aT = (kind === 'fighter' && !war ? 11 : big ? 5.5 : 5) * D, dcl = delta || rk ? 0 : clamp(clA - A.CL0 - A.CLa * aT, .12, 1.75), fd = dcl * .075;
   const flaps = delta || rk ? [['UP', 0, 0, 0]] : kind === 'fighter' && !war ? [['UP', 0, 0, 0], ['DN', dcl, fd, 0]] : kind === 'light' || war ? [['UP', 0, 0, 0], ['10', dcl * .4, fd * .22, .03], ['20', dcl * .72, fd * .5, .06], ['FULL', dcl, fd, .09]] : [['UP', 0, 0, 0], ['5', dcl * .4, fd * .18, .04], ['15', dcl * .68, fd * .4, .08], ['25', dcl * .86, fd * .68, .1], ['FULL', dcl, fd, .12]];
@@ -158,7 +161,7 @@ function build(id, r) {
   // Layout: z runs aft from the centre of gravity
   const nz = r.nz ?? (r.body === 'bwb' ? .45 : r.c === 'ga' ? .29 : war ? .29 : kind === 'fighter' ? .6 : r.c === 'biz' && id !== 'hdjt' ? .54 : r.tw ? .34 : .47), z0 = -nz * L, z1 = (1 - nz) * L, wy = r.wy ?? (kind === 'fighter' && !war ? .1 : war ? -.8 : -1), yw = wy * h * .4, ymac = b / 6 * (1 + 2 * tr) / (1 + tr);
   const zr = -(ymac * tanS + .25 * mac) + (r.can ? .12 * mac : 0) + (kind === 'light' || war ? 0 : 0), lowE = r.E?.[0] === 'pod' && wy < 0 ? Math.max(0, h * .4 - Math.tan(di * D) * r.E[1][0] + r.E[2] * 2.15 + .75 - h * .1) : 0;
-  const gh = r.gh ?? Math.max(h * .5 + (big ? .11 * h + (r.c === 'biz' ? .45 : .8) : war ? .95 : kind === 'fighter' ? .95 : .7), lowE), gy = -gh, trk = r.tr ?? (war ? b * .14 : kind === 'light' ? b * .11 : kind === 'fighter' ? Math.max(1.0, w * .5) : r.c === 'biz' ? b * .085 : clamp(b * .088, 2.2, 6.4)), wr = (r.tyre || 1) * (kind === 'light' ? .24 : war ? .36 : clamp(.17 * Math.pow(m.max / 1000, .3), .24, .68));
+  const gh = r.gh ?? Math.max(h * .5 + (big ? .11 * h + (r.c === 'biz' ? .45 : .8) : war ? .95 : kind === 'fighter' ? .95 : .7), lowE), gy = -gh, trk = TRACK[id] ? TRACK[id] / 2 : r.tr ?? (war ? b * .14 : kind === 'light' ? b * .11 : kind === 'fighter' ? Math.max(1.0, w * .5) : r.c === 'biz' ? b * .085 : clamp(b * .088, 2.2, 6.4)), wr = (r.tyre || 1) * (kind === 'light' ? .24 : war ? .36 : clamp(.17 * Math.pow(m.max / 1000, .3), .24, .68));
   let nose, noseY, mains, rest = 0; const zm = r.gm ?? Math.min(.27 * gh + .02 * mac, .36 * mac);
   if (r.tw) { const zt = z1 - .07 * L, za = -(.24 * gh), yt = Math.max(gy + Math.tan((big ? 10 : 11.5) * D) * (zt - za), gy * .75 + .1); nose = [0, zt]; noseY = Math.min(yt, -.12); rest = Math.atan((noseY - gy) / (zt - za)); mains = [[-trk, za], [trk, za]]; }
   else if (r.bike) { nose = [0, -.22 * L]; mains = [[-1.3, .16 * L], [1.3, .16 * L]]; } // B-52: fore and aft trucks, outriggers steady the tips
@@ -189,3 +192,4 @@ function eyeOf(s, r) { const { z0 } = s.geo, L = s.L, h = s.h; if (s.uav) return
 
 const MINE = { b738: ['air', 39.5, 3.76, 4], a320: ['air', 37.6, 3.95, 4.14], b744: ['air', 70.6, 6.5, 7.8], f16: ['fgt', 15.06, 1.5, 1.6], f22: ['fgt', 18.9, 3.5, 1.7], a10: ['bmb', 16.26, 1.25, 1.8] };
 export const FLEET = {}; for (const id in R) { const r = R[id]; if (r) FLEET[id] = build(id, r); else { const s = AIRCRAFT[id], [cat, L, w, h] = MINE[id]; FLEET[id] = Object.assign(s, { id, cat, L, w, h, size: s.b, hud: s.kind === 'fighter' }); } }
+for (const id in FLEET) characterise(FLEET[id]);
