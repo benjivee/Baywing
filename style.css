@@ -79,3 +79,4 @@ body.locked{cursor:none}
 #strip{pointer-events:none}
 @media(max-height:480px) and (pointer:coarse){#strip:not(.top){left:154px;right:350px;transform:none;overflow:hidden}#strip .x{display:none}#msg{top:88px;left:calc(50% - 60px);max-width:min(380px,44vw);font-size:17px}}
 .battle #msg{top:max(15%,104px)}
+body.replay #strip{display:none}

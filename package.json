@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "test": "node test/flight.test.mjs",
+    "test": "node test/flight.test.mjs && node test/handling.test.mjs && node test/performance.test.mjs",
     "start": "python3 -m http.server 8000"
   },
   "devDependencies": {

@@ -4,7 +4,7 @@ const STEP = .05, KEEP = 45, mix = (a, b, t) => a + (b - a) * t;
 const COPY = ['flapPos', 'gearPos', 'spoilerPos', 'noz', 'hb', 'fuel', 'nzF', 'mach', 'cl', 'qbar', 'tas', 'ias', 'gs', 'agl', 'ra', 'thr', 'shake', 'alpha', 'vs'];
 export class Replay {
   constructor() { this.on = false; this.clear(); }
-  clear() { this.L = []; this.acc = 0; this.on = false; }
+  clear() { this.L = []; this.acc = 0; this.on = false; this.after = null; }
   get length() { return this.L.length * STEP; }
   record(f, dt, planes) {
     this.acc += dt; if (this.acc < STEP) return; this.acc %= STEP; const n = {}; for (const k of COPY) n[k] = f[k]; const L = this.L;

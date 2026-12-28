@@ -23,6 +23,10 @@ Weapon loads and damage are simplified for the game.
 - **Sound barrier**: drag climbs steeply near Mach 1 and eases off past it. The lift moves aft, the controls lose bite and the aircraft shakes. Aircraft that were never built for it pitch down and stop answering the stick.
 - **Shock waves**: a vapour cone forms around Mach 1 in damp air. From outside, a supersonic aircraft is silent until its Mach cone reaches you, then you hear the double boom.
 - **Energy**: hard turns cost speed, propellers lose efficiency in a slow climb, and jet engines lose thrust in thick warm air at speed.
+- **Wings in six strips**: each part of the wing meets its own airflow, so a wing can stall on one side, drop and spin. Each aircraft has its own stall warning, buffet and wing drop.
+- **Handling from design**: inertia, wing loading, sweep, tail size and span set how an aircraft turns, rolls and holds its energy. Propeller torque, stiff controls at speed, slats and carburettors that cut out under negative g are there where the real aircraft had them.
+- **Failures**: an engine failure swings the aircraft towards the dead side, damage changes lift and drag, and flaps tear off when they are out too fast. Weapons add weight and drag until they leave.
+- **Weather**: heat and height thin the air. Gusts, thermals, hill winds and storm drafts move the aircraft, and wet or icy runways lengthen the stop.
 - **Limits**: wings break if you stay far above the maximum speed. Warbird controls get heavy in a dive. In full realism, a held stall drops a wing into a spin.
 
 Readouts use War Thunder's metric units (km/h, metres, m/s). Knots and feet are available under Units in the menu.
@@ -70,7 +74,8 @@ The default is mouse aim in the style of War Thunder: move the mouse to place th
 | R | Fire missile, or rockets (Enter with classic keys) |
 | Space, X | In a battle, in the air: drop bombs, release flares |
 | T, middle mouse | Next target |
-| V, C, Z | Change view, look around (hold), zoom (hold) |
+| V, C, Z | Change view, look around (hold), zoom (hold). Views: chase, cockpit, orbit, free, fly-by, cinematic, tower |
+| Y | Replay the last 45 seconds |
 | , . | Swing nozzles or rotors forward / down |
 | Space, X, K | On the ground: brakes, reverse thrust, parking brake |
 | O, U, J | Autopilot, autothrottle, automatic landing |
@@ -84,12 +89,13 @@ Gamepads, joysticks and touch screens also work. The full list is under Controls
 - `js/fleet.js`: the hangar, one compact row of data per aircraft; `js/aircraft.js`: six hand-tuned aircraft
 - `js/shapes.js`: the outline of each aircraft in metres (fuselage, wing, tail, intakes, canopy); `js/airframe.js`: turns it into a 3D model; `js/models.js`: shapes, paint and the six detailed models; `js/cockpit.js` and `js/instruments.js`: cockpits, displays and HUD
 - `js/combat.js`: battles, computer pilots, weapons, damage and the combat display; `js/arms.js`: what each aircraft carries; `js/ground.js`: ground targets and ships; `js/fx.js`: smoke, fire and tracers
-- `js/world.js`: both maps, terrain, airports, buildings, bridges, lights; `js/sky.js`: atmosphere, clouds and weather
+- `js/world.js`: both maps, terrain, airports, buildings, bridges, lights; `js/sky.js`: atmosphere, clouds and rain; `js/weather.js`: the 13 kinds of weather and the wind, gusts, temperature and runway state they bring
 - `js/gfx.js`: ground materials, mountain shadows, the wide shadow map, leaves and grass, drawn the way FRACTURE does it
+- `js/effects.js`: contrails, vapour, dust, spray and lightning; `js/cameras.js`: every view; `js/replay.js`: the replay; `js/aero.js`: handling worked out from each aircraft's shape
 - `js/shock.js`: vapour cone, Mach cone and sonic boom; `js/units.js`: units for every readout
 - `js/thumbs.js` and `assets/hangar/`: the aircraft pictures in the menu. After changing an aircraft's shape, redraw them with `tools/thumbs.mjs`
 - `js/main.js`: menu, input, cameras, callouts and the approach logic
-- `test/flight.test.mjs`: headless flight tests. Run `npm install`, then `npm test`
+- `test/flight.test.mjs`: takeoff, handling and automatic landing in every aircraft; `test/handling.test.mjs`: turns, stalls, failures and runway state; `test/performance.test.mjs`: climb, top speed, ceiling and stall against the published figures in `test/reference.mjs`. Run `npm install`, then `npm test`
 - `tools/isles.py`: generates the Tarrow Isles. The other scripts in `tools/` made the San Francisco Bay files. They download public Sentinel-2, Overture Maps, Terrain Tiles and OurAirports data
 
 ## Data credits
