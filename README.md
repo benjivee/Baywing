@@ -19,6 +19,17 @@ The menu has five sections, and the aircraft stands in a 3D hangar behind them.
 
 The figures come from the flight model. Country, first flight, crew and engine names are commonly quoted facts that were not checked one by one.
 
+## Training
+
+26 optional exercises, in the Training section or during any test flight (press 0, or the Training button). A test flight without one has no objectives.
+
+- Air to air: balloons, drones, enemy fighters, guns-only dogfight, bomber formation, interception.
+- Ground attack: parked vehicles, moving convoy, tanks, installations, a defended base, a bombing circle and an air defence range.
+- Naval attack: ships at anchor, ships under way, naval bombing, a defended convoy.
+- Flying lessons: takeoff, landing, carrier landing, formation, aerobatics, low-level course, climb, speed run, navigation.
+
+Rules can be changed: difficulty, markers, new targets for destroyed ones, and whether enemy fire does damage (off by default, so hits are only counted). Best results are kept for each aircraft. Exercises that an aircraft or its load cannot do say why.
+
 ## Airfields and carrier
 
 - Every airfield has hangars, a tower, parked aircraft, vehicles, signs, windsocks, holding points and floodlights. On the San Francisco Bay map the runways, aprons and building outlines are real, but the towers, fuel tanks and parked aircraft are placed by the program
@@ -113,6 +124,7 @@ Gamepads, joysticks and touch screens also work. The full list is under Controls
 - `js/shock.js`: vapour cone, Mach cone and sonic boom; `js/units.js`: units for every readout
 - `js/menu.js`: the menu sections; `js/hangar.js`: the 3D hangar; `js/props.js`: vehicles and equipment; `js/specs.js`: facts and figures for the aircraft cards; `js/loadout.js`: configuration and the weapons under the wings
 - `js/airfield.js`: buildings, parked aircraft, signs and taxi routes; `js/carrier.js`: the carrier, its catapult and wires
+- `js/training.js`: the exercises, their targets and scores; `js/ground.js`: vehicles, buildings and ships to shoot at
 - `js/thumbs.js` and `assets/hangar/`: the aircraft pictures in the menu. After changing an aircraft's shape, redraw them with `tools/thumbs.mjs`
 - `js/main.js`: menu, input, cameras, callouts and the approach logic
 - `test/loadout.test.mjs`: cards and weapon loads of every aircraft; `test/flight.test.mjs`: takeoff, handling and automatic landing in every aircraft; `test/handling.test.mjs`: turns, stalls, failures and runway state; `test/performance.test.mjs`: climb, top speed, ceiling and stall against the published figures in `test/reference.mjs`. Run `npm install`, then `npm test`
