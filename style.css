@@ -49,3 +49,5 @@ dialog{border:0;border-radius:6px;padding:22px 24px;width:min(620px,94vw);max-he
 #setup .go{position:sticky;bottom:-20px;background:var(--board);padding:10px 0;margin-top:8px}
 @media(max-width:900px){#strip.top{top:56px}}
 h2:focus{outline:0}
+body.locked{cursor:none}
+#strip{pointer-events:none}
