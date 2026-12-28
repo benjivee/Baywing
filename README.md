@@ -60,6 +60,13 @@ Weapon loads and damage are simplified for the game.
 
 Readouts use War Thunder's metric units (km/h, metres, m/s). There is one speed, the true speed through the air; stall marks and speed limits are shown to match it. Knots and feet are available under Units in the menu.
 
+## Display, cameras and sound
+
+- Outside the cockpit, a flight display shows heading, speed, Mach, G, throttle with afterburner, altitude, climb, fuel left, and only the gear, flap, airbrake and weapon readouts that matter at the time. Warnings flash above it.
+- The gun camera view exists for aircraft with guns. Key `9` follows the last bomb, rocket or missile you fired.
+- Cockpits have a panel of warning lamps for stall, speed, terrain, engine, fuel and gear.
+- Engine sound is generated from each aircraft's engine type, cylinders and speed. It changes with direction, distance and closing speed, and is muffled in the cockpit. No recordings are used.
+
 ## Aircraft
 
 | Type | Aircraft |
@@ -126,6 +133,7 @@ Gamepads, joysticks and touch screens also work. The full list is under Controls
 - `js/airfield.js`: buildings, parked aircraft, signs and taxi routes; `js/carrier.js`: the carrier, its catapult and wires
 - `js/training.js`: the exercises, their targets and scores; `js/ground.js`: vehicles, buildings and ships to shoot at
 - `js/thumbs.js` and `assets/hangar/`: the aircraft pictures in the menu. After changing an aircraft's shape, redraw them with `tools/thumbs.mjs`
+- `js/hud.js`: the flight display outside the cockpit; `js/audio.js`: all sound
 - `js/main.js`: menu, input, cameras, callouts and the approach logic
 - `test/loadout.test.mjs`: cards and weapon loads of every aircraft; `test/flight.test.mjs`: takeoff, handling and automatic landing in every aircraft; `test/handling.test.mjs`: turns, stalls, failures and runway state; `test/performance.test.mjs`: climb, top speed, ceiling and stall against the published figures in `test/reference.mjs`. Run `npm install`, then `npm test`
 - `tools/isles.py`: generates the Tarrow Isles. The other scripts in `tools/` made the San Francisco Bay files. They download public Sentinel-2, Overture Maps, Terrain Tiles and OurAirports data
