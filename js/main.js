@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { FLEET } from './fleet.js';
+import { FLEET, CRUISE } from './fleet.js';
 import { Flight, KT, FT, DEG, G, wrapPi, isa } from './physics.js';
 import { World, MAPS } from './world.js';
 import { Sky } from './sky.js';
@@ -81,7 +81,9 @@ const startOf = s => { const l = startsOf(s); const v = prefs[modeOf() !== 'free
 const glideH = (g, along) => { const d = along + 250, e = (d - g.inner) / 420; return Math.max(0, d) * .026 + (Math.tan(g.angle * DEG) - .026) * 420 * (e > 30 ? e : Math.log(1 + Math.exp(e))); };
 // Where a supersonic aircraft is at its best: the height of its published top speed, at 93% of that speed. Saves the long climb.
 const fastAt = s => { const t = s.row?.top, y = (t?.[0] < 5 ? t[1] : Math.min(40000, s.limits.ceiling * .8)) * FT, M = (t?.[0] < 5 ? t[0] : s.limits.Mmo) * .93; return { y, M }; };
-const startName = (s, k) => k === 'fast' ? `High and fast, Mach ${fastAt(s).M.toFixed(1)} at ${alt(Math.round(fastAt(s).y / 100) * 100)}` : STARTS[k];
+// Normal cruising height and true speed (CRUISE in fleet.js). Supersonic aircraft without an entry cruise below the speed of sound.
+const cruiseAt = s => { const c = CRUISE[s.id], y = (c ? c[0] : Math.min(36000, s.limits.ceiling * .75)) * FT, a = isa(y).a; return { y, v: c ? c[1] < 5 ? c[1] * a : c[1] * KT : .87 * a }; };
+const startName = (s, k) => k === 'cruise' ? `Cruising, ${spd(cruiseAt(s).v)} at ${alt(Math.round(cruiseAt(s).y / 100) * 100)}` : k === 'fast' ? `High and fast, Mach ${fastAt(s).M.toFixed(1)} at ${alt(Math.round(fastAt(s).y / 100) * 100)}` : STARTS[k];
 const canShort = s => s.vtol || s.kind === 'light' || s.v.ref < 105;
 let airOnce = false; // a new flight that begins in the air, whatever the setup says
 function begin(menu = false, next = false) {
@@ -100,7 +102,7 @@ function begin(menu = false, next = false) {
   else if (lesson && st === 'air') { f.gearDown = false; const a = isa(lesson.y); f.in.throttle = .8; f.place({ x: lesson.x, z: lesson.z, y: lesson.y, hdg: lesson.hdg, speed: Math.min(s.v.climb * KT * (training.id === 'speed' ? .8 : 1.15) / Math.sqrt(a.sigma), s.limits.Mmo * a.a * .9) }); }
   else if (st === 'final' && s.glide) { f.gearDown = false; f.fuel = 0; f.flap = 0; back(14800, e.elev + glideH(s.glide, 14800) - s.gear.y, { speed: s.glide.v * KT * 1.1, gamma: -s.glide.angle * DEG, throttle: 0 }); }
   else if (st === 'final') { const d = lesson ? 6000 : 8 * 1852; f.flap = s.ldFlap; f.gearDown = true; f.spoilerArm = big && s.spoilerCD > 0; back(d, e.elev + (d + 300) * Math.tan(3 * DEG) - s.gear.y, { speed: (s.v.ref + 5) * KT, gamma: -3 * DEG }); }
-  else if (st === 'cruise') { f.gearDown = false; const y = Math.min(33000, s.limits.ceiling * (s.id === 'a10' ? .44 : .75)) * FT, at = isa(y); f.place({ x: world.map.high[0], z: world.map.high[1], y, hdg: world.map.high[2] * DEG, speed: Math.max(s.v.ref * KT / Math.sqrt(at.sigma) * 1.3, Math.min(232, s.limits.Mmo * at.a * .88, s.limits.Vmo * KT * .72 / Math.sqrt(at.sigma))) }); }
+  else if (st === 'cruise') { const { y, v } = cruiseAt(s); f.gearDown = false; f.place({ x: world.map.high[0], z: world.map.high[1], y: Math.max(y, world.height(world.map.high[0], world.map.high[1]) + 250), hdg: world.map.high[2] * DEG, speed: v }); }
   else if (st === 'fast') { const { y, M } = fastAt(s); f.gearDown = false; f.place({ x: world.map.high[0], z: world.map.high[1], y, hdg: world.map.high[2] * DEG, speed: M * isa(y).a, throttle: s.row?.dryTop && s.eng.ab ? .85 : 1 }); }
   else if (battle) { f.gearDown = false; const y = Math.min(s.eng.type === 'prop' ? 2300 : 4200, s.limits.ceiling * FT * .5), a = isa(y); f.in.throttle = .85; f.place({ x: -4500, z: 11500, y, hdg: 10 * DEG, speed: Math.min(s.v.climb * KT * 1.35 / Math.sqrt(a.sigma), s.limits.Mmo * a.a * .88, s.limits.Vmo * KT * .85 / Math.sqrt(a.sigma)) }); }
   else { f.gearDown = false; const x = world.map.air[0], z = world.map.air[1], y = Math.max(Math.min(+prefs.alt || 2000, s.limits.ceiling * FT * .92), world.height(x, z) + 250), a = isa(y); f.place({ x, z, y, hdg: world.map.air[2] * DEG, speed: Math.min(s.v.climb * KT * 1.05 / Math.sqrt(a.sigma), s.limits.Mmo * a.a * .92) }); }
@@ -272,8 +274,8 @@ function aftermath(dt) {
 const slowK = () => !after || prefs.slowmo !== '1' || !f.crashed ? 1 : after.slow < 1.5 ? .25 : clamp(.25 + (after.slow - 1.5) * .75, .25, 1);
 let overT = 0; function warnings(dt) {
   const s = f.s, w = [], kt = f.ias / KT, a = s.aero, fl = f.flapData(f.flapPos); f.stallKt = Math.sqrt(2 * f.mass * G * Math.max(1, f.nzF) / (1.225 * s.S * Math.max(.3, f.attached(s.law === 'fbw' ? f.aMax * (s.id === 'f22' ? .6 : 1) : f.aCrit, f.flapLost ? 0 : fl[0])))) / KT; const air = !f.onGround;
-  if (f.stallWarn()) { w.push('STALL'); snd.say('Stall', 2.5); } const ov = f.overspeed(), top = s.row?.top, best = top && top[0] < 5 ? top[1] * FT : 0, up = ov === 'air' && best > f.pos.y + 1500 && f.mach < s.limits.Mmo * .9; f.tip = up ? 'climb or slow down' : 'slow down'; overT = Math.max(0, overT - dt);
-  if (ov) { w.push('OVERSPEED'); snd.say('Overspeed', 5); if (!overT) { overT = 20; say(up ? `The air is too thick for this speed. Climb or slow down. Mach ${top[0]} needs about ${alt(best)}.` : ov === 'air' ? 'Too fast for this height: slow down' : 'Past this aircraft\'s top speed: slow down', 6, true); } }
+  if (f.stallWarn()) { w.push('STALL'); snd.say('Stall', 2.5); } const ov = f.overspeed(), c = CRUISE[s.id], top = s.row?.top?.[0] < 5 ? s.row.top : c?.[1] < 5 ? [c[1], c[0]] : null, best = top ? top[1] * FT : 0, up = ov === 'air' && best > f.pos.y + 1500 && f.mach < top[0]; f.tip = up ? 'climb or slow down' : 'slow down'; overT = Math.max(0, overT - dt);
+  if (ov) { w.push('OVERSPEED'); snd.say('Overspeed', 5); if (!overT) { overT = 20; say(up ? `The air is too thick for this speed. Climb or slow down. Mach ${top[0]} needs about ${alt(best)}.` : ov === 'air' ? 'Too fast for this aircraft: slow down' : 'Past this aircraft\'s top speed: slow down', 6, true); } }
   if (f.strain > .04 && !f.torn) say(`Too fast: ${f.tip} now, or the wings will break`, .6, true); const fi = Math.ceil(f.flapPos - .1); if (fi && kt > (s.flapVmo[fi] || 999) + 8) w.push('FLAP SPEED'); if (f.gearPos > .1 && air && kt > s.gearVmo + 8) w.push('GEAR SPEED');
   if (air && f.air > .9) { const vs = f.vs / FT * 60, ra = f.ra / FT; if (s.kind === 'airliner' && Math.abs(f.phi) > 38 * DEG) { w.push('BANK ANGLE'); snd.say('Bank angle', 3); }
     if (f.ra < 760 && f.vs < -4 && !(f.ap.gs && f.ap.on)) { let hit = false; for (let t = 2; t <= 14; t += 1.5) if (world.height(f.pos.x + f.vel.x * t, f.pos.z + f.vel.z * t) > f.pos.y + f.vs * t + 5 && !(f.gearDown && f.ra < 330 && vs > -1500)) { hit = true; break; } if (hit) { w.push('PULL UP'); snd.say('Pull up', 1.8); say('Pull up', .6, true); } else if (vs < -1700 && ra < 1500) { w.push('SINK RATE'); snd.say('Sink rate', 2.5); } } if (!f.gearDown && !s.gear.none && !(s.sea && world.surface(f.pos.x, f.pos.z) === 'water') && ra < 500 && f.vs < 0 && kt < s.v.ref + 45) { w.push('TOO LOW, GEAR'); snd.say('Too low, gear', 3); }

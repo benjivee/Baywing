@@ -27,10 +27,12 @@ export function waveCD(A, M, sup, cl = 0) { // a wing that works hard meets its 
 }
 const supersonic = s => s.supersonic ?? s.kind !== 'airliner';
 
+// Share of its sea-level power a propeller engine still makes in thin air
+export function powerLeft(e, at) { const c = isa(e.crit || 0).sigma, r = at.sigma / c; return e.turbine ? Math.min(1, Math.pow(r, .8)) : r >= 1 ? 1 : Math.max(0, 1.132 * r - .132); }
 // Full thrust without afterburner, all engines, in newtons. V is true airspeed.
 export function maxDry(e, at, M, V = M * at.a) {
   switch (e.type) {
-    case 'prop': { const c = isa(e.crit || 0).sigma, r = at.sigma / c, k = e.turbine ? Math.min(1, Math.pow(r, .8)) : r >= 1 ? 1 : Math.max(0, 1.132 * r - .132), P = e.power * k * e.eta * (e.vt ? 1 - .2 * (1 - smooth(.4 * e.vt, .9 * e.vt, V)) : 1) * (1 - .7 * smooth(.68, .9, M)), T0 = e.static * Math.pow(k * k * at.sigma, 1 / 3), V0 = P / Math.max(1, T0); return e.n * P / Math.cbrt(V * V * V + V0 * V0 * V0 + .01) * (e.fade ? 1 + (e.fade[2] - 1) * smooth(e.fade[0], e.fade[1], V) : 1); } // power-limited at speed, momentum-limited when slow. Blades lose bite in a slow climb and when their tips go supersonic
+    case 'prop': { const k = powerLeft(e, at), P = e.power * k * e.eta * (e.vt ? 1 - .2 * (1 - smooth(.4 * e.vt, .9 * e.vt, V)) : 1) * (1 - .7 * smooth(.68, .9, M)), T0 = e.static * Math.pow(k * k * at.sigma, 1 / 3), V0 = P / Math.max(1, T0); return e.n * P / Math.cbrt(V * V * V + V0 * V0 * V0 + .01) * (e.fade ? 1 + (e.fade[2] - 1) * smooth(e.fade[0], e.fade[1], V) : 1); } // power-limited at speed, momentum-limited when slow. Blades lose bite in a slow climb and when their tips go supersonic
     case 'rocket': return e.n * e.mil;
     case 'scram': return e.n * e.mil * smooth(4, 6, M) * Math.max(0, 1 - Math.max(0, M - e.Mx) * 1.2) * Math.min(1.5, at.sigma / .0126);
   }
@@ -91,7 +93,7 @@ export class Flight {
       const at = isa(y, this.env.dT), qS = .5 * at.rho * speed * speed * s.S, fl = this.flapData(this.flapPos);
       alpha = clamp((W * Math.cos(gamma) / qS - s.aero.CL0 - fl[0]) / s.aero.CLa, -.1, s.aero.aStall * .9);
       if (s.aero.Kv) for (let i = 0; i < 6; i++) alpha = clamp(alpha - (this.attached(alpha, fl[0]) - W * Math.cos(gamma) / qS) / (s.aero.CLa + 2 * s.aero.Kv * Math.abs(alpha)), -.1, s.aero.aStall * .9);
-      if (speed > at.a) { const pg = Math.max(.45, 1.34 - (speed / at.a - .9) * .75), want = W * Math.cos(gamma) / qS; for (let i = 0; i < 8; i++) alpha = clamp(alpha - (this.attached(alpha, fl[0], pg) - want) / (s.aero.CLa * pg + 2 * (s.aero.Kv || 0) * Math.abs(alpha)), -.1, s.aero.aStall * .9); } // the wing lifts less past Mach 1
+      { const Mp = speed / at.a, pg = Mp < .9 ? 1 / Math.sqrt(1 - .55 * Mp * Mp) : Math.max(.45, 1.34 - (Mp - .9) * .75), want = W * Math.cos(gamma) / qS; for (let i = 0; i < 8; i++) alpha = clamp(alpha - (this.attached(alpha, fl[0], pg) - want) / (s.aero.CLa * pg + 2 * (s.aero.Kv || 0) * Math.abs(alpha)), -.1, s.aero.aStall * .9); } // air squeezes at speed: more lift per degree up to Mach 1, less past it
       const cl = W / qS, cd = s.aero.CD0 + s.aero.K * cl * cl + fl[1] + s.gearCD * this.gearPos;
       const Tn = cd * qS + W * Math.sin(gamma), th = clamp(Tn / this.maxDry(at, speed / at.a), 0, 1);
       this.in.throttle = throttle ?? Math.pow(th, .55) * (s.eng.ab ? .85 : 1);
@@ -117,8 +119,8 @@ export class Flight {
   get vRef() { return this.s.v.ref * this.kW; } get vRot() { return this.s.v.r * this.kW; }
   n1cmd() { const t = clamp(this.in.throttle / (this.s.eng.ab ? .85 : 1), 0, 1); return 21 + 79 * t; }
 
-  // Over a limit: 'air' when the air pressure is too high for this height, 'mach' past the top Mach number (fast jets reach theirs within 2%), or ''
-  overspeed() { const l = this.s.limits; return this.ias / KT > this.vmo + 5 ? 'air' : this.mach > l.Mmo + (l.Mmo > 1 ? .025 * l.Mmo : .01) ? 'mach' : ''; }
+  // Over a limit: 'air' when the air pressure is too high for this height, 'mach' past the top Mach number (fast jets reach theirs within 2%), or ''. Slow propeller aircraft have no Mach limit, and the rocket planes list a record instead of one (limits.slow).
+  overspeed() { const l = this.s.limits; return this.ias / KT > this.vmo + 5 ? 'air' : !l.slow && this.mach > l.Mmo + (l.Mmo > 1 ? .025 * l.Mmo : .01) ? 'mach' : ''; }
   derive(dt) {
     const p = this.pos, at = this.at = isa(p.y, this.env.dT); this.ground = this.env.height(p.x, p.z); this.agl = p.y - this.ground; this.ra = Math.max(0, this.agl + this.s.gear.y + .3 * this.s.gear.travel);
     const wd = this.env.wind(this.agl, Math.min(p.y, 14000), p.x, p.z), sg = this.env.rough ? this.env.rough(p, this.agl) : this.env.turb || 0, tb = this.turb;
@@ -271,7 +273,7 @@ export class Flight {
       const f = Math.pow(clamp((e.n1 - 21) / 79, 0, 1), 1.8); let t = (dead ? 0 : (.035 + .965 * f) * dry * (dg.eng) * (1 - Math.min(1, this.cut || 0)) * (1 + e.ab * (s.eng.ab / s.eng.mil - 1) * (1 + .12 * M))) * (e.rev > .5 ? -s.eng.rev : 1);
       // A dead engine is a brake. A windmilling propeller drags hard until it is feathered.
       if (dead && s.eng.type !== 'rocket') { const D = this.qbar * (prop ? .785 * s.eng.dia ** 2 * (s.eng.n > 1 && e.dead > 4 || s.eng.electric ? .012 : .085) : s.eng.mil / 9e4 * .07) * (s.vtol ? .2 : 1); t -= D; }
-      e.thrust = t; T += t; yawT -= t * s.eng.y[n]; const w = s.eng.type === 'prop' ? (dead ? 0 : (.08 + .92 * f) * s.eng.power * s.eng.sfc) : s.eng.type === 'rocket' ? (f > .02 && !dead ? t * s.eng.tsfc : 0) : Math.abs(t) * s.eng.tsfc * ((1 + .45 * Math.min(M, 1.35)) * (1 - e.ab) + e.ab * (2.7 - .1 * Math.min(M, 3))) + (dead ? 0 : s.eng.mil * 1e-6); e.ff = dead ? 0 : w; ff += e.ff;
+      e.thrust = t; T += t; yawT -= t * s.eng.y[n]; const w = s.eng.type === 'prop' ? (dead ? 0 : (.08 + .92 * f * powerLeft(s.eng, this.at)) * s.eng.power * s.eng.sfc) : s.eng.type === 'rocket' ? (f > .02 && !dead ? t * s.eng.tsfc : 0) : Math.abs(t) * s.eng.tsfc * ((1 + .45 * Math.min(M, 1.35)) * (1 - e.ab) + e.ab * (2.7 - .1 * Math.min(M, 3))) + (dead ? 0 : s.eng.mil * (s.eng.idle || 1e-6)); e.ff = dead ? 0 : w; ff += e.ff;
     });
     if (this.hb > 0 && (this.assist || this.ap.on)) { // height hold in the hover: half throttle stays level
       const hov = this.ap.on && this.ap.hov, c = (i.throttle - .5) * 2; let vc = hov ? this.hc.vs : Math.abs(c) < .06 ? 0 : c > 0 ? c * 6 : c * 5; if (!hov && this.ra < 9) vc = Math.max(vc, -1.4); const max = dry * s.eng.n * (this.fuel > 0 ? this.eng.filter(e => !e.fail).length / s.eng.n : 0);

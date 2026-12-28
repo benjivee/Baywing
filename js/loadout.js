@@ -27,8 +27,8 @@ export function options(id) {
   for (const k of ['ir', 'rd', 'ag']) if (a[k]) o.w[k] = [[a[k][0], a[k][1]]];
   const rk = [a.rk, ROCKETS[id]].filter(Boolean); if (rk.length) o.w.rk = rk; const b = [a.b, ...(BOMBS[id] || [])].filter(Boolean); if (b.length) o.w.b = b; return o;
 }
-// Usual fuel in percent where 45 is too little: enough to take off, climb by hand to top speed and have a useful amount left (test/limits.test.mjs)
-const FUEL = { sr71: 65, xb70: 60, f16: 60, f18: 60, raf: 60, ef2k: 60, su57: 60, su35: 60, j20: 60, mig31: 60, x59: 60, tor: 70, f15: 75, f22: 75, f14: 75, f111: 75, gripen: 80, mig29: 80, m2000: 85 };
+// Usual fuel in percent where 45 is too little: enough to take off, climb by hand to top speed (or to the normal cruise) and have a useful amount left (test/limits.test.mjs)
+const FUEL = { a10: 60, su25: 75, av8b: 60, spit: 60, bf109: 65, fw190: 60, hurri: 60, do31: 60, v22: 60, v280: 75, sr71: 65, xb70: 60, f16: 60, f18: 60, raf: 60, ef2k: 60, su57: 60, su35: 60, j20: 60, mig31: 60, x59: 60, tor: 70, f15: 75, f22: 75, f14: 75, f111: 75, gripen: 80, mig29: 80, m2000: 85 };
 export function defaults(id) {
   const a = ARMS[id], s = FLEET[id], c = { fuel: s.drop ? 100 : FUEL[id] || 45, paint: 0 }; if (!a) return c; Object.assign(c, { gun: 100, belt: 'std', conv: s.eng.type === 'prop' ? 400 : 900, fl: a.fl || 0 }); for (const k of KINDS) if (a[k]) c[k] = a[k][1]; return c;
 }

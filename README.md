@@ -33,6 +33,7 @@ Rules can be changed: difficulty, markers, new targets for destroyed ones, and w
 ## Airfields and carrier
 
 - Every airfield has hangars, a tower, parked aircraft, vehicles, signs, windsocks, holding points and floodlights. On the San Francisco Bay map the runways, aprons and building outlines are real, but the towers, fuel tanks and parked aircraft are placed by the program
+- **Cruising start**: every aircraft that takes off by itself can begin at its own normal cruising height and speed, from 1,200 m in the Joby to 20,400 m in the U-2
 - **High and fast start**: supersonic aircraft can begin at the height of their top speed, already near it. The SR-71 starts at Mach 3.0 and 24,400 m, which otherwise takes a climb of 8 to 13 minutes
 - **Parked start**: green lights lead from the stand to the chosen runway
 - **Aircraft carrier**: 11 aircraft can use it. The ship lies still with its bow into the wind. The catapult fires at full power, and four wires stop you on landing. The hook is simplified: it is down whenever the gear is
