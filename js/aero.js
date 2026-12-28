@@ -5,14 +5,15 @@ const D = Math.PI / 180, KT = .514444, G = 9.80665, clamp = (x, a, b) => Math.mi
 
 // roll: best roll rate in degrees per second (published or commonly quoted, rounded).
 // sharp: how suddenly the wing lets go, 1 normal, above 1 more abrupt. drop: how unevenly the two wings stall. warn: how early the buffet starts.
-// slat: automatic slats hold the outer wing. carb: float carburettor, the engine cuts out under negative g. gate: vortex lift share.
+// rv: speed in knots where that rate is reached; beyond it the pilot's arms can no longer move the ailerons fully. k: induced drag trim to match quoted turn times.
+// slat: automatic slats hold the outer wing. carb: float carburettor, the engine cuts out under negative g. vort: vortex lift share.
 const HABITS = {
   c172: { roll: 55, sharp: .7, drop: .4 }, c152: { roll: 60, sharp: .8, drop: .7 }, pa28: { roll: 55, sharp: .55, drop: .3 }, be35: { roll: 75, sharp: 1, drop: .9 }, sr22: { roll: 85, sharp: .8, drop: .3 }, da40: { roll: 70, sharp: .7, drop: .4 }, pa18: { roll: 55, sharp: .55, drop: .3 }, dhc2: { roll: 40, sharp: .7, drop: .5 }, pc6: { roll: 38, sharp: .6, drop: .4 }, m7: { roll: 55, sharp: .7, drop: .5 },
   cj4: { roll: 38 }, cx: { roll: 40 }, g75: { roll: 25 }, g650: { roll: 25 }, g700: { roll: 24 }, f7x: { roll: 34 }, e55p: { roll: 40 }, hdjt: { roll: 45 }, lj75: { roll: 52, sharp: 1.4, drop: 1.4 }, pc24: { roll: 38 },
-  f15: { roll: 200 }, f35: { roll: 200 }, f18: { roll: 200, vort: 1.1 }, f14: { roll: 150 }, ef2k: { roll: 240 }, raf: { roll: 270 }, gripen: { roll: 250 }, su57: { roll: 220 }, su35: { roll: 240 }, mig29: { roll: 160 }, mig31: { roll: 80 }, j20: { roll: 200 }, m2000: { roll: 270 },
+  f15: { roll: 200, k: 1.12 }, f35: { roll: 200 }, f18: { roll: 200, vort: 1.1 }, f14: { roll: 150 }, ef2k: { roll: 240 }, raf: { roll: 270 }, gripen: { roll: 250 }, su57: { roll: 220 }, su35: { roll: 240 }, mig29: { roll: 160 }, mig31: { roll: 80 }, j20: { roll: 200 }, m2000: { roll: 270 },
   b2: { roll: 20 }, b21: { roll: 24 }, b52: { roll: 12 }, b1b: { roll: 40 }, a10: { roll: 95 }, su25: { roll: 100 }, av8b: { roll: 180 }, tor: { roll: 180 }, f111: { roll: 120 }, a1: { roll: 70, drop: .8 },
   c130: { roll: 26 }, c17: { roll: 24 }, c5: { roll: 13 }, a400: { roll: 30 }, a124: { roll: 12 }, a225: { roll: 9 }, c23: { roll: 32 },
-  spit: { roll: 105, sharp: .8, drop: .5, warn: 1.8 }, p51: { roll: 95, sharp: 1.6, drop: 1.5, warn: .7 }, bf109: { roll: 85, sharp: .9, drop: .5, slat: 1 }, a6m: { roll: 90, sharp: .8, drop: .4 }, fw190: { roll: 160, sharp: 1.9, drop: 2.2, warn: .5 }, hurri: { roll: 75, sharp: .7, drop: .5, warn: 1.4, carb: 1 }, dc3: { roll: 22, sharp: 1.2, drop: 1.1 }, b17: { roll: 18, sharp: .7, drop: .3 }, lanc: { roll: 18, sharp: .7, drop: .4 }, moss: { roll: 80, sharp: 1.2, drop: 1.2 },
+  spit: { roll: 105, rv: 175, k: 1.1, sharp: .8, drop: .5, warn: 1.8 }, p51: { roll: 95, rv: 260, sharp: 1.6, drop: 1.5, warn: .7 }, bf109: { roll: 85, rv: 200, k: 1.06, sharp: .9, drop: .5, slat: 1 }, a6m: { roll: 90, rv: 160, k: 1.25, sharp: .8, drop: .4 }, fw190: { roll: 160, rv: 225, k: .85, sharp: 1.9, drop: 2.2, warn: .5 }, hurri: { roll: 75, rv: 190, sharp: .7, drop: .5, warn: 1.4, carb: 1 }, dc3: { roll: 22, sharp: 1.2, drop: 1.1 }, b17: { roll: 18, sharp: .7, drop: .3 }, lanc: { roll: 18, sharp: .7, drop: .4 }, moss: { roll: 80, rv: 220, sharp: 1.2, drop: 1.2 },
   sr71: { roll: 45 }, u2: { roll: 16, sharp: 1.5, drop: 1.2, warn: .6 }, e3: { roll: 18 }, e2: { roll: 34 }, cl415: { roll: 25 }, be200: { roll: 25 },
 };
 
@@ -40,7 +41,8 @@ export function characterise(s) {
     const t = tailOf(s), av = 3, at = 3.8, Vh = t.Mh / (s.S * s.c), lh = t.Sh ? t.Mh2 / t.Mh : 0, Vv = t.Mv / (s.S * s.b), lv = t.Sv ? t.Mv2 / t.Mv : 0; s.tail = { Vh, Vv, lh, lv };
     if (!tailless && Vh > .05) {
       A.Cmq = keep(-2.2 * at * Vh * lh / s.c * (jet ? .75 : 1) - 1.5, A.Cmq); A.Cde = keep(at * Vh * (jet ? .32 : .52), A.Cde, .7, 1.6);
-      if (A.Cma < -.2) A.Cma = keep(A.Cma * Vh / (big ? 1.05 : kind === 'light' ? .62 : .5), A.Cma, .7, 1.35);
+      if (s.id === 'su25') { A.Cma = -.85; A.Cmq = -14; } // straight wing and a long tail, as steady as an A-10
+      else if (A.Cma < -.2) A.Cma = keep(A.Cma * Vh / (big ? 1.05 : kind === 'light' ? .62 : .5), A.Cma, .7, 1.35);
     }
     if (r.tail !== 'n' && Vv > .008) { A.Cnb = keep(av * Vv * (jet ? 1 : .95) - (big ? .07 : .035), A.Cnb, .7, 1.6); A.Cnr = keep(-2 * av * Vv * lv / s.b - .02, A.Cnr, .6, 1.8); A.Cdr = keep(av * Vv * .42, A.Cdr, .75, 1.5); A.Cyb = keep(-av * t.Sv / s.S - .25, A.Cyb, .6, 1.5); }
     A.Clp = keep(-A.CLa / 12 * (1 + 3 * tr) / (1 + tr) * .82, A.Clp, .55, 1.5);
@@ -49,7 +51,8 @@ export function characterise(s) {
     if (['pod', 'wprop', 'pair', 'tilt', 'joby'].includes(r.E?.[0])) { const m0 = s.mass.empty + s.mass.payload + .4 * s.mass.fuel, me = s.eng.type === 'prop' ? s.eng.power / 1000 * (r.electric ? .35 : .62) + 60 : s.eng.mil / (G * 5.4); s.I[0] = m0 * (s.b * .21 / 2) ** 2 + s.eng.y.reduce((a, y) => a + me * y * y, 0); s.I[2] = Math.max(s.I[2], s.I[0] * .55 + s.I[1] * .8); }
     if (h.roll) { s.limits.p = h.roll * D; }
     // Ailerons sized so that full stick gives the quoted roll rate at a typical fighting or cruising speed
-    const Vr = (s.eng.type === 'prop' ? Math.min(s.v.cruise, 200) : s.v.cruise) * KT, need = Math.abs(A.Clp) * s.limits.p * s.b / (2 * Vr) * 1.12; if (!r.vt) A.Cda = clamp(need, A.Cda * .3, A.Cda * 2.4);
+    if (h.k) A.K *= h.k; if (h.rv) s.stiff = .6125 * (h.rv * KT) ** 2;
+    const Vr = h.rv ? h.rv * KT : (s.eng.type === 'prop' ? Math.min(s.v.cruise, 200) : s.v.cruise) * KT, need = Math.abs(A.Clp) * s.limits.p * s.b / (2 * Vr) * 1.12; if (!r.vt) A.Cda = clamp(need, A.Cda * .3, A.Cda * 2.4);
   }
   A.ClbCL = -.22 * Math.sin(2 * sweep) * (jet ? .6 : .75); A.Cnda = -.18 * (big ? .5 : jet ? .35 : 1); // swept wings roll away from a sideslip; a lowered aileron drags its wing back
   // Slender wings and leading-edge extensions roll up a vortex: less lift per degree at first, much more when pulled hard

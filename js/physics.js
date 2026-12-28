@@ -33,8 +33,9 @@ export function maxDry(e, at, M, V = M * at.a) {
     case 'rocket': return e.n * e.mil;
     case 'scram': return e.n * e.mil * smooth(4, 6, M) * Math.max(0, 1 - Math.max(0, M - e.Mx) * 1.2) * Math.min(1.5, at.sigma / .0126);
   }
-  const hot = 1 - .22 * smooth(.3, 1, M) * smooth(.45, .95, at.sigma); // thick warm air at speed heats the engine to its limit
-  if (e.bypass === 'high') return e.n * e.mil * Math.pow(at.sigma, .85) * Math.max(.3, 1 - .72 * M + .36 * M * M);
+  const mid = e.mid ? 1 + (e.mid - 1) * smooth(.12, .3, M) * smooth(.5, .85, at.sigma) : 1; // thrust in a low climb, matched to the published climb rate
+  const hot = mid * (1 - .22 * smooth(.3, 1, M) * smooth(.45, .95, at.sigma)); // thick warm air at speed heats the engine to its limit
+  if (e.bypass === 'high') return e.n * e.mil * mid * Math.pow(at.sigma, e.lap || .85) * Math.max(.3, 1 - .72 * M + .36 * M * M);
   if (!e.Mx) return e.n * e.mil * hot * Math.pow(at.sigma, .72) * Math.min(1.55, 1 - .15 * M + .38 * M * M) * (M > 1.5 ? Math.max(.2, 1 - (M - 1.5) * .75) : 1);
   const r = M < .9 ? 1 - .15 * M + .38 * M * M : M < e.Mx ? 1.173 + (e.rMx - 1.173) * (M - .9) / (e.Mx - .9) : e.rMx * Math.max(.05, 1 - (M - e.Mx) * 3); // intake matched to its design Mach number
   return e.n * e.mil * hot * Math.pow(at.sigma, .72) * r;

@@ -1,0 +1,20 @@
+// Measures climb, top speed, ceiling and stall in the simulator itself and compares them with published figures (reference.mjs).
+// Usage: node test/performance.test.mjs [part/parts] [aircraft ...]
+import { FLEET } from '../js/fleet.js'; import { Flight, KT, G, isa } from '../js/physics.js'; import { REF } from './reference.mjs';
+const env = { height: () => 0, surface: () => 'water', wind: () => [0, 0, 0], turb: 0 }, dt = 1 / 120, args = process.argv.slice(2), part = args.find(a => /^\d+\/\d+$/.test(a)), only = args.filter(a => a !== part), [pi, pn] = part ? part.split('/').map(Number) : [1, 1]; let bad = 0;
+// Climb figures are published at maximum weight for civil aircraft, transports and bombers, and at combat weight for fighters
+const heavy = s => s.kind !== 'fighter' || !!REF[s.id].w, mk = (id, full) => { const s = FLEET[id], f = new Flight(s, env, { assist: true, fuel: .5, infiniteFuel: true }); if (full) f.store = (REF[id].w || s.mass.max) - f.mass; return f; };
+// Power left over at a speed and height, as a climb rate: the change in energy per second at full power
+function ps(id, y, v, full = false) {
+  y = Math.max(y, 60); const s = FLEET[id], f = mk(id, full); f.gearDown = !!s.gear.fixed; f.flap = 0; f.place({ x: 0, z: 0, y, hdg: 0, speed: v }); const cl = f.mass * G / (.5 * isa(y).rho * v * v * s.S); if (cl > (s.supersonic ? 1.1 : 1.25)) return -99;
+  f.in.throttle = 1; f.eng.forEach(e => { e.n1 = 100; e.ab = s.eng.ab && f.in.throttle > .9 ? 1 : 0; e.lt = 1; e.fail = false; e.rpm = 100; }); const E = () => f.pos.y + f.vel.lengthSq() / 2 / G; for (let i = 0; i < 24; i++) f.step(dt); const a = E(); for (let i = 0; i < 36; i++) f.step(dt); return (E() - a) / (36 * dt);
+}
+const best = (id, y, full = false) => { const s = FLEET[id], at = isa(y), hi = Math.min(s.limits.Mmo * at.a, s.limits.Vmo * KT * Math.sqrt(1.225 / at.rho)); let m = -99, w = 0; for (let k = .2; k <= 1; k += .05) { const v = hi * k, p = ps(id, y, v, full); if (p > m) { m = p; w = v; } } return [m, w]; };
+const top = (id, y) => { const s = FLEET[id], at = isa(y), lim = s.limits.Mmo * at.a * 1.15; let hi = 0; for (let v = lim; v > lim * .2; v -= lim * .02) if (ps(id, y, v) > 0) { hi = v; break; } if (!hi) return 0; let a = hi, b = hi + lim * .02; for (let i = 0; i < 6; i++) { const m = (a + b) / 2; if (ps(id, y, m) > 0) a = m; else b = m; } return a; };
+const ceil = id => { const s = FLEET[id], need = s.eng.type === 'prop' ? .5 : 1; let lo = 1000, hi = 32000; for (let i = 0; i < 9; i++) { const m = (lo + hi) / 2; if (best(id, m, s.cat === 'ga' || !!REF[id].w && id === 'lanc')[0] > need) lo = m; else hi = m; } return lo; };
+// Lowest level-flight speed with landing flaps at maximum weight, from the greatest lift the wing gives before it stalls
+const stall = id => { const s = FLEET[id], fl = s.flaps.at(-1), CL = s.aero.CL0 + s.aero.CLa * s.aero.aStall + fl[1]; const f = mk(id, true); return Math.sqrt(2 * s.mass.max * G / (1.225 * s.S * Math.max(f.attached(s.aero.aStall, fl[1]), CL * .9))); };
+const cell = (name, got, want, tolLo, tolHi, unit) => { if (!want) return ''; const r = got / want, ok = r > tolLo && r < tolHi; if (!ok) bad++; return `${ok ? ' ' : '*'}${name} ${got.toFixed(name === 'climb' ? 1 : 0)}/${want}${unit}`.padEnd(24); };
+let i = 0; for (const id in FLEET) { if (only.length ? !only.includes(id) : i++ % pn !== pi - 1) continue; const r = REF[id] || {}; if (!r.vmax && !r.roc && !r.ceil) { console.log(id.padEnd(6), 'no published figures to compare'); continue; }
+  console.log(id.padEnd(6), cell('climb', r.roc ? best(id, 100, heavy(FLEET[id]))[0] : 0, r.roc, FLEET[id].kind === 'fighter' && FLEET[id].eng.type !== 'prop' ? .7 : .8, 1.25, ' m/s'), cell('top', r.vmax ? top(id, r.vmax[1]) * 3.6 : 0, r.vmax?.[0], .94, 1.07, ' km/h'), cell('ceiling', r.ceil ? ceil(id) : 0, r.ceil, .85, r.lim ? 9 : FLEET[id].kind === 'fighter' && FLEET[id].eng.type !== 'prop' ? 1.5 : 1.3, ' m'), cell('stall', r.vs ? stall(id) * 3.6 : 0, r.vs, .88, 1.13, ' km/h')); }
+console.log(bad ? `${bad} figures outside the allowed range (marked *)` : 'all within range'); process.exit(bad ? 1 : 0);
