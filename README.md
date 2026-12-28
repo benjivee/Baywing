@@ -5,7 +5,19 @@ A flight simulator with air combat that runs in the browser. Fly 101 aircraft, a
 There are two maps:
 
 - **Tarrow Isles**: a fictional battlefield. Two rival coasts face each other across a strait, with seven airfields, mountains, towns, ships and ground targets.
-- **San Francisco Bay**: a real place, built from satellite imagery, elevation, runways and 1.7 million building footprints. Free flight only.
+- **San Francisco Bay**: a real place, built from satellite imagery, elevation, runways and 1.7 million building footprints. Test flights with weapons, but no battles.
+
+## Hangar and test flight
+
+The menu has five sections, and the aircraft stands in a 3D hangar behind them.
+
+- **Hangar**: walk around the aircraft, look closely at the wings, engines, landing gear, tail and cockpit, and move its controls
+- **Aircraft**: all 101, with search, category, country and class filters
+- **Configuration**: fuel, weapons, gun belts and convergence, flares and paint. It shows only what the aircraft can carry and is saved for each aircraft
+- **Test Flight**: map, start, altitude, weather, time, unlimited fuel and ammunition. The missions are here too
+- **Settings**: controls, units and graphics
+
+The figures come from the flight model. Country, first flight, crew and engine names are commonly quoted facts that were not checked one by one.
 
 ## Combat
 
@@ -93,9 +105,10 @@ Gamepads, joysticks and touch screens also work. The full list is under Controls
 - `js/gfx.js`: ground materials, mountain shadows, the wide shadow map, leaves and grass, drawn the way FRACTURE does it
 - `js/effects.js`: contrails, vapour, dust, spray and lightning; `js/cameras.js`: every view; `js/replay.js`: the replay; `js/aero.js`: handling worked out from each aircraft's shape
 - `js/shock.js`: vapour cone, Mach cone and sonic boom; `js/units.js`: units for every readout
+- `js/menu.js`: the menu sections; `js/hangar.js`: the 3D hangar; `js/props.js`: vehicles and equipment; `js/specs.js`: facts and figures for the aircraft cards; `js/loadout.js`: configuration and the weapons under the wings
 - `js/thumbs.js` and `assets/hangar/`: the aircraft pictures in the menu. After changing an aircraft's shape, redraw them with `tools/thumbs.mjs`
 - `js/main.js`: menu, input, cameras, callouts and the approach logic
-- `test/flight.test.mjs`: takeoff, handling and automatic landing in every aircraft; `test/handling.test.mjs`: turns, stalls, failures and runway state; `test/performance.test.mjs`: climb, top speed, ceiling and stall against the published figures in `test/reference.mjs`. Run `npm install`, then `npm test`
+- `test/loadout.test.mjs`: cards and weapon loads of every aircraft; `test/flight.test.mjs`: takeoff, handling and automatic landing in every aircraft; `test/handling.test.mjs`: turns, stalls, failures and runway state; `test/performance.test.mjs`: climb, top speed, ceiling and stall against the published figures in `test/reference.mjs`. Run `npm install`, then `npm test`
 - `tools/isles.py`: generates the Tarrow Isles. The other scripts in `tools/` made the San Francisco Bay files. They download public Sentinel-2, Overture Maps, Terrain Tiles and OurAirports data
 
 ## Data credits

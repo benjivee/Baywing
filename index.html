@@ -16,38 +16,67 @@
 
 <main id="menu">
   <div id="loading" role="status"><div class="brand"><svg viewBox="0 0 40 28" aria-hidden="true"><path d="M1 26.5 25 10.2M7 27.5 28 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".55"/><path d="M39 1 21.5 7.2l6 2.9 2 6.4z" fill="currentColor"/></svg>Contrail</div><span id="loadtext">Loading terrain and imagery</span><div class="track"><i id="bar"></i></div></div>
-  <form id="setup" hidden>
+  <form id="setup" hidden data-tab="hangar">
     <header id="top">
       <h1 class="brand"><svg viewBox="0 0 40 28" aria-hidden="true"><path d="M1 26.5 25 10.2M7 27.5 28 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".55"/><path d="M39 1 21.5 7.2l6 2.9 2 6.4z" fill="currentColor"/></svg>Contrail</h1>
-      <div id="mode" role="radiogroup" aria-label="Mission"></div>
-      <nav><button type="button" id="set1" class="plain">Settings</button><button type="button" id="help1" class="plain">Controls</button></nav>
+      <div id="tab" role="radiogroup" aria-label="Section"></div>
+      <nav><button type="button" id="help1" class="plain">Controls</button></nav>
     </header>
-    <div id="stage" title="Drag to turn the aircraft"></div>
+    <div id="stage" title="Drag to look around, scroll to zoom"></div>
+
+    <section class="pane" id="p-hangar" aria-label="Inspect the aircraft">
+      <h2>Inspect</h2>
+      <div id="spot" class="picks" role="radiogroup" aria-label="Look at"></div>
+      <h3>Try the controls</h3>
+      <div id="tryit" class="picks"><button type="button" data-try="flaps">Flaps</button><button type="button" data-try="brake">Airbrake</button><button type="button" data-try="stick">Control check</button><button type="button" data-try="lights">Lights</button></div>
+      <p class="note">Drag to walk around the aircraft and scroll to zoom.</p>
+    </section>
+
+    <section class="pane wide" id="p-aircraft" aria-label="Choose an aircraft">
+      <div class="filters"><input id="find" type="search" placeholder="Search 101 aircraft" aria-label="Search all aircraft" autocomplete="off" spellcheck="false"><select id="f-country" aria-label="Country"></select><select id="f-class" aria-label="Class"></select><select id="f-extra" aria-label="Equipment"><option value="">Any equipment</option><option value="armed">Armed</option><option value="unarmed">Unarmed</option><option value="carrier">Carrier capable</option><option value="vtol">Vertical takeoff</option><option value="sea">Lands on water</option></select><select id="f-sort" aria-label="Sort by"><option value="">Usual order</option><option value="name">Name</option><option value="year">First flight</option><option value="speed">Top speed</option><option value="weight">Weight</option></select></div>
+      <div id="cat" role="radiogroup" aria-label="Aircraft type"></div>
+      <p id="found" role="status"></p>
+      <div class="grid" id="grid" role="radiogroup" aria-label="Aircraft"></div>
+    </section>
+
+    <section class="pane" id="p-config" aria-label="Configure the aircraft"><h2>Configuration</h2><div id="cfg"></div></section>
+
+    <section class="pane" id="p-test" aria-label="Flight setup">
+      <div id="mode" class="picks" role="radiogroup" aria-label="Mission"></div><p id="modenote" class="note"></p>
+      <h3>Where</h3>
+      <div id="map" class="maps" role="radiogroup" aria-label="Map"></div>
+      <label class="line">Start<select id="start"></select></label>
+      <label class="line" id="altrow">Altitude<select id="alt"></select></label>
+      <label class="line" id="rwyrow">Runway<select id="runway"></select></label>
+      <h3>Conditions</h3>
+      <label class="line">Weather<select id="weather"></select></label>
+      <div id="tod" class="seg small" role="radiogroup" aria-label="Time of day"></div>
+      <label class="line">Time<span class="range"><input id="time" type="range" min="5" max="22" step="0.25"><output id="timeout"></output></span></label>
+      <h3>Aircraft and rules</h3>
+      <label class="line">Fuel<span class="range"><input id="fuel" type="range" min="10" max="100" step="5"><output id="fuelout"></output></span></label>
+      <label class="line" id="loadrow">Loadout<select id="load"></select></label>
+      <div class="line" id="skillrow"><span>Enemy pilots</span><div id="skill" class="seg" role="radiogroup" aria-label="Enemy pilots"></div></div>
+      <label class="line">Flight help<select id="assist2"><option value="1">Assisted</option><option value="0">Full realism</option></select></label>
+      <label class="check"><input type="checkbox" id="ufuel"><span>Unlimited fuel</span></label>
+      <label class="check" id="uammorow"><input type="checkbox" id="uammo"><span>Unlimited ammunition</span></label>
+    </section>
+
+    <section class="pane" id="p-train" aria-label="Training activities"><h2>Training</h2><p class="note" id="trainnote">Optional exercises. You can also start and stop them during any test flight.</p><div id="train"></div></section>
+    <section class="pane" id="p-settings" aria-label="Settings"><h2>Settings</h2></section>
+
     <section id="info" aria-label="Selected aircraft">
       <p id="kind"></p>
       <h2 id="aname"></h2>
       <p id="about"></p>
+      <div id="sheet" class="seg" role="radiogroup" aria-label="Aircraft data"></div>
       <dl id="facts"></dl>
-      <h3 id="armshead">Weapons</h3>
-      <ul id="arms"></ul>
       <p id="armsnote"></p>
     </section>
-    <section id="brief" aria-label="Flight setup">
-      <label>Map<select id="map"></select></label>
-      <div class="row" id="skillrow"><span>Enemy pilots</span><div id="skill" class="seg" role="radiogroup" aria-label="Enemy pilots"></div></div>
-      <label>Start<select id="start"></select></label>
-      <label>Runway<select id="runway"></select></label>
-      <label>Weather<select id="weather"></select></label>
-      <label>Time <output id="timeout"></output><input id="time" type="range" min="5" max="22" step="0.25"></label>
-      <label>Fuel <output id="fuelout"></output><input id="fuel" type="range" min="10" max="100" step="5"></label>
+
+    <section id="reelbox" aria-label="Aircraft of the same type">
+      <button type="button" id="prev" aria-label="Scroll back">‹</button><div class="planes" id="planes" role="radiogroup" aria-label="Aircraft"></div><button type="button" id="next" aria-label="Scroll forward">›</button>
     </section>
-    <div id="go"><button type="submit" id="fly">Fly</button></div>
-    <section id="hangar" aria-label="Choose an aircraft">
-      <div class="tabs"><div id="cat" role="radiogroup" aria-label="Aircraft type"></div><input id="find" type="search" placeholder="Search 101 aircraft" aria-label="Search all aircraft" autocomplete="off" spellcheck="false"></div>
-      <p id="found" role="status" class="sr"></p>
-      <div class="reel"><button type="button" id="prev" aria-label="Scroll back">‹</button><div class="planes" id="planes" role="radiogroup" aria-label="Aircraft"></div><button type="button" id="next" aria-label="Scroll forward">›</button></div>
-      <p id="credit"></p>
-    </section>
+    <footer id="go"><div id="plan"></div><p id="credit"></p><button type="submit" id="fly">Test flight</button></footer>
   </form>
 </main>
 
@@ -71,11 +100,11 @@
   </div>
 </div>
 
-<dialog id="settings"><h2 tabindex="-1" autofocus>Settings</h2>
+<dialog id="settings"><h2 tabindex="-1" autofocus>Settings</h2><div id="setbody">
   <label>Controls<select id="control"><option value="aim">Mouse aim: War Thunder style</option><option value="keys">Classic keys or joystick</option></select></label>
   <label>Flight help<select id="assist"><option value="1">Assisted: holds your flight path</option><option value="0">Full realism: you trim by hand</option></select></label><p id="assistnote"></p>
   <label>Units<select id="units"></select></label>
-  <label>Graphics<select id="quality"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="ultra">Ultra</option></select></label><p id="gpu"></p>
+  <label>Graphics<select id="quality"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="ultra">Ultra</option></select></label><p id="gpu"></p></div>
   <form method="dialog"><button>Done</button></form></dialog>
 <dialog id="help"><h2 tabindex="-1" autofocus>Controls</h2><h3>Combat</h3><div id="fight" class="keys"></div><h3>Flying</h3><div id="keys" class="keys"></div><p id="mousehelp"></p><p id="firsthelp"></p><form method="dialog"><button>Close</button></form></dialog>
 <dialog id="end"><h2 id="endtitle"></h2><p id="endtext"></p><div class="go"><button id="again">Fly again</button><button id="e-rep" class="plain">Watch replay</button><button id="keep" class="plain" hidden>Keep flying</button><button id="tomenu" class="plain">Back to the hangar</button></div></dialog>

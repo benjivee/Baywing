@@ -1,0 +1,104 @@
+// What each aircraft can be fitted with, the choices saved for it, and the weapons that hang under its wings.
+import * as T from 'three';
+import { ARMS, GUNS } from './arms.js';
+import { FLEET } from './fleet.js';
+import { Kit, propMat } from './props.js';
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), V = (x, y, z) => new T.Vector3(x, y, z);
+
+// Second choices of bombs and rockets besides the usual load in arms.js: [name, most it carries, kg each, dropped per press]
+const BOMBS = {
+  f16: [['Mk 84', 2, 907, 1]], f15: [['Mk 84', 3, 907, 1]], f22: [['GBU-39', 8, 113, 1]], f35: [['GBU-39', 8, 113, 1]], f18: [['Mk 83', 4, 454, 1], ['Mk 84', 4, 907, 1]], f14: [['Mk 84', 4, 907, 1]], ef2k: [['Mk 82', 6, 227, 1]], raf: [['Mk 82', 6, 227, 1]], gripen: [['Mk 84', 2, 907, 1]], su57: [['KAB-500', 2, 500, 1]], su35: [['FAB-500', 6, 500, 1]], mig29: [['FAB-500', 2, 500, 1]], m2000: [['Mk 84', 2, 907, 1]],
+  b2: [['Mk 84', 16, 907, 2]], b21: [['Mk 84', 8, 907, 2]], b52: [['Mk 84', 18, 907, 3]], b1b: [['Mk 84', 24, 907, 3]], a10: [['Mk 84', 2, 907, 1]], su25: [['FAB-500', 4, 500, 1]], av8b: [['Mk 83', 4, 454, 1]], tor: [['Mk 82', 8, 227, 2]], f111: [['Mk 84', 4, 907, 1]], a1: [['AN-M65', 3, 454, 1]],
+  spit: [['GP 500 lb', 1, 227, 1]], p51: [['AN-M65', 2, 454, 1]], bf109: [['SC 50', 4, 50, 2]], fw190: [['SC 500', 1, 500, 1]], hurri: [['GP 500 lb', 2, 227, 1]], b17: [['AN-M30', 24, 45, 4], ['AN-M65', 6, 454, 1]], lanc: [['MC 1000 lb', 12, 454, 2], ['HC 4000 lb', 1, 1814, 1]], moss: [['HC 4000 lb', 1, 1814, 1]], x47b: [['GBU-39', 8, 113, 1]],
+};
+const ROCKETS = { f16: ['Hydra 70', 38], f18: ['Zuni', 8], av8b: ['Hydra 70', 38], f111: ['Hydra 70', 38], mig29: ['S-8', 40], su35: ['S-8', 40], m2000: ['SNEB', 36], hurri: ['RP-3', 8], spit: ['RP-3', 4] };
+// Weapons carried inside the aircraft, so nothing shows on the wings
+export const INSIDE = /^(f22|f35|su57|j20|b2|b21|b1b|b52|b17|lanc|moss|x47b|f111)$/;
+// Ammunition belts. ap: change of armour penetration, dmg: change of damage, trace: share of shots that glow
+export const BELTS = { std: { name: 'Standard', ap: 1, dmg: 1, trace: 1, note: 'Mixed belt with tracers' }, tracer: { name: 'Tracer', ap: .8, dmg: .92, trace: 1.7, note: 'Bright tracers that are easy to aim with' }, ap: { name: 'Armour-piercing', ap: 1.8, dmg: .85, trace: .7, note: 'For tanks, bunkers and ships' }, stealth: { name: 'Stealth', ap: 1, dmg: 1, trace: 0, note: 'No tracers, so nobody sees where it comes from' } };
+export const RANGES = [200, 300, 400, 500, 600, 800, 900, 1000, 1200];
+const KINDS = ['ir', 'rd', 'ag', 'rk', 'b'];
+export const KIND_NAME = { ir: 'Heat-seeking missiles', rd: 'Radar missiles', ag: 'Ground attack missiles', rk: 'Rockets', b: 'Bombs' };
+
+// Everything the aircraft supports. Unarmed aircraft return null.
+export function options(id) {
+  const a = ARMS[id]; if (!a) return null; const o = { guns: a.guns || [], fl: a.fl || 0, w: {} };
+  for (const k of ['ir', 'rd', 'ag']) if (a[k]) o.w[k] = [[a[k][0], a[k][1]]];
+  const rk = [a.rk, ROCKETS[id]].filter(Boolean); if (rk.length) o.w.rk = rk; const b = [a.b, ...(BOMBS[id] || [])].filter(Boolean); if (b.length) o.w.b = b; return o;
+}
+export function defaults(id) {
+  const a = ARMS[id], s = FLEET[id], c = { fuel: s.drop ? 100 : 45, paint: 0 }; if (!a) return c; Object.assign(c, { gun: 100, belt: 'std', conv: s.eng.type === 'prop' ? 400 : 900, fl: a.fl || 0 }); for (const k of KINDS) if (a[k]) c[k] = a[k][1]; return c;
+}
+// Saved choices on top of the usual ones, cleaned of anything the aircraft does not have
+export function configOf(id, saved) { const d = defaults(id), c = { ...d, ...(saved || {}) }, o = options(id); if (o) for (const k of KINDS) { if (!o.w[k]) { delete c[k]; continue; } const t = o.w[k][c[k + 't'] || 0] || o.w[k][0]; if (!o.w[k][c[k + 't'] || 0]) c[k + 't'] = 0; c[k] = clamp(c[k] || 0, 0, t[1]); } return c; }
+export const PRESETS_ = { usual: 'Usual load', air: 'Air combat', ground: 'Ground attack', guns: 'Guns only' };
+export function preset(id, name) {
+  const o = options(id), c = defaults(id); if (!o) return {}; const r = {}; for (const k of KINDS) if (o.w[k]) { r[k + 't'] = 0; r[k] = name === 'usual' ? c[k] || 0 : name === 'guns' ? 0 : name === 'air' ? (k === 'ir' || k === 'rd' ? o.w[k][0][1] : 0) : k === 'rd' ? 0 : o.w[k][0][1]; } return r;
+}
+export const presetsOf = id => { const o = options(id); if (!o) return []; const air = o.w.ir || o.w.rd, gnd = o.w.ag || o.w.rk || o.w.b; return ['usual', ...(air ? ['air'] : []), ...(gnd ? ['ground'] : []), ...(o.guns.length ? ['guns'] : [])]; };
+// The same shape as a row of ARMS, holding just what is loaded
+export function armsFor(id, cfg) {
+  const a = ARMS[id]; if (!a) return {}; const o = options(id), r = { ...a, fl: cfg.fl ?? a.fl }; r.guns = (a.guns || []).map(g => { const q = [...g]; q[2] = Math.round(g[2] * (cfg.gun ?? 100) / 100); return q; });
+  for (const k of KINDS) { delete r[k]; if (o.w[k] && cfg[k]) { const t = [...o.w[k][cfg[k + 't'] || 0]]; t[1] = cfg[k]; r[k] = t; } } r.belt = BELTS[cfg.belt] || BELTS.std; r.conv = cfg.conv; return r;
+}
+const ROUND = { rifle: .025, hmg: .11, mg13: .08, h20: .25, m61: .26, c23: .33, c25: .5, c27: .52, c30: .83, gau8: .69 };
+export function storesMass(id, a) { return (a.ir?.[1] || 0) * 90 + (a.rd?.[1] || 0) * 155 + (a.ag?.[1] || 0) * (id === 'p8' ? 520 : 260) + (a.rk?.[1] || 0) * (a.rk?.[1] > 13 ? 14 : 45) + (a.b?.[1] || 0) * (a.b?.[2] || 0) + (a.guns || []).reduce((m, g) => m + g[2] * (ROUND[g[0]] || .2), 0); }
+// Weights in kg for the summary. The payload in the aircraft data already holds the usual load.
+export function weights(id, cfg) {
+  const s = FLEET[id], a = armsFor(id, cfg), stores = ARMS[id] ? storesMass(id, a) : 0, usual = ARMS[id] ? storesMass(id, ARMS[id]) : 0, extra = Math.max(stores - usual, -.96 * s.mass.payload), fuel = s.mass.fuel * cfg.fuel / 100, total = s.mass.empty + s.mass.payload + extra + fuel; return { stores, extra, fuel, total, max: s.mass.max, over: total - s.mass.max };
+}
+export { GUNS };
+
+// ---- Paint schemes ----
+// Each entry is [name, paint row as in fleet.js]. The first is always the aircraft's own.
+const MIL = [['Forest and tan', 'sea'], ['Olive', 'olive'], ['Grey-green', 'gr'], ['Navy grey', 'navy'], ['Light grey', 'grey'], ['Night black', 'black'], ['Winter white', 'whitex'], ['Bare metal', 'bare'], ['High visibility orange', 'orange']];
+const LINES = ['Alcatra', 'Pacific Crown', 'Redwood', 'Sierra Air', 'Bluewater', 'Pacifica', 'Overture'];
+const GA = [['Teal and gold', '#0f5c53', '#e0b13c'], ['Blue and red', '#1d4f91', '#c23b2e'], ['Burgundy and sand', '#7a1f2b', '#c8a24a'], ['Yellow and black', '#1a1a1a', '#1a1a1a', '#f2b21c'], ['Red and cream', '#a3241c', '#ffffff', '#f0ede4'], ['Green and amber', '#16613c', '#d9a441'], ['Black and red', '#22272c', '#c4161c']];
+export function paints(id) {
+  const r = FLEET[id].row, own = [['Factory finish', null]]; if (!r) return own; const p = r.paint || ['biz'], k = p[0];
+  if (k === 'mil') { const mark = p[2]; return [...own, ...MIL.filter(m => m[1] !== p[1]).map(([n, c]) => [n, ['mil', c, mark]])]; }
+  if (k === 'liv') return [...own, ...LINES.map((n, i) => [n, ['liv', i]]).filter((_, i) => i !== p[1])]; if (k === 'ga') return [...own, ...GA.filter(g => g[1] !== p[1] || g[2] !== p[2]).map(([n, ...c]) => [n, ['ga', ...c]])];
+  if (k === 'frt') return [...own, ['Teal and orange', ['frt', '#0d5c63', '#e4572e']], ['Brown and gold', ['frt', '#5b3420', '#f2b21c']], ['Gold and red', ['frt', '#d8a200', '#c4161c']]].filter((q, i) => !i || q[1][1] !== p[1]); return own;
+}
+
+// ---- Weapons under the wings ----
+const geo = {}, G = (key, f) => geo[key] ||= (() => { const k = new Kit(); f(k); return k.done(); })();
+const missileG = (L, r, c, nose, fin = 2.6) => G(`m${L}${r}${c}`, k => { k.cyl(r, L * .86, 0, 0, L * .07, c, 'z', 14); k.cyl(r, L * .1, 0, 0, -L * .41, nose, 'z', 14, r * .82); k.cyl(r * .82, L * .05, 0, 0, -L * .485, nose, 'z', 14, r * .1); k.cyl(r * .7, .02, 0, 0, L * .505, 'black', 'z', 12); k.cyl(r * 1.01, .05, 0, 0, -L * .22, 'yellow', 'z', 14); for (let i = 0; i < 4; i++) for (const [z, s, l] of [[-L * .27, fin * .8, L * .05], [L * .42, fin, L * .1]]) { const a = Math.PI / 4 + i * Math.PI / 2, d = r * (1 + s / 2); k.put(new T.BoxGeometry(.012, r * s, l).rotateZ(-a).translate(Math.sin(a) * d, Math.cos(a) * d, z), c === 'white' ? '#c9ccca' : c); } });
+const bombG = (kg, old) => G(`b${kg}${old}`, k => { const q = Math.cbrt(kg / 227), r = (old ? .2 : .136) * q, L = (old ? 1.35 : 2.0) * q, c = old ? '#5a5c3c' : 'olive', S = old ? [[-.5, .02], [-.44, .55], [-.3, .95], [.12, 1], [.3, .7], [.42, .3], [.5, .2]] : [[-.5, .05], [-.4, .5], [-.24, .92], [-.05, 1], [.12, .96], [.32, .6], [.5, .42]]; k.put(new T.LatheGeometry(S.map(([z, w]) => new T.Vector2(w * r, z * L)), 16).rotateX(Math.PI / 2), c); k.cyl(r * .93, .06, 0, 0, -L * .23, 'yellow', 'z', 16); for (let i = 0; i < 4; i++) { const a = Math.PI / 4 + i * Math.PI / 2; k.put(new T.BoxGeometry(.015, r * 1.25, L * .2).rotateZ(-a).translate(Math.sin(a) * r * .85, Math.cos(a) * r * .85, L * .4), c); } });
+const podG = n => G('p' + n, k => { const r = n > 19 ? .26 : .2; k.cyl(r, 1.55, 0, 0, 0, '#8d9294', 'z', 20); k.cyl(r * .98, .12, 0, 0, -.82, '#6d7274', 'z', 20, r * .8); for (let i = 0; i < 7; i++) { const a = i * Math.PI / 3; k.cyl(.035, .02, i < 6 ? Math.cos(a) * r * .5 : 0, i < 6 ? Math.sin(a) * r * .5 : 0, -.885, 'black', 'z', 8); } });
+const railG = G('rail', k => { k.cyl(.04, 1.5, 0, 0, .1, '#4a4d48', 'z', 8); k.cyl(.075, .35, 0, 0, -.78, '#4f5139', 'z', 10, .02); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; k.put(new T.BoxGeometry(.01, .16, .25).rotateZ(a).translate(Math.sin(-a) * .1, Math.cos(a) * .1, .72), '#4a4d48'); } });
+
+export class Rack {
+  // ac: from buildAircraft, before it has been moved. arms: from armsFor.
+  constructor(ac, s, arms) {
+    this.units = []; this.root = new T.Group(); ac.root.add(this.root); this.hide(ac); this.fit(ac, s, arms);
+  }
+  // Weapons that are part of the model make way for the chosen ones
+  hide(ac) { const m = ac.m?.msl; if (m) ac.root.traverse(o => { if (o.isMesh && o.material === m) { o.visible = false; o.userData.off = true; } }); }
+  fit(ac, s, a) {
+    if (INSIDE.test(s.id)) return; const old = s.eng.type === 'prop', hb = s.b / 2, swing = s.row?.swing, side = [];
+    // One unit is what hangs on one pylon: a missile, a pod or up to three bombs
+    const add = (kind, n, per, g, r, L) => { let left = n; while (left > 0) { for (const q of [-1, 1]) { const c = Math.min(per, left); if (c <= 0) break; left -= c; (side[q > 0 ? 1 : 0] ||= []).push({ kind, c, g, r, L }); } } };
+    if (a.ir) add('ir', a.ir[1], 1, missileG(2.9, .064, 'white', 'dark'), .064, 2.9); if (a.rd) add('rd', a.rd[1], 1, missileG(3.7, .09, 'white', '#b9bdba'), .09, 3.7); if (a.ag) add('ag', a.ag[1], s.id === 'a10' ? 3 : 1, missileG(2.5, .15, s.id === 'p8' ? 'white' : 'olive', 'black', 1.7), .15, 2.5);
+    if (a.rk) { if (a.rk[1] > 13) add('rk', a.rk[1], a.rk[1] > 28 ? 20 : 7, podG(a.rk[1] > 28 ? 20 : 7), .22, 1.6); else add('rk', a.rk[1], 1, railG, .06, 1.6); }
+    if (a.b) { const kg = a.b[2], r = (old ? .2 : .136) * Math.cbrt(kg / 227); if (a.b[1] === 1) this.centre = { kind: 'b', c: 1, g: bombG(kg, old), r, L: 2 }; else add('b', a.b[1], kg > 400 || old ? 1 : Math.max(1, Math.min(3, Math.ceil(a.b[1] / 4))), bombG(kg, old), r, 2); }
+    const hits = this.under(ac), pyl = new Kit(); let n = 0;
+    const F = swing ? [.3, .24, .18, .12, .06] : s.id === 'p8' ? [.62, .5, .2] : old ? [.8, .72, .64, .56, .48, .4, .32] : [.9, .74, .61, .49, .38, .28];
+    for (const q of [0, 1]) { const L = side[q] || [], m = L.length; L.forEach((u, i) => { const f = m > 2 ? F[0] - (F[0] - F[F.length - 1]) * i / (m - 1) : F[Math.min(i + (old ? 0 : 1), F.length - 1)], x = (q ? 1 : -1) * hb * f, at = hits(x); if (!at) return; const drop = u.kind === 'ir' || old && u.kind === 'rk' ? .1 : .2, y = at.y - drop - u.r, z = at.z + at.c * .42; pyl.box(.07, drop + .1, Math.min(1.5, at.c * .6), x, at.y - drop, z, '#7c8488'); this.hang(u, x, y, z); n++; }); }
+    if (this.centre) { const at = hits(0, true); if (at) { pyl.box(.1, .16, .9, 0, at.y - .13, 0, '#7c8488'); this.hang(this.centre, 0, at.y - .13 - this.centre.r, 0); n++; } }
+    hits.done(); if (n) { const p = this.pylons = new T.Mesh(pyl.done(), propMat()); p.castShadow = true; this.root.add(p); }
+  }
+  hang(u, x, y, z) { const off = u.c > 1 && u.kind !== 'rk' ? [[-u.r * 1.15, -u.r * .5], [u.r * 1.15, -u.r * .5], [0, -u.r * 2.4]] : [[0, 0]], M = off.slice(0, u.kind === 'rk' ? 1 : u.c).map(([dx, dy]) => { const m = new T.Mesh(u.g, propMat()); m.position.set(x + dx, y + dy, z); m.castShadow = true; this.root.add(m); return m; }); this.units.push({ kind: u.kind, n: u.c, left: u.c, M, side: Math.sign(x) }); }
+  // Finds the lower surface of the wing at a distance from the centre line: height, front edge and chord
+  under(ac) {
+    const L = [], b = new T.Box3(); ac.root.updateMatrixWorld(true); for (const o of ac.root.children) if (o.isMesh && o.castShadow && !o.material.transparent && !o.userData.off && o.geometry.attributes.position.count > 12) { L.push(o); b.expandByObject(o); }
+    const ray = new T.Raycaster(), up = V(0, 1, 0), lo = b.min.y - 2, mem = {}; ray.near = 0; ray.far = b.max.y - lo + 5; for (const o of L) o.material.side_ = o.material.side, o.material.side = T.DoubleSide;
+    const done = () => { for (const o of L) if (o.material.side_ !== undefined) { o.material.side = o.material.side_; delete o.material.side_; } };
+    const f = (x, mid) => { const key = Math.abs(x).toFixed(2); if (mem[key]) return mem[key]; const N = 34, H = [], z0 = b.min.z + (b.max.z - b.min.z) * .12, z1 = b.max.z - (b.max.z - b.min.z) * .12; for (let i = 0; i <= N; i++) { const z = z0 + (z1 - z0) * i / N; ray.set(V(Math.abs(x) + 1e-3, lo, z), up); const h = ray.intersectObjects(L, false)[0]; H.push(h ? h.point.y : null); }
+      const st = (z1 - z0) / N; if (mid) { const i = Math.round((0 - z0) / st), y = H[clamp(i, 0, N)]; return y === null ? null : { y, z: 0, c: 2 }; } let best = null, a = -1; for (let i = 0; i <= N + 1; i++) { const on = i <= N && H[i] !== null; if (on && a < 0) a = i; if (!on && a >= 0) { if (!best || i - a > best[1] - best[0]) best = [a, i]; a = -1; } } if (!best) return null; const c = (best[1] - best[0]) * st, m = clamp(Math.round(best[0] + (best[1] - best[0]) * .42), 0, N); return mem[key] = { y: H[m] ?? H[best[0]], z: z0 + best[0] * st, c }; };
+    f.done = done; return f;
+  }
+  // Takes one weapon off and tells where it hung, in body axes
+  take(kind) { let u = null; for (const q of this.units) if (q.kind === kind && q.left > 0 && (!u || q.left / q.n > u.left / u.n || q.left / q.n === u.left / u.n && q.side !== this.last)) u = q; if (!u) return null; this.last = u.side; u.left--; const m = u.M[kind === 'rk' ? 0 : u.left] || u.M[0], p = m.position; if (kind !== 'rk' || !u.left && u.n < 3) m.visible = false; return p; }
+  refill() { for (const u of this.units) { u.left = u.n; for (const m of u.M) m.visible = true; } }
+}
