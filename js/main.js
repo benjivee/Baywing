@@ -23,9 +23,9 @@ const $ = id => document.getElementById(id), clamp = (x, a, b) => Math.min(b, Ma
 // Low, medium and high use FRACTURE's settings for sharpness, edge smoothing, shadow size and contact shading.
 const Q = {
   low: { low: 1, aniso: 2, lod: 1.6, imgLevel: 2, houses: 2400, houseFrac: .6, trees: 1300, grass: 7000, shadow: 1024, wide: 1024, ao: 0, msaa: 0, cloudSteps: 26, cloudScale: .33, shafts: 0, dpr: 1, scale: .8 },
-  medium: { low: 0, aniso: 4, lod: 1.9, imgLevel: 3, houses: 4000, houseFrac: .8, trees: 1900, grass: 20000, shadow: 1024, wide: 1024, ao: 0, msaa: 2, cloudSteps: 44, cloudScale: .4, shafts: 5, dpr: 1.25, scale: 1 },
-  high: { low: 0, aniso: 8, lod: 2.3, imgLevel: 3, houses: 6000, houseFrac: 1, trees: 2700, grass: 34000, shadow: 2048, wide: 2048, ao: 1, msaa: 4, cloudSteps: 72, cloudScale: .5, shafts: 8, dpr: 1.5, scale: 1 },
-  ultra: { low: 0, aniso: 16, lod: 3, imgLevel: 3, houses: 9500, houseFrac: 1, trees: 3600, grass: 42000, shadow: 4096, wide: 4096, ao: 1, msaa: 4, cloudSteps: 128, cloudScale: .75, shafts: 14, dpr: 2, scale: 1 },
+  medium: { low: 0, aniso: 4, lod: 1.9, imgLevel: 3, houses: 4000, houseFrac: .8, trees: 1900, grass: 20000, shadow: 1024, wide: 1024, ao: 0, msaa: 2, cloudSteps: 44, cloudScale: .4, shafts: 5, depth: 6, far: 0, dpr: 1.25, scale: 1 },
+  high: { low: 0, aniso: 8, lod: 2.3, imgLevel: 3, houses: 6000, houseFrac: 1, trees: 2700, grass: 34000, shadow: 2048, wide: 2048, ao: 1, msaa: 4, cloudSteps: 72, cloudScale: .5, shafts: 8, depth: 6, far: 6000, dpr: 1.5, scale: 1 },
+  ultra: { low: 0, aniso: 16, lod: 3, imgLevel: 3, houses: 9500, houseFrac: 1, trees: 3600, grass: 42000, shadow: 4096, wide: 4096, ao: 1, msaa: 4, cloudSteps: 128, cloudScale: .75, shafts: 14, depth: 7, far: 10500, dense: 11.5, dpr: 2, scale: 1 },
 };
 const coarse = matchMedia('(pointer:coarse)').matches;
 const prefs = { plane: 'f16', map: 'isles', mode: 'battle', skill: 'normal', start: 'takeoff', bstart: 'air', runway: 'TMRN 08', weather: 'few', time: 9.5, fuel: 45, assist: '1', quality: coarse ? 'low' : 'high', tune: 0, units: 'metric', control: coarse ? 'keys' : 'aim', sens: 1, gfx: 0 };

@@ -92,7 +92,7 @@ export function leafTexture(kind) {
   const n = 256, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'); let s = kind ? 77 : 31; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
   if (kind) { // needles: branches that reach out from the trunk, u across the branch ring and v from the trunk to the tips
     for (let i = 0; i < 26; i++) { const x = (i + R()) / 26 * n, L = n * (.72 + R() * .28); for (let k = 0; k < 74; k++) { const t = k / 74, y = t * L, w = (1 - t * .8) * 19; for (const q of [-1, 1]) { const v = 105 + R() * 120; g.strokeStyle = `rgb(${v},${v},${v})`; g.lineWidth = 2.1; g.beginPath(); g.moveTo(x, y); g.lineTo(x + q * w * (.6 + R() * .5), y + 9 + R() * 9); g.stroke(); } } }
-  } else for (let i = 0; i < 620; i++) { const a = R() * 6.283, d = Math.sqrt(R()) * n * .44, x = n / 2 + Math.cos(a) * d, y = n / 2 + Math.sin(a) * d, v = 95 + R() * 85 + (1 - y / n) * 70; g.fillStyle = `rgb(${v},${v},${v * .94})`; g.beginPath(); g.ellipse(x, y, 5 + R() * 6, 3 + R() * 3.5, R() * 6.283, 0, 7); g.fill(); }
+  } else for (let i = 0; i < 820; i++) { const a = R() * 6.283, d = Math.pow(R(), .62) * n * (.34 + .11 * Math.sin(a * 5 + 1) * Math.sin(a * 3) + .06 * R()), x = n / 2 + Math.cos(a) * d, y = n / 2 + Math.sin(a) * d, v = 62 + R() * 118 + (1 - y / n) * 70; g.fillStyle = `rgb(${v},${v},${v * .94})`; g.beginPath(); g.ellipse(x, y, 3 + R() * 4.2, 1.8 + R() * 2.4, R() * 6.283, 0, 7); g.fill(); }
   // Fill the colour of empty texels, so that edges do not darken in the distance
   const im = g.getImageData(0, 0, n, n), d = im.data; for (let i = 0; i < d.length; i += 4) if (d[i + 3] < 128) { d[i] = d[i + 1] = d[i + 2] = 150; d[i + 3] = 0; } else d[i + 3] = 255;
   const t = new T.DataTexture(new Uint8Array(d.buffer.slice(0)), n, n); t.colorSpace = T.NoColorSpace; t.wrapS = T.RepeatWrapping; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.anisotropy = 4; t.needsUpdate = true; return t;
@@ -122,4 +122,43 @@ vT=position.z;vW=p;vec3 col=textureLod(tMap,g,0.).rgb;vC=col*(.75+.5*r)*mix(vec3
     this.u.uAmb.value.copy(hemi.color).multiplyScalar(hemi.intensity / Math.PI); this.u.uSunL.value.copy(sun.color).multiplyScalar(sun.intensity / Math.PI);
   }
   dispose() { this.m.removeFromParent(); this.g.dispose(); this.mat.dispose(); this.pt?.dispose(); }
+}
+
+// ---- Forest in the distance: clumps of trees painted on cards that always face the camera, from the last real tree to far away ----
+function clumps() {
+  const n = 256, c = document.createElement('canvas'); c.width = n * 2; c.height = n; const g = c.getContext('2d'); let s = 7; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (const k of [0, 1]) { const T_ = []; for (let i = 0; i < (k ? 9 : 11); i++) T_.push([.13 + .74 * R(), R()]); T_.sort((a, b) => b[1] - a[1]); for (const [x, d] of T_) { const X = (k + x) * n, h = n * (.62 + .3 * R()) * (1 - .25 * d), y0 = n * (1 - .16 * d); // back to front
+    if (k) for (let i = 0; i < 260; i++) { const t = i / 260, y = y0 - h * t, w = (1 - t) * h * .20 + 2, q = (R() - .5) * 2, v = 60 + 95 * t + 40 * R() - 25 * Math.abs(q) - 20 * d; g.fillStyle = `rgb(${v},${v},${v})`; g.beginPath(); g.ellipse(X + q * w, y + Math.abs(q) * 9, 5, 3, 0, 0, 7); g.fill(); }
+    else for (let i = 0; i < 300; i++) { const a = R() * 6.283, r = Math.sqrt(R()), w = h * .27, x1 = Math.cos(a) * r * w, y1 = Math.sin(a) * r * h * .36, v = 105 - y1 / h * 190 + 45 * R() - 20 * d; g.fillStyle = `rgb(${v},${v},${v})`; g.beginPath(); g.ellipse(X + x1, y0 - h * .55 + y1, 6 + R() * 6, 5 + R() * 4, 0, 0, 7); g.fill(); } } }
+  const im = g.getImageData(0, 0, n * 2, n), d = im.data; for (let i = 0; i < d.length; i += 4) if (d[i + 3] < 110) { d[i] = d[i + 1] = d[i + 2] = 90; d[i + 3] = 0; } else d[i + 3] = 255;
+  const t = new T.DataTexture(new Uint8Array(d.buffer.slice(0)), n * 2, n); t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.needsUpdate = true; return t;
+}
+export class FarTrees {
+  constructor(group, u, tl, S, R, near) {
+    this.R = R; const st = R > 8000 ? 30 : 27, side = this.side = Math.round(2 * R / st), N = side * side, g = this.g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([-.5, 0, 0, .5, 0, 0, .5, 1, 0, -.5, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); const id = new Uint16Array(N * 2); for (let i = 0; i < N; i++) { id[i * 2] = i % side; id[i * 2 + 1] = i / side | 0; } g.setAttribute('iA', new T.InstancedBufferAttribute(id, 2)); g.instanceCount = N;
+    this.u = { ...u, tH: { value: tl.h }, uN: { value: tl.u.uN.value }, uGS: { value: S }, uSide: { value: side }, uStep: { value: st }, uR: { value: new T.Vector2(near, R) }, uCamP: { value: new T.Vector3() }, uUp: { value: new T.Vector3() }, tCl: { value: FarTrees.tex ||= clumps() }, uAmb: { value: new T.Color() }, uSunL: { value: new T.Color() } };
+    this.mat = new T.ShaderMaterial({ uniforms: this.u, side: T.DoubleSide, vertexShader: `attribute vec2 iA;uniform highp sampler2D tH;uniform sampler2D uMask,tLit;uniform float uN,uGS,uSide,uStep;uniform vec2 uR;uniform vec3 uCamP,uCSun;varying vec3 vC,vL,vW;varying vec2 vU;
+float H(vec2 u){vec2 p=clamp(u,0.,1.)*(uN-1.),f=fract(p);ivec2 i=ivec2(p);return mix(mix(texelFetch(tH,i,0).r,texelFetch(tH,i+ivec2(1,0),0).r,f.x),mix(texelFetch(tH,i+ivec2(0,1),0).r,texelFetch(tH,i+1,0).r,f.x),f.y);}
+float h2(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+void main(){gl_Position=vec4(0.,0.,2.,1.);vec2 c=floor(uCamP.xz/uStep-uSide*.5),k=c+mod(iA-c,uSide);float r=h2(k),r2=h2(k+41.),r3=h2(k+97.);vec2 w=(k+vec2(r,r2))*uStep,g=w/uGS+.5;float d=distance(w,uCamP.xz);if(d<uR.x*(.62+.36*r3)||d>uR.y*(1.-.25*r2)||g.x<.004||g.y<.004||g.x>.996||g.y>.996)return;
+vec3 m=textureLod(uMask,g,0.).rgb;if(r3>m.g*1.25-.12||m.r>.3)return;float y=H(g);float con=step(.6,m.g)*step(90.,y);vec3 p=vec3(w.x,y-3.,w.y);float s=(con>.5?24.:17.)*(.8+.5*r2)*(1.+.25*smoothstep(4000.,9000.,d));vec3 V=normalize(cameraPosition-p),X=normalize(cross(vec3(0.,1.,0.),V)),Y=normalize(mix(vec3(0.,1.,0.),cross(V,X),.75));
+vW=p+Y*s*.5;p+=X*position.x*s*(con>.5?1.25:1.75)*(r>.5?1.:-1.)+Y*position.y*s;vU=vec2((position.x+.5+con)*.5,1.-position.y);vC=(con>.5?vec3(.040,.066,.034):mix(vec3(.070,.090,.036),vec3(.088,.096,.034),r))*(.8+.45*r2);vec3 n=normalize(X*position.x+Y*(position.y*.9+.1)+vec3(0.,.5,0.)+V*.4);vec2 li=textureLod(tLit,g,0.).rg;vL=vec3(max(dot(n,uCSun),0.)*li.r,li.g*(.45+.6*position.y),pow(max(dot(-V,uCSun),0.),3.)*li.r*.25);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+      fragmentShader: `varying vec3 vC,vL,vW;varying vec2 vU;uniform sampler2D tCl;uniform vec3 uAmb,uSunL;uniform float uSnow;${CSHADE}uniform vec3 uCSun;uniform float uLS;void main(){vec4 t=texture2D(tCl,vU);t.a*=1.+.3*max(0.,log2(max(length(dFdx(vU)),length(dFdy(vU)))*256.));if(t.a<.45)discard;vec3 c=mix(vC*t.r*2.3,vec3(.62,.66,.72)*t.r*1.4,uSnow*.55*(1.-vU.y));gl_FragColor=vec4(c*(uAmb*vL.y+uSunL*uLS*cshade(vW,uCSun)*(vL.x+vL.z*vec3(1.,1.05,.5))),1.);}` });
+    this.m = new T.Mesh(g, this.mat); this.m.frustumCulled = false; this.m.visible = false; group.add(this.m);
+  }
+  update(cam, agl, world, sun, hemi) { this.m.visible = agl < 5200; if (!this.m.visible) return; this.u.uCamP.value.copy(cam.position); this.u.uR.value.x = agl < 2200 ? world.q.trees : 0; this.u.uAmb.value.copy(hemi.color).multiplyScalar(hemi.intensity / Math.PI); this.u.uSunL.value.copy(sun.color).multiplyScalar(sun.intensity / Math.PI); }
+  dispose() { this.m.removeFromParent(); this.g.dispose(); this.mat.dispose(); }
+}
+
+// ---- The sea: a tile of waves, moved on every frame. r, g: slope, b: height, a: how rough, so that far water glitters as rough water should ----
+const WAVES = `uniform float uTime;uniform vec2 uDirW;varying vec2 vUv;
+float h1(float n){return fract(sin(n*91.345)*47453.5453);}
+void main(){vec2 s=vec2(0.);float h=0.,v=0.;for(int i=0;i<NW;i++){float f=float(i),q=pow((f+h1(f)*.9+.5)/float(NW),1.35),K=2.+q*KMAX,a=(h1(f+7.)+h1(f+23.)+h1(f+51.)-1.5)*mix(1.1,2.3,q);vec2 d=mat2(cos(a),sin(a),-sin(a),cos(a))*uDirW;vec2 k=floor(d*K+.5);float kl=max(length(k),1.),A=pow(kl/6.,-1.05)*(kl<4.?.6:1.);
+float w=sqrt(9.81*6.28318*kl/TILE),p=6.28318*dot(k,vUv)-w*uTime+h1(f+91.)*6.28318,c=cos(p),e=sin(p);s+=k/kl*A*(c+.32*cos(2.*p));h+=A*e/kl;v+=A*A*.5;}
+float n=1./sqrt(v);gl_FragColor=vec4(s*n,h*n*6.,dot(s,s)*n*n);}`;
+export class Waves {
+  constructor(r, low) { this.r = r; this.n = 0; const t = this.t = new T.WebGLRenderTarget(low ? 256 : 512, low ? 256 : 512, { type: T.HalfFloatType, depthBuffer: false, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, magFilter: T.LinearFilter, wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping }); t.texture.anisotropy = low ? 2 : 8; this.low = low;
+    this.m = new T.ShaderMaterial({ depthTest: false, depthWrite: false, vertexShader: VS, defines: { NW: low ? 20 : 56, KMAX: low ? '30.' : '74.', TILE: '260.' }, uniforms: { uTime: { value: 0 }, uDirW: { value: new T.Vector2(1, 0) } }, fragmentShader: WAVES }); this.s = new T.Scene(); const q = new T.Mesh(new T.PlaneGeometry(2, 2), this.m); q.frustumCulled = false; this.s.add(q); }
+  update(t, dir) { if (this.low && this.n++ % 2) return; const u = this.m.uniforms, a = (dir + 180) * Math.PI / 180, r = this.r, auto = r.shadowMap.autoUpdate; if (!this.n || this.dir === undefined) this.dir = a; u.uDirW.value.set(Math.sin(this.dir), -Math.cos(this.dir)); u.uTime.value = t; r.shadowMap.autoUpdate = false; r.setRenderTarget(this.t); r.render(this.s, cam0); r.setRenderTarget(null); r.shadowMap.autoUpdate = auto; }
+  dispose() { this.t.dispose(); this.m.dispose(); }
 }
