@@ -1,4 +1,5 @@
 // What each aircraft can be fitted with, the choices saved for it, and the weapons that hang under its wings.
+import { rowOf } from './airframe.js';
 import * as T from 'three';
 import { ARMS, GUNS } from './arms.js';
 import { FLEET } from './fleet.js';
@@ -51,11 +52,11 @@ export { GUNS };
 
 // ---- Paint schemes ----
 // Each entry is [name, paint row as in fleet.js]. The first is always the aircraft's own.
-const MIL = [['Forest and tan', 'sea'], ['Olive', 'olive'], ['Grey-green', 'gr'], ['Navy grey', 'navy'], ['Light grey', 'grey'], ['Night black', 'black'], ['Winter white', 'whitex'], ['Bare metal', 'bare'], ['High visibility orange', 'orange']];
+const MIL = [['Forest and tan', 'sea'], ['Olive', 'olive'], ['Grey-green', 'gr'], ['Navy grey', 'navy'], ['Light grey', 'grey'], ['Night black', 'black'], ['Winter white', 'whitex'], ['Bare metal', 'bare'], ['High visibility orange', 'orange'], ['Desert', 'desert'], ['Forest', 'forest'], ['Arctic', 'arctic'], ['Night', 'night'], ['Splinter', 'splinter'], ['Aggressor', 'aggressor']];
 const LINES = ['Alcatra', 'Pacific Crown', 'Redwood', 'Sierra Air', 'Bluewater', 'Pacifica', 'Overture'];
 const GA = [['Teal and gold', '#0f5c53', '#e0b13c'], ['Blue and red', '#1d4f91', '#c23b2e'], ['Burgundy and sand', '#7a1f2b', '#c8a24a'], ['Yellow and black', '#1a1a1a', '#1a1a1a', '#f2b21c'], ['Red and cream', '#a3241c', '#ffffff', '#f0ede4'], ['Green and amber', '#16613c', '#d9a441'], ['Black and red', '#22272c', '#c4161c']];
 export function paints(id) {
-  const r = FLEET[id].row, own = [['Factory finish', null]]; if (!r) return own; const p = r.paint || ['biz'], k = p[0];
+  const r = rowOf(id), own = [['Factory finish', null]]; if (!r) return own; const p = r.paint || ['biz'], k = p[0];
   if (k === 'mil') { const mark = p[2]; return [...own, ...MIL.filter(m => m[1] !== p[1]).map(([n, c]) => [n, ['mil', c, mark]])]; }
   if (k === 'liv') return [...own, ...LINES.map((n, i) => [n, ['liv', i]]).filter((_, i) => i !== p[1])]; if (k === 'ga') return [...own, ...GA.filter(g => g[1] !== p[1] || g[2] !== p[2]).map(([n, ...c]) => [n, ['ga', ...c]])];
   if (k === 'frt') return [...own, ['Teal and orange', ['frt', '#0d5c63', '#e4572e']], ['Brown and gold', ['frt', '#5b3420', '#f2b21c']], ['Gold and red', ['frt', '#d8a200', '#c4161c']]].filter((q, i) => !i || q[1][1] !== p[1]); return own;

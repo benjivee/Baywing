@@ -161,33 +161,76 @@ def layout():
                 par[fnd(a)] = fnd(b); path, _ = route_through_array(cost, ix(*pts[a]), ix(*pts[b]), geometric=True); q = np.array(path, float)[:, ::-1] * 128 + 64 - S / 2
                 if len(q) > 6: q = np.stack([gf(np.repeat(q[:, k], 4), 5, mode='nearest') for k in (0, 1)], 1)
                 roads.append(q)
-    # towns: streets and buildings
-    big = []; small = []; streets = []; urb = np.zeros((2048, 2048), np.float32)
+    # towns: a grid of streets bent by the land, blocks that differ by district, and buildings that stand along the streets
+    big = []; small = []; streets = []; trees = []; blocks = []; urb = np.zeros((2048, 2048), np.float32); q_ = r; r = np.random.default_rng(12)
     ok = lambda x, z, s=.16: abs(x) < S / 2 - 200 and abs(z) < S / 2 - 200 and not at(wat, x, z) and at(sl, x, z) < s and at(h, x, z) > 1.5 and at(keep, x, z) < .6 and at(rv, x, z) < .25
-    rd = np.concatenate(roads); 
+    rd = np.concatenate(roads); wv = lambda x, z, k: math.sin(x / 610 + k * 1.7) + .6 * math.sin(z / 370 + k * 2.9 + x / 900) + .4 * math.sin(x / 210 - z / 260 + k)
+    free = {} # trees and houses keep off each other: a 6 m grid of what is taken
+    def take(x, z, R): 
+        for i in range(int((x - R) // 6), int((x + R) // 6) + 1):
+            for j in range(int((z - R) // 6), int((z + R) // 6) + 1): free[i, j] = 1
+    isfree = lambda x, z: (int(x // 6), int(z // 6)) not in free
+    def tree(x, z, sz): 
+        if ok(x, z, .25) and isfree(x, z): trees.append((x, z, sz)); free[int(x // 6), int(z // 6)] = 1
     for tx, tz, R, dens, nm in TOWNS:
-        a = r.random() * 1.5; ca, sa = math.cos(a), math.sin(a); bw, bl = 88, 140; city = R > 1500
-        for i in range(-int(R / bw) - 1, int(R / bw) + 2):
-            for j in range(-int(R / bl) - 1, int(R / bl) + 2):
-                u, v = i * bw, j * bl; d = math.hypot(u, v) / R * (.8 + .5 * r.random())
-                if d > 1: continue
-                W = lambda u, v: (tx + u * ca - v * sa, tz + u * sa + v * ca); c = W(u + bw / 2, v + bl / 2)
-                if not ok(*c): continue
-                streets += [(W(u, v), W(u + bw, v)), (W(u, v), W(u, v + bl)), (W(u + bw, v), W(u + bw, v + bl)), (W(u, v + bl), W(u + bw, v + bl))]; urb[int((c[1] + S / 2) / 32), int((c[0] + S / 2) / 32)] += 1.
-                if d < .34 * dens and r.random() < .92:
-                    k = r.random(); hh = (14 + 26 * r.random() * (1 - d) + (22 if city and d < .16 and r.random() < .3 else 0)) if city else 10 + 8 * r.random()
-                    if k < .5: big.append((*c, bw * .68, bl * .72, a, hh))
-                    else:
-                        for q in (-1, 1): big.append((*W(u + bw / 2, v + bl / 2 + q * bl * .22), bw * .66, bl * .34, a, hh * (.7 + .5 * r.random())))
-                elif d < .8 and r.random() < .07: big.append((*c, 40 + 30 * r.random(), 60 + 50 * r.random(), a, 8 + 5 * r.random()))
-                else:
-                    for q in (0, 1):
-                        for t in np.arange(12, bl - 8, 19 + 10 * d):
-                            if r.random() < .82 * dens ** .5: p = W(u + (17 if q else bw - 17) + r.normal() * 1.5, v + t); small.append((*p, 9 + 5 * r.random(), 9 + 4 * r.random(), a + (math.pi / 2 if r.random() < .3 else 0), 5 + 4 * r.random()))
+        a = r.random() * 1.5; ca, sa = math.cos(a), math.sin(a); city = R > 1500; bu, bv = 96, 150; n_ = int(R * 1.25 / bu) + 2; m_ = int(R * 1.25 / bv) + 2; fac = r.random() * 6.28; dw = 85 if city else 45; cut = {}
+        W = lambda u, v: (lambda x, z: (x + dw * wv(x, z, 1), z + dw * wv(z, x, 5)))(tx + u * ca - v * sa, tz + u * sa + v * ca)
+        us = np.cumsum(np.r_[-n_ * bu, r.choice([72, 88, 96, 110, 130], 2 * n_)]); vs = np.cumsum(np.r_[-m_ * bv, r.choice([110, 140, 165, 190], 2 * m_)]); edge = lambda i, j: R * (.86 + .22 * math.sin(3 * math.atan2(vs[j], us[i]) + a * 9) + .12 * math.sin(7 * math.atan2(vs[j], us[i]) + a * 5))
+        inn = {(i, j) for i in range(2 * n_) for j in range(2 * m_) if math.hypot(us[i] + bu / 2, vs[j] + bv / 2) < edge(i, j) and all(ok(*W(us[i + p], vs[j + q])) for p in (0, 1) for q in (0, 1))}
+        for i, j in sorted(inn):
+            C = np.array([W(us[i], vs[j]), W(us[i + 1], vs[j]), W(us[i + 1], vs[j + 1]), W(us[i], vs[j + 1])]); c = C.mean(0); u, v = (us[i] + us[i + 1]) / 2, (vs[j] + vs[j + 1]) / 2; d = math.hypot(u, v) / R; an = abs((math.atan2(v, u) - fac + 3.14159) % 6.28318 - 3.14159)
+            for (p, q) in (((0, 0), (1, 0)), ((0, 0), (0, 1)), ((1, 0), (1, 1)), ((0, 1), (1, 1))):
+                k = (i + p[0], j + p[1], i + q[0], j + q[1])
+                if k not in cut: cut[k] = 1; main = (p[0] == q[0] and (k[0] - n_) % 5 == 0) or (p[1] == q[1] and (k[1] - m_) % 4 == 0); P = [W(us[k[0]] + (us[k[2]] - us[k[0]]) * t / 4, vs[k[1]] + (vs[k[3]] - vs[k[1]]) * t / 4) for t in range(5)]; streets.append((15. if main and d < .75 else 11. if main else 7.5, P))
+            urb[int((c[1] + S / 2) / 32), int((c[0] + S / 2) / 32)] += 1.
+            x = r.random(); kind = 'park' if x < (.05 if d > .15 else .10) and R > 500 else 'factory' if an < .5 and .35 < d and R > 1000 else 'centre' if d < (.17 if city else .10) * dens ** .5 + .03 * x else 'flats' if d < (.46 if city else .26) * dens and x < .93 else 'homes'
+            blocks.append((kind, C))
+            if kind == 'park':
+                for _ in range(70): k = r.random(2); t = C[0] + (C[1] - C[0]) * k[0] + (C[3] - C[0]) * k[1]; tree(*t, 9 + 7 * r.random())
+                continue
+            if kind == 'factory':
+                L = max(math.dist(C[0], C[1]) - 34, 24); D = max(math.dist(C[0], C[3]) - 34, 30); ra = math.atan2(*(C[1] - C[0])[::-1]); n = r.integers(1, 4)
+                for k in range(n): t = C[0] + (C[1] - C[0]) * .5 + (C[3] - C[0]) * (k + .5) / n; w_, l_ = L * (.6 + .4 * r.random()), D / n * .72; big.append((*t, w_, l_, ra, 8 + 7 * r.random())); take(*t, max(w_, l_) * .5)
+                continue
+            # the four sides of the block: a row of plots each, front doors to the street
+            for e in range(4):
+                A_, B_ = C[e], C[(e + 1) % 4]; L = math.dist(A_, B_); t_ = (B_ - A_) / L; nn = np.array([-t_[1], t_[0]]); nn = nn if (c - A_) @ nn > 0 else -nn; ra = math.atan2(t_[1], t_[0])
+                if kind == 'homes':
+                    if e % 2 == 0 and L < 100: 
+                        for s_ in np.arange(16, L - 14, 15): tree(*(A_ + t_ * s_ + nn * 7), 6 + 4 * r.random())
+                        continue
+                    s_ = 24.; gap = 17 + 13 * d
+                    while s_ < L - 22:
+                        w_ = 8 + 5 * r.random(); l_ = 9 + 6 * r.random(); st = 13 + 5 * r.random() + l_ / 2; q = A_ + t_ * s_ + nn * st
+                        if r.random() < .97 - .22 * d and isfree(*q): small.append((*q, w_, l_, ra + (math.pi / 2 if r.random() < .35 else 0) + r.normal() * .03, 6 + 3.5 * r.random())); take(*q, max(w_, l_) * .55)
+                        if r.random() < .35: q2 = A_ + t_ * (s_ + 5) + nn * (st + 15 + 6 * r.random()); isfree(*q2) and (small.append((*q2, 3.5 + 2 * r.random(), 5 + 2 * r.random(), ra, 3.2)), take(*q2, 3))
+                        if r.random() < .5: tree(*(A_ + t_ * (s_ + gap / 2) + nn * 8.5), 6 + 4 * r.random())
+                        for _ in range(3): tree(*(A_ + t_ * (s_ + r.normal() * 8) + nn * (st + 9 + 22 * r.random())), 5 + 6 * r.random())
+                        s_ += gap * (.85 + .3 * r.random())
+                elif kind == 'flats':
+                    dp = 12 + 3 * r.random(); s_ = 9. if e % 2 else 9. + dp + 2; end = L - s_
+                    while s_ < end - 9:
+                        w_ = min(15 + 18 * r.random(), end - s_); hh = 9 + 3.2 * int(r.random() * (4.5 if city else 2.5) + (1 - d) * 1.5); q = A_ + t_ * (s_ + w_ / 2) + nn * (9 + dp / 2)
+                        if r.random() < .9 and isfree(*q): big.append((*q, w_ - .4, dp, ra, hh)); take(*q, dp * .5)
+                        elif r.random() < .6: tree(*q, 8)
+                        s_ += w_ + (0 if r.random() < .7 else 6)
+                    for s_ in np.arange(10, L - 8, 14): r.random() < .5 and tree(*(A_ + t_ * s_ + nn * 5.2), 6 + 2 * r.random())
+            if kind == 'flats':
+                for _ in range(8): k = .3 + .4 * r.random(2); tree(*(C[0] + (C[1] - C[0]) * k[0] + (C[3] - C[0]) * k[1]), 7 + 5 * r.random())
+            if kind == 'centre':
+                e0, e1 = C[1] - C[0], C[3] - C[0]; ra = math.atan2(e0[1], e0[0]); L, D = np.hypot(*e0) - 26, np.hypot(*e1) - 26; n = 1 if r.random() < .25 else 2; m = 2 if D > 95 else 1; top = 85 if city else 26
+                for p in range(n):
+                    for q in range(m): t = C[0] + e0 * ((p + .5) / n * .82 + .09) + e1 * ((q + .5) / m * .84 + .08); hh = (14 + top * r.random() ** 1.7 * (1.25 - d * 3 if city else 1)); big.append((*t, max(L / n - 5, 12), max(D / m - 6, 12), ra, max(hh, 11))); take(*t, 14)
+                for e in range(4):
+                    A_, B_ = C[e], C[(e + 1) % 4]; L = math.dist(A_, B_); t_ = (B_ - A_) / L; nn = np.array([-t_[1], t_[0]]); nn = nn if (c - A_) @ nn > 0 else -nn
+                    for s_ in np.arange(12, L - 10, 12): r.random() < .6 and tree(*(A_ + t_ * s_ + nn * 9.5), 6 + 2 * r.random())
+    r = q_
     for _ in range(5200):  # farms, mostly near roads
         q = rd[r.integers(len(rd))]; s_ = 60 + abs(r.normal()) * 900; b = r.random() * 6.28; x, z = q[0] + math.cos(b) * s_, q[1] + math.sin(b) * s_
         if ok(x, z, .12) and at(h, x, z) < 320:
-            a = r.random() * 3; small.append((x, z, 10, 13, a, 6.5))
+            a = r.random() * 3
+            if not isfree(x, z) or any(math.dist((x, z), t[:2]) < t[2] * 1.05 for t in TOWNS): continue
+            small.append((x, z, 10, 13, a, 6.5)); take(x, z, 8); [tree(x + r.normal() * 26, z + r.normal() * 26, 8 + 6 * r.random()) for _ in range(5)]
             if r.random() < .6: small.append((x + 26 * math.cos(a), z + 26 * math.sin(a), 11, 24, a, 7))
     # military sites: kind, side, x, z, heading
     sites = []
@@ -202,8 +245,13 @@ def layout():
     group('red', 5200, -19800, ['aa', 'aa', 'sam', 'fuel'], 420, 90); group('red', -15300, -15300, ['aa', 'aa'], 400, 90); put('radar', 'red', 11000, -3700)
     for i, (k, x, z) in enumerate([('destroyer', 9500, -8300), ('cargo', 8200, -8900), ('cargo', 10800, -9000), ('destroyer', -3500, -8800), ('cargo', -5000, -9400), ('cargo', -2200, -9600)]): put(k, 'red', x, z, 265 if i < 3 else 95, True)
     group('blue', -5600, 20000, ['aa', 'aa', 'fuel'], 420, 0); group('blue', -18200, 13700, ['aa', 'aa'], 300, 0); group('blue', 14000, 22300, ['aa', 'aa'], 400, 0); put('destroyer', 'blue', -9000, 8800, 80, True); put('destroyer', 'blue', 7500, 9200, 280, True); group('blue', 3400, 2700, ['tank', 'tank', 'aa', 'tank', 'truck'], 110, 330)
-    print('big', len(big), 'small', len(small), 'roads', len(roads), 'sites', len(sites))
+    keepf = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../assets/isles/world.json') # sites were balanced in play, so they stay where they are
+    if os.path.exists(keepf): sites = json.load(open(keepf))['sites']
+    print('trees', len(trees), 'streets', len(streets), 'big', len(big), 'small', len(small), 'roads', len(roads), 'sites', len(sites))
     def pack(raw, name): b = np.frombuffer(np.uint32(len(raw)).tobytes() + raw, np.uint8); w = max(16, int(math.ceil(math.sqrt(len(b) / 3)))); k = int(math.ceil(len(b) / 3 / w)); a = np.zeros(w * k * 3, np.uint8); a[:len(b)] = b; Image.fromarray(a.reshape(k, w, 3)).save(name)
+    # roads: count, then width in decimetres, number of points and the points themselves. Trees: x, z, height.
+    q16 = lambda v: np.clip((np.asarray(v, float) + S / 2) / S * 65535, 0, 65535).astype(np.uint16); R_ = [(9., p) for p in roads] + streets; pack(np.uint32(len(R_)).tobytes() + b''.join(np.uint16([int(w * 10), len(p)]).tobytes() + q16(p).tobytes() for w, p in R_), OUT + '/bld/roads.png')
+    t_ = np.array(trees); D = np.zeros(len(t_), dtype=[('x', '<u2'), ('z', '<u2'), ('s', '<u2')]); D['x'], D['z'], D['s'] = q16(t_[:, 0]), q16(t_[:, 1]), t_[:, 2] * 100; pack(D.tobytes(), OUT + '/bld/trees.png')
     b = np.array([v for v in big if ok(v[0], v[1], .2)]); a = np.c_[(b[:, :2] + S / 2) / S * 65535, b[:, 2] * 10, b[:, 3] * 10, (b[:, 4] % math.pi) / math.pi * 65535, b[:, 5] * 10]; pack(np.clip(a, 0, 65535).astype(np.uint16).tobytes(), OUT + '/bld/big.png')
     c = np.array([v for v in small if ok(v[0], v[1], .2)]); cell = S / 16; ij = np.floor((c[:, :2] + S / 2) / cell).astype(int); D = np.zeros(len(c), dtype=[('x', '<u2'), ('z', '<u2'), ('w', 'u1'), ('l', 'u1'), ('r', 'u1'), ('h', 'u1')]); f = ((c[:, :2] + S / 2) / cell - ij) * 65535; D['x'], D['z'] = np.clip(f, 0, 65535).T; D['w'] = c[:, 2] * 2; D['l'] = c[:, 3] * 2; D['r'] = (c[:, 4] % math.pi) / math.pi * 255; D['h'] = c[:, 5] * 4; cells = []
     for y in range(16):
@@ -211,7 +259,7 @@ def layout():
         for x in range(16): q = (ij[:, 0] == x) & (ij[:, 1] == y); t = r.permutation(D[q]).tobytes() if q.any() else b''; row.append(t); t and cells.append(f'{x}_{y}')
         if any(row): pack(np.array([len(t) // 8 for t in row], np.uint32).tobytes() + b''.join(row), f'{OUT}/bld/r{y}.png')
     json.dump(dict(size=S, name='Tarrow Isles', airports=ap, runways=rw, taxi=taxi, apron=apron, ex=ex, cells=cells, sites=sites, towns=[[t[4], t[0], t[1]] for t in TOWNS]), open(OUT + '/world.json', 'w'), separators=(',', ':'))
-    np.savez('/tmp/w/l.npz', roads=np.array([len(q) for q in roads]), rp=rd, st=np.array(streets, np.float32), urb=np.clip(gf(urb, 3.2) * 9, 0, 1))
+    np.savez('/tmp/w/l.npz', roads=np.array([len(q) for q in roads]), rp=rd, sw=np.array([w for w, _ in streets], np.float32), st=np.array([p for _, p in streets], np.float32), bk=np.array([['park', 'factory', 'centre', 'flats', 'homes'].index(k) for k, _ in blocks]), bc=np.array([c for _, c in blocks], np.float32), big=b, small=c, tr=np.array(trees, np.float32), urb=np.clip(gf(urb, 1.6) * 5.5, 0, 1))
 
 def strip(k):
     from PIL import ImageDraw
@@ -232,10 +280,21 @@ def strip(k):
     al = sm(700, 1300, h + f3 * 80); c = mix(c, C(134, 128, 104), al * .8 * (1 - forest)); rock = sm(.42, .72, s + f2 * .05 + f1 * .02 + al * .12); c = mix(c, C(122, 114, 104) + (f1 * 9 + f2 * 9)[..., None], rock); snow = sm(1350, 1650, h + f3 * 110 + f2 * 40) * sm(1.15, .75, s); c = mix(c, C(236, 240, 246), snow * .95)
     c = mix(c, C(196, 180, 142), sm(75, 25, ds + f2 * 12) * sm(.3, .12, s) * (1 - rock) * .95); c = mix(c, C(118, 118, 98) + (f1 * 10 + f2 * 8)[..., None], sm(.15, .8, urb) * .6); c = mix(c, C(108, 120, 66), sm(.4, 1., keep) * .8)
     # roads and streets, drawn at double size for clean edges
-    im = Image.new('L', (M, n)); d = ImageDraw.Draw(im); q = lambda p: ((p[0] + S / 2) / PX, (p[1] + S / 2) / PX - k * n); a = 0; r2 = Image.new('L', (M, n)); d2 = ImageDraw.Draw(r2)
-    for a_, b_ in Lz['st']: p1, p2 = q(a_), q(b_); (min(p1[1], p2[1]) < n and max(p1[1], p2[1]) >= 0) and d2.line([p1, p2], 255, 1)
+    im = Image.new('L', (M, n)); d = ImageDraw.Draw(im); q = lambda p: ((p[0] + S / 2) / PX, (p[1] + S / 2) / PX - k * n); a = 0
     for L in Lz['roads']: d.line([q(p) for p in Lz['rp'][a:a + L]], 255, 2); a += L
-    dry = (ds > 8) & (dl > 4) & (rv < .8); c = mix(c, C(84, 84, 84), np.array(r2) / 255. * .85 * dry); c = mix(c, C(150, 144, 130), np.array(im) / 255. * .85 * (keep < .9) * (ds > 0))
+    # towns seen from the air, at double size: ground of each block, streets, roofs and trees
+    tw = Image.new('RGBA', (M * 2, n * 2)); d2 = ImageDraw.Draw(tw); q2 = lambda p: (lambda c: (c[0] * 2, c[1] * 2))(q(p)); near = lambda z, r: -r < (z + S / 2) / PX - k * n < n + r; ur = Image.new('L', (M, n)); d3 = ImageDraw.Draw(ur); rr = np.random.default_rng(k)
+    for kd, c4 in zip(Lz['bk'], Lz['bc']):
+        if near(c4[0][1], 60): v = int(rr.integers(-8, 9)); g = [(88, 112, 54), (116, 112, 104), (126, 124, 120), (112, 114, 92), (104, 120, 68)][kd]; d2.polygon([q2(p) for p in c4], fill=(g[0] + v, g[1] + v, g[2] + v, [235, 235, 240, 220, 150][kd])); d3.polygon([q(p) for p in c4], fill=[0, 235, 255, 200, 95][kd])
+    for w_, P in zip(Lz['sw'], Lz['st']):
+        if near(P[0][1], 60): d2.line([q2(p) for p in P], (92, 91, 90, 255), 5 if w_ > 12 else 4 if w_ > 9 else 3)
+    for A_, pal2 in ((Lz['small'], [(118, 100, 88), (134, 92, 70), (104, 102, 100), (128, 118, 104)]), (Lz['big'], [(150, 148, 142), (122, 120, 118), (168, 164, 156), (134, 122, 110)])):
+        for x, z, w_, l_, r_, h_ in A_[:, :6]:
+            if near(z, 30): cs, sn = math.cos(r_), math.sin(r_); d2.polygon([q2((x + cs * i * w_ / 2 - sn * j * l_ / 2, z + sn * i * w_ / 2 + cs * j * l_ / 2)) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))], fill=pal2[int(abs(x * 7 + z * 3)) % 4] + (255,))
+    for x, z, h_ in Lz['tr']:
+        if near(z, 9): i, j = q2((x, z)); e = h_ * .09; v = int(x * 13) % 14; d2.ellipse([i - e, j - e, i + e, j + e], fill=(44 + v, 60 + v, 30 + v // 2, 235))
+    tw = np.asarray(tw, np.float32); al = tw[..., 3:] / 255; tw = np.concatenate([tw[..., :3] * al, al], 2).reshape(n, 2, M, 2, 4).mean((1, 3)); ta = tw[..., 3]; ur = gf(np.asarray(ur, np.float32) / 255, 1.5)
+    dry = (ds > 8) & (dl > 4) & (rv < .8); tw = tw * dry[..., None]; c = c * (1 - tw[..., 3:]) + tw[..., :3]; urb = ur * dry; c = mix(c, C(150, 144, 130), np.array(im) / 255. * .85 * (keep < .9) * (ds > 0))
     c = c * (1 + f1 * .035 + f2 * .03 + f4 * .02)[..., None]; river = sm(.25, .6, rv + f2 * .04) * (ds > 0); c = mix(c, C(44, 70, 66), river); c = mix(c, C(26, 58, 72), sm(3, -6, dl))
     deep = sm(0, -900, ds + f3 * 90); wc = mix(C(66, 132, 128) + 0 * f1[..., None], C(14, 50, 74), deep ** .55); c = mix(c, wc, sm(4, -8, ds)); np.save(f'/tmp/w/c{k}.npy', np.clip(c, 0, 255).astype(np.uint8))
     m = np.stack([np.maximum(sm(4, -4, ds), np.maximum(sm(3, -3, dl), river * (s < .12) * sm(.35, .6, rv))), np.clip(forest * .95 + hedge * .5, 0, 1) * dry, np.clip(urb * 1.2, 0, 1) * dry], 2); np.save(f'/tmp/w/m{k}.npy', (m.reshape(n // 2, 2, M // 2, 2, 3).mean((1, 3)) * 255).astype(np.uint8))
