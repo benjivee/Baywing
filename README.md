@@ -14,7 +14,7 @@ Dimensions, weights and thrust are published figures. Aerodynamic derivatives ar
 
 ## Run it
 
-It is a static site with no build step. It loads three.js from a CDN.
+It is a static site with no build step. three.js is included in `vendor/`.
 
 ```
 python3 -m http.server 8000
