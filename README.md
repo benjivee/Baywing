@@ -87,6 +87,7 @@ Gamepads, joysticks and touch screens also work. The full list is under Controls
 - `js/world.js`: both maps, terrain, airports, buildings, bridges, lights; `js/sky.js`: atmosphere, clouds and weather
 - `js/gfx.js`: ground materials, mountain shadows, the wide shadow map, leaves and grass, drawn the way FRACTURE does it
 - `js/shock.js`: vapour cone, Mach cone and sonic boom; `js/units.js`: units for every readout
+- `js/thumbs.js` and `assets/hangar/`: the aircraft pictures in the menu. After changing an aircraft's shape, redraw them with `tools/thumbs.mjs`
 - `js/main.js`: menu, input, cameras, callouts and the approach logic
 - `test/flight.test.mjs`: headless flight tests. Run `npm install`, then `npm test`
 - `tools/isles.py`: generates the Tarrow Isles. The other scripts in `tools/` made the San Francisco Bay files. They download public Sentinel-2, Overture Maps, Terrain Tiles and OurAirports data

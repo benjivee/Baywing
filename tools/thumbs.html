@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<!-- Draws the aircraft pictures for the menu. Run tools/thumbs.mjs, or open this page from a local server to look at them. -->
+<meta charset="utf-8"><title>Aircraft pictures</title><body style="margin:0;background:#3a4046">
+<script type="importmap">{"imports":{"three":"../vendor/three/three.module.min.js","three/addons/utils/":"../vendor/three/"}}</script>
+<script type="module">
+import * as T from 'three';
+import { FLEET } from '../js/fleet.js';
+import { buildAircraft } from '../js/airframe.js';
+const CW = 240, CH = 104, COLS = 8, SS = 2, ids = Object.keys(FLEET), Q = new URLSearchParams(location.search), part = +Q.get('part') || 0, of = +Q.get('of') || 1, out = document.createElement('canvas');
+out.width = CW * COLS; out.height = CH * Math.ceil(ids.length / COLS); document.body.append(out); const g = out.getContext('2d'); g.imageSmoothingQuality = 'high';
+const r = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(CW * SS, CH * SS, false); r.setClearColor(0, 0); r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.15;
+const scene = new T.Scene(), cam = new T.OrthographicCamera(-1, 1, 1, -1, .1, 1000), sun = new T.DirectionalLight(0xfff4e6, 3.4), rim = new T.DirectionalLight(0xcfe0f2, 1.6);
+sun.position.set(-5, 9, -4); rim.position.set(4, 3, 7); scene.add(sun, rim, new T.HemisphereLight(0xdfe9f2, 0x6a665f, 2.2));
+const env = new T.Scene(); env.background = new T.Color(0x9fb0bf); scene.environment = new T.PMREMGenerator(r).fromScene(env).texture;
+const dir = new T.Vector3(-1, .42, -.62).normalize(), v = new T.Vector3();
+for (const [i, id] of ids.entries()) { if (i % of !== part) continue; await new Promise(f => setTimeout(f));
+  const ac = buildAircraft(id), root = ac.root; scene.add(root); root.traverse(o => { if (o.isSprite || o.isPoints || o.isLight) o.visible = false; }); root.updateMatrixWorld(true);
+  cam.position.copy(dir).multiplyScalar(300); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(); const m = cam.matrixWorldInverse; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  root.traverseVisible(o => { const p = o.isMesh && o.geometry.attributes.position; if (!p || [o.material].flat().every(q => q.transparent && q.opacity < .5 || q.blending === T.AdditiveBlending)) return; for (let k = 0; k < p.count; k += 3) { v.fromBufferAttribute(p, k).applyMatrix4(o.matrixWorld).applyMatrix4(m); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); } });
+  const h = Math.max(y1 - y0, (x1 - x0) * CH / CW) * 1.08 / 2, w = h * CW / CH, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2; Object.assign(cam, { left: cx - w, right: cx + w, top: cy + h, bottom: cy - h }); cam.updateProjectionMatrix();
+  r.render(scene, cam); g.drawImage(r.domElement, i % COLS * CW, Math.floor(i / COLS) * CH, CW, CH); scene.remove(root);
+  root.traverse(o => { o.geometry?.dispose(); for (const q of [o.material].flat()) if (q) { q.map?.dispose(); q.bumpMap?.dispose(); q.dispose(); } });
+}
+window.thumbs = { ids, cols: COLS, rows: Math.ceil(ids.length / COLS), png: out.toDataURL() };
+</script>
