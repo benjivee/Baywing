@@ -38,6 +38,7 @@
       <label>Fuel <output id="fuelout"></output><input id="fuel" type="range" min="10" max="100" step="5"></label>
       <label>Controls<select id="control"><option value="aim">Mouse aim: War Thunder style</option><option value="keys">Classic keys or joystick</option></select></label>
       <label>Flight help<select id="assist"><option value="1">Assisted: holds your flight path</option><option value="0">Full realism: you trim by hand</option></select></label>
+      <label>Units<select id="units"></select></label>
       <label>Graphics<select id="quality"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="ultra">Ultra</option></select></label>
     </div>
     <p id="gpu"></p>
@@ -52,9 +53,9 @@
   <nav id="tools"><button id="b-view">View</button><button id="b-ap">Autopilot</button><button id="b-pause">Pause</button><button id="b-help">Controls</button><button id="b-menu">Menu</button></nav>
   <section id="ap" hidden aria-label="Autopilot">
     <div class="aprow"><button id="ap-on">Autopilot</button><button id="ap-at">Autothrottle</button><button id="ap-app">Land</button></div>
-    <div class="apset"><span>Speed <small>kt</small></span><button data-ap="spd,-5">−</button><output id="ap-spd"></output><button data-ap="spd,5">+</button></div>
+    <div class="apset"><span>Speed <small id="ap-spdu">km/h</small></span><button data-ap="spd,-1">−</button><output id="ap-spd"></output><button data-ap="spd,1">+</button></div>
     <div class="apset"><span>Heading <small>mag</small></span><button data-ap="hdg,-5">−</button><output id="ap-hdg"></output><button data-ap="hdg,5">+</button></div>
-    <div class="apset"><span>Altitude <small>ft</small></span><button data-ap="alt,-500">−</button><output id="ap-alt"></output><button data-ap="alt,500">+</button></div>
+    <div class="apset"><span>Altitude <small id="ap-altu">m</small></span><button data-ap="alt,-1">−</button><output id="ap-alt"></output><button data-ap="alt,1">+</button></div>
     <label>Landing runway<select id="ils"></select></label>
     <p id="ap-note"></p>
   </section>

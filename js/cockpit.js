@@ -2,7 +2,7 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { drawPFD, drawND, drawEng, drawSix, drawDials, modes, magHdg } from './instruments.js';
-import { KT, FT } from './physics.js';
+import { U } from './units.js';
 const V = (x, y, z) => new T.Vector3(x, y, z), clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const mat = (c, r = .8, m = 0, o = {}) => new T.MeshStandardMaterial({ color: c, roughness: r, metalness: m, ...o });
 const box = (w, h, d, x, y, z, rx = 0, ry = 0, rz = 0) => new T.BoxGeometry(w, h, d).applyMatrix4(new T.Matrix4().makeRotationFromEuler(new T.Euler(rx, ry, rz)).setPosition(x, y, z));
@@ -73,7 +73,7 @@ export class Cockpit {
   light() {
     const s = this.s, r = s.row, wide = s.w > .9 && r.c === 'ga', hw = Math.max(.42, s.w / 2 - .03), X = -s.eye[0], z = -.7, rx = -.1, glass = !!r.glass || s.eng.type !== 'prop', hi = r.wy > 0, roof = hi ? Math.max(.3, s.geo.yw - s.eye[1]) : .34, w = hw * 2;
     this.add('panel', box(w, .36, .04, X, -.47, z - .02, rx)); this.add('dark', box(w, .025, .2, X, -.275, z + .03, .06), box(w, .03, .02, X, -.29, z + .13, .06)); this.add('panel', box(w, .3, .5, X, -.86, z - .1));
-    if (glass) { this.screen(drawPFD, .235, .235, 0, -.43, z, rx); this.screen((g, W_, h, f, W) => drawND(g, W_, h, f, W, 20), .235, .235, wide ? .27 : .25, -.43, z, rx); this.screen(drawEng, .13, .13, wide ? .47 : -.21, -.45, z, rx, 0, 512, 512, .008); } else { this.screen(drawSix, wide ? .36 : .33, wide ? .24 : .22, wide ? -.02 : -.06, -.42, z, rx, 0, 768, 512, .01); this.screen(drawDials, .17, .17, wide ? .27 : .215, -.42, z, rx, 0, 512, 512, .008); if (wide) this.screen((g, W_, h, f, W) => drawND(g, W_, h, f, W, 20), .14, .14, .45, -.41, z, rx, 0, 512, 512, .008); }
+    if (glass) { this.screen(drawPFD, .235, .235, 0, -.43, z, rx); this.screen((g, W_, h, f, W) => drawND(g, W_, h, f, W, U.metric ? 40 : 20), .235, .235, wide ? .27 : .25, -.43, z, rx); this.screen(drawEng, .13, .13, wide ? .47 : -.21, -.45, z, rx, 0, 512, 512, .008); } else { this.screen(drawSix, wide ? .36 : .33, wide ? .24 : .22, wide ? -.02 : -.06, -.42, z, rx, 0, 768, 512, .01); this.screen(drawDials, .17, .17, wide ? .27 : .215, -.42, z, rx, 0, 512, 512, .008); if (wide) this.screen((g, W_, h, f, W) => drawND(g, W_, h, f, W, U.metric ? 40 : 20), .14, .14, .45, -.41, z, rx, 0, 512, 512, .008); }
     if (wide) this.tex(.3, .1, switchTex(600, 200, '#2c2f31', 9), X, -.6, z + .006, rx);
     // Throttle, mixture and propeller knobs
     const kx = wide ? X : -.3; this.knob = this.mesh(mergeGeometries([new T.CylinderGeometry(.005, .005, .12, 8).rotateX(Math.PI / 2).translate(0, 0, -.05).toNonIndexed(), new T.CylinderGeometry(.019, .019, .022, 18).rotateX(Math.PI / 2).toNonIndexed()]), 'black', kx, -.59, z + .1); for (const [i, c] of [[1, 0x1d4f91], [2, 0xb3201c]]) { this.m['k' + i] = mat(c, .5); this.add('k' + i, new T.CylinderGeometry(.015, .015, .02, 18).rotateX(Math.PI / 2).translate(kx + i * .055, -.59, z + .05)); } this.levers = [];
@@ -103,7 +103,7 @@ export class Cockpit {
   }
 }
 const FM = 'px "B612 Mono", Menlo, Consolas, monospace';
-function drawMCP(g, w, h, f) { g.fillStyle = '#15181a'; g.fillRect(0, 0, w, h); const a = f.ap, V_ = [['SPD', a.at || !a.on ? Math.round(a.spd / KT) : '---'], ['HDG', String(magHdg(a.hdg)).padStart(3, '0')], ['ALT', Math.round(a.alt / FT / 100) * 100], ['V/S', a.vert === 'VS' ? Math.round(a.vs / FT * 60 / 100) * 100 : '----'], ['A/P', a.on ? 'ON' : 'OFF']]; V_.forEach(([l, v], i) => { const x = 14 + i * 202; g.fillStyle = '#050505'; g.fillRect(x, h * .34, 180, h * .56); g.fillStyle = '#b9bec0'; g.font = `${h * .24}${FM}`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(l, x + 4, h * .17); g.fillStyle = i === 4 && a.on ? '#43e06d' : '#ffb347'; g.font = `${h * .48}${FM}`; g.textAlign = 'right'; g.fillText(v, x + 172, h * .64); }); void modes; }
+function drawMCP(g, w, h, f) { g.fillStyle = '#15181a'; g.fillRect(0, 0, w, h); const a = f.ap, V_ = [['SPD', a.at || !a.on ? Math.round(a.spd * U.spd) : '---'], ['HDG', String(magHdg(a.hdg)).padStart(3, '0')], ['ALT', Math.round(a.alt * U.alt / (U.metric ? 10 : 100)) * (U.metric ? 10 : 100)], ['V/S', a.vert === 'VS' ? (U.metric ? a.vs.toFixed(0) : Math.round(a.vs * U.vs / 100) * 100) : '----'], ['A/P', a.on ? 'ON' : 'OFF']]; V_.forEach(([l, v], i) => { const x = 14 + i * 202; g.fillStyle = '#050505'; g.fillRect(x, h * .34, 180, h * .56); g.fillStyle = '#b9bec0'; g.font = `${h * .24}${FM}`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(l, x + 4, h * .17); g.fillStyle = i === 4 && a.on ? '#43e06d' : '#ffb347'; g.font = `${h * .48}${FM}`; g.textAlign = 'right'; g.fillText(v, x + 172, h * .64); }); void modes; }
 function drawClock(g, w, h, f) { g.fillStyle = '#0a0b0c'; g.fillRect(0, 0, w, h); g.save(); g.beginPath(); g.arc(64, 64, 56, 0, 7); g.clip(); g.translate(64, 64); g.rotate(-f.phi); const p = f.theta * 57.3 * 1.6; g.fillStyle = '#2b7fc4'; g.fillRect(-99, -199 + p, 198, 199); g.fillStyle = '#6b431d'; g.fillRect(-99, p, 198, 199); g.fillStyle = '#fff'; g.fillRect(-99, p - 1, 198, 2); g.restore(); g.fillStyle = '#ffb347'; g.fillRect(34, 62, 22, 4); g.fillRect(72, 62, 22, 4); g.fillRect(62, 62, 4, 4); }
-function drawMap(g, w, h, f, W) { drawND(g, w, h, f, W, 40); }
+function drawMap(g, w, h, f, W) { drawND(g, w, h, f, W, U.metric ? 80 : 40); }
 const drawND_ = () => {}, drawPFD_ = () => {};

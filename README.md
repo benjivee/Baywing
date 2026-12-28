@@ -18,6 +18,15 @@ Pick a military aircraft and the Tarrow Isles, then a mission: a full battle, a 
 
 Weapon loads and damage are simplified for the game.
 
+## Flight physics
+
+- **Sound barrier**: drag climbs steeply near Mach 1 and eases off past it. The lift moves aft, the controls lose bite and the aircraft shakes. Aircraft that were never built for it pitch down and stop answering the stick.
+- **Shock waves**: a vapour cone forms around Mach 1 in damp air. From outside, a supersonic aircraft is silent until its Mach cone reaches you, then you hear the double boom.
+- **Energy**: hard turns cost speed, propellers lose efficiency in a slow climb, and jet engines lose thrust in thick warm air at speed.
+- **Limits**: wings break if you stay far above the maximum speed. Warbird controls get heavy in a dive. In full realism, a held stall drops a wing into a spin.
+
+Readouts use War Thunder's metric units (km/h, metres, m/s). Knots and feet are available under Units in the menu.
+
 ## Aircraft
 
 | Type | Aircraft |
@@ -77,6 +86,7 @@ Gamepads, joysticks and touch screens also work. The full list is under Controls
 - `js/combat.js`: battles, computer pilots, weapons, damage and the combat display; `js/arms.js`: what each aircraft carries; `js/ground.js`: ground targets and ships; `js/fx.js`: smoke, fire and tracers
 - `js/world.js`: both maps, terrain, airports, buildings, bridges, lights; `js/sky.js`: atmosphere, clouds and weather
 - `js/gfx.js`: ground materials, mountain shadows, the wide shadow map, leaves and grass, drawn the way FRACTURE does it
+- `js/shock.js`: vapour cone, Mach cone and sonic boom; `js/units.js`: units for every readout
 - `js/main.js`: menu, input, cameras, callouts and the approach logic
 - `test/flight.test.mjs`: headless flight tests. Run `npm install`, then `npm test`
 - `tools/isles.py`: generates the Tarrow Isles. The other scripts in `tools/` made the San Francisco Bay files. They download public Sentinel-2, Overture Maps, Terrain Tiles and OurAirports data
