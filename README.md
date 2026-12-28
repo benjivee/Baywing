@@ -110,7 +110,8 @@ The default is mouse aim in the style of War Thunder: move the mouse to place th
 | R | Fire missile, or rockets (Enter with classic keys) |
 | Space, X | In a battle, in the air: drop bombs, release flares |
 | T, middle mouse | Next target |
-| V, C, Z | Change view, look around (hold), zoom (hold). Views: chase, cockpit, orbit, free, fly-by, cinematic, tower |
+| 9 | Follow the last weapon you fired |
+| V, C, Z | Change view, look around (hold), zoom (hold). Views: chase, cockpit, orbit, free, fly-by, cinematic, tower, gun camera |
 | Y | Replay the last 45 seconds |
 | , . | Swing nozzles or rotors forward / down |
 | Space, X, K | On the ground: brakes, reverse thrust, parking brake |

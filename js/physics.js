@@ -324,10 +324,11 @@ export class Flight {
         if (!C.on) { if (vn > g.vsMax) return this.crash(`The gear collapsed. You hit the ground at ${climb(vn)}.`); C.touch = vn; C.spin = 0; C.skid = Math.min(1, this.gs / 60); this.events.push(n ? 'touch' : 'nose'); }
         C.on = true; C.d = Math.min(d, g.travel); wow++;
         let N = k0 * d + c0 * vn * (vn > 0 ? 1 : .7); if (d > g.travel) N += k0 * 7 * (d - g.travel); N = clamp(N, 0, s.mass.max * G * 4 * share);
-        const fx = this.f.x, fz = this.f.z, lim = Math.max(g.steer * .07, Math.atan(3.6 * wb_ / Math.max(9, this.gs * this.gs))), st = n ? 0 : clamp(i.yaw * g.steer * clamp(1 - (this.gs - 4) / 45, .07, 1), -lim, lim) * (g.nose[1] > 0 ? -1 : 1), // not sharper than the wheels can hold at this speed
+        const fx = this.f.x, fz = this.f.z, lim = Math.atan(Math.min(3.6, 5.2 * Math.abs(g.mains[0][0] / g.y) * (1 - ns)) * wb_ / Math.max(9, this.gs * this.gs)), st = n ? 0 : clamp(i.yaw * g.steer * clamp(1 - (this.gs - 4) / 45, .07, 1), -lim, lim) * (g.nose[1] > 0 ? -1 : 1), // not sharper than the wheels can hold, or than a narrow track can take, at this speed
            l = Math.hypot(fx, fz) || 1, dx = (fx * Math.cos(st) - fz * Math.sin(st)) / l, dz = (fz * Math.cos(st) + fx * Math.sin(st)) / l;
+        // Sideways grip: the hard, high-pressure tyres of jet fighters hold less than soft ones
         const vl = o.vx * dx + o.vz * dz, vt = -o.vx * dz + o.vz * dx, soft = kind === 'runway' ? 0 : 1, wet = this.env.wet || 0, ice = this.env.ice || 0, aqua = wet > .5 ? 1 - .45 * smooth(48, 75, this.gs) : 1, br = n ? Math.max(i.brake, this.park ? 1 : 0) : 0;
-        const mu = (.014 + .05 * soft + Math.min(br, (1 - .45 * wet) * (1 - .68 * ice) * aqua) * g.brake * (1 - .3 * soft)), fl_ = -N * mu * clamp(vl / .35, -1, 1), ft = -N * (.72 - .25 * smooth(25, 58, this.gs)) * (1 - .35 * wet) * (1 - .55 * ice) * Math.tanh(vt / (.45 + .085 * Math.abs(vl)));
+        const mu = (.014 + .05 * soft + Math.min(br, (1 - .45 * wet) * (1 - .68 * ice) * aqua) * g.brake * (1 - .3 * soft)), fl_ = -N * mu * clamp(vl / .35, -1, 1), ft = -N * (s.kind === 'fighter' && s.eng.type !== 'prop' ? .56 - .18 * smooth(25, 58, this.gs) : .72 - .25 * smooth(25, 58, this.gs)) * (1 - .35 * wet) * (1 - .55 * ice) * Math.tanh(vt / (.45 + .085 * Math.abs(vl)));
         arm(c[0], gy, c[1], dx * fl_ - dz * ft, N, dz * fl_ + dx * ft);
         C.skid = Math.max(0, C.skid - dt * 1.6); if (soft && this.gs > 8) this.shake = Math.max(this.shake, .35);
       });
