@@ -14,7 +14,7 @@ export const PRESETS = {
   low: P('Marine layer', { cov: .78, base: 260, top: 620, vis: 14, wind: 9, dir: 285, turb: .25, wet: .3, dens: 1.2 }),
   fog: P('Fog', { cov: 0, vis: 22, wind: 1.5, turb: .03, wet: .35, fog: .0042, fogH: 85, cirrus: .3, gust: 0, dT: -6 }),
   rain: P('Heavy rain', { cov: .84, base: 550, top: 3200, vis: 5.5, wind: 12, dir: 210, turb: .7, wet: 1, rain: 1, dens: 1.4, gust: .25, lift: 1.5, dT: -4 }),
-  storm: P('Thunderstorm', { cov: .7, base: 650, top: 7600, vis: 11, wind: 20, dir: 190, turb: 1.7, wet: 1, rain: .8, dens: 1.6, gust: .55, lift: 9, dT: 3, bolt: 1 }),
+  storm: P('Thunderstorm', { cov: .7, base: 650, top: 7600, vis: 11, wind: 15, dir: 190, turb: 1.7, wet: 1, rain: .8, dens: 1.6, gust: .38, lift: 7, dT: 3, bolt: 1 }),
   snow: P('Snow', { cov: .8, base: 480, top: 1500, vis: 4.5, wind: 9, dir: 20, turb: .45, wet: .25, dens: 1.1, gust: .2, ice: .8, snow: 1, dT: -19 }),
   winter: P('Clear winter day', { cov: .3, base: 1500, top: 2200, vis: 140, wind: 6, dir: 330, turb: .2, cirrus: .4, ice: .45, snow: .85, dT: -17 }),
   cross: P('Strong crosswind', { cov: .5, base: 1000, top: 2000, vis: 60, wind: 14, turb: .9, cirrus: .4, gust: .35, lift: 1.5, cross: 1 }),

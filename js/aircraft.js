@@ -55,7 +55,7 @@ export const AIRCRAFT = {
     mass: { empty: 8570, payload: 500, fuel: 3200, max: 19187 }, S: 27.87, b: 9.45, c: 3.45,
     I: [12875, 75674, 85552],
     eng: { n: 1, mil: 79000, ab: 131000, y: [0], arm: 0, bypass: 'low', spool: 2.4, tsfc: 2.1e-5, rev: 0, names: 'F110-GE-129' },
-    aero: { CL0: 0.0, CLa: 3.9, aStall: 29 * D, CD0: 0.0175, K: 0.118, Mcrit: 0.92, Cma: .04, Cm0: 0, Cmq: -5.2, Cde: 0.36, Cyb: -1.1, Clb: -0.09, Clp: -0.33, Clr: 0.08, Cda: 0.055, Cnb: 0.2, Cnp: -0.02, Cnr: -0.4, Cdr: 0.07 },
+    aero: { CL0: 0.0, CLa: 3.9, aStall: 29 * D, CD0: 0.0175, K: 0.118, Mcrit: 0.92, Cma: .04, Cm0: 0, Cmq: -5.2, Cde: 0.36, Cyb: -1.1, Clb: -0.035, Clp: -0.33, Clr: 0.08, Cda: 0.08, Cnb: 0.2, Cnp: -0.02, Cnr: -0.4, Cdr: 0.07 },
     flaps: [['UP', 0, 0, 0], ['DN', .3, .03, 0]], flapVmo: [999, 370], gearVmo: 300, gearCD: .026, spoilerCD: .06, spoilerCL: 0, autoFlap: true,
     limits: { nz: [-3, 9], alpha: 25.2 * D, bank: 9, q: 28 * D, p: 270 * D, Vmo: 800, Mmo: 2.05, ceiling: 50000 },
     v: { r: 145, ref: 142, cruise: 420, climb: 350 }, toFlap: 1, ldFlap: 1,

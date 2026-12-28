@@ -322,7 +322,7 @@ export class Flight {
         let N = k0 * d + c0 * vn * (vn > 0 ? 1 : .7); if (d > g.travel) N += k0 * 7 * (d - g.travel); N = clamp(N, 0, s.mass.max * G * 4 * share);
         const fx = this.f.x, fz = this.f.z, st = n ? 0 : i.yaw * g.steer * (g.nose[1] > 0 ? -1 : 1) * clamp(1 - (this.gs - 4) / 45, .07, 1), l = Math.hypot(fx, fz) || 1, dx = (fx * Math.cos(st) - fz * Math.sin(st)) / l, dz = (fz * Math.cos(st) + fx * Math.sin(st)) / l;
         const vl = o.vx * dx + o.vz * dz, vt = -o.vx * dz + o.vz * dx, soft = kind === 'runway' ? 0 : 1, wet = this.env.wet || 0, ice = this.env.ice || 0, aqua = wet > .5 ? 1 - .45 * smooth(48, 75, this.gs) : 1, br = n ? Math.max(i.brake, this.park ? 1 : 0) : 0;
-        const mu = (.014 + .05 * soft + br * g.brake * (1 - .45 * wet) * (1 - .68 * ice) * aqua * (1 - .3 * soft)), fl_ = -N * mu * clamp(vl / .35, -1, 1), ft = -N * (.72 - .25 * wet) * (1 - .55 * ice) * Math.tanh(vt / (.45 + .085 * Math.abs(vl)));
+        const mu = (.014 + .05 * soft + Math.min(br, (1 - .45 * wet) * (1 - .68 * ice) * aqua) * g.brake * (1 - .3 * soft)), fl_ = -N * mu * clamp(vl / .35, -1, 1), ft = -N * (.72 - .25 * smooth(25, 58, this.gs)) * (1 - .35 * wet) * (1 - .55 * ice) * Math.tanh(vt / (.45 + .085 * Math.abs(vl)));
         arm(c[0], gy, c[1], dx * fl_ - dz * ft, N, dz * fl_ + dx * ft);
         C.skid = Math.max(0, C.skid - dt * 1.6); if (soft && this.gs > 8) this.shake = Math.max(this.shake, .35);
       });
