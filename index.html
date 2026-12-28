@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Baywing flight simulator</title>
+<meta name="claude:search" content="A realistic 3D flight simulator that runs in the browser. Fly airliners and military jets from real runways over the San Francisco Bay Area, with satellite imagery, real terrain and buildings, working cockpits, an autopilot with automatic landing, and weather and time of day. Also called a plane game, flight sim or flying game.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=B612+Mono&family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="Flight view"></canvas>
+<canvas id="hud"></canvas>
+
+<main id="menu">
+  <h1>Baywing</h1>
+  <p id="lede">Airliners and military jets over the real San Francisco Bay.</p>
+  <div id="loading" role="status"><span id="loadtext">Loading terrain and imagery</span><div class="track"><i id="bar"></i></div></div>
+  <form id="setup" hidden>
+    <fieldset><legend>Passenger</legend><div class="planes" id="planes-Passenger"></div></fieldset>
+    <fieldset><legend>Military</legend><div class="planes" id="planes-Military"></div></fieldset>
+    <p id="about"></p>
+    <dl id="facts"></dl>
+    <div class="grid">
+      <label>Start<select id="start"><option value="takeoff">On the runway</option><option value="final">On final approach, 8 miles out</option><option value="air">In the air over the Golden Gate</option><option value="cruise">High altitude cruise</option></select></label>
+      <label>Runway<select id="runway"></select></label>
+      <label>Weather<select id="weather"></select></label>
+      <label>Time of day <output id="timeout"></output><input id="time" type="range" min="5" max="22" step="0.25"></label>
+      <label>Fuel <output id="fuelout"></output><input id="fuel" type="range" min="10" max="100" step="5"></label>
+      <label>Controls<select id="assist"><option value="1">Assisted: holds your flight path</option><option value="0">Full realism: you trim by hand</option></select></label>
+      <label>Graphics<select id="quality"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="ultra">Ultra</option></select></label>
+    </div>
+    <div class="go"><button type="submit" id="fly">Fly</button><button type="button" id="help1" class="plain">Controls</button></div>
+    <p id="credit">Contains modified Copernicus Sentinel data 2025. Buildings and airport layouts from Overture Maps and © OpenStreetMap contributors. Elevation from Terrain Tiles on AWS.</p>
+  </form>
+</main>
+
+<div id="flight" hidden>
+  <div id="strip" aria-hidden="true"></div>
+  <div id="msg" role="status" aria-live="polite"></div>
+  <nav id="tools"><button id="b-view">View</button><button id="b-ap">Autopilot</button><button id="b-pause">Pause</button><button id="b-help">Controls</button><button id="b-menu">Menu</button></nav>
+  <section id="ap" hidden aria-label="Autopilot">
+    <div class="aprow"><button id="ap-on">Autopilot</button><button id="ap-at">Autothrottle</button><button id="ap-app">Land</button></div>
+    <div class="apset"><span>Speed <small>kt</small></span><button data-ap="spd,-5">−</button><output id="ap-spd"></output><button data-ap="spd,5">+</button></div>
+    <div class="apset"><span>Heading <small>mag</small></span><button data-ap="hdg,-5">−</button><output id="ap-hdg"></output><button data-ap="hdg,5">+</button></div>
+    <div class="apset"><span>Altitude <small>ft</small></span><button data-ap="alt,-500">−</button><output id="ap-alt"></output><button data-ap="alt,500">+</button></div>
+    <label>Landing runway<select id="ils"></select></label>
+    <p id="ap-note"></p>
+  </section>
+  <div id="touch" hidden>
+    <div id="pad"><i></i></div><div id="thr"><i></i><b>Throttle</b></div>
+    <div id="tb"><button data-k="KeyG">Gear</button><button data-k="BracketRight">Flaps +</button><button data-k="BracketLeft">Flaps −</button><button data-h="Space">Brake</button><button data-h="KeyQ">Left rudder</button><button data-h="KeyE">Right rudder</button></div>
+  </div>
+</div>
+
+<dialog id="help"><h2 tabindex="-1" autofocus>Controls</h2><div id="keys"></div><p>Mouse: drag to look around, scroll to zoom. Press M to steer with the mouse. A gamepad or joystick works too.</p><p>First takeoff: hold R for full throttle, then hold S gently at about 140 knots. The brakes release when you add power. Press G to raise the gear.</p><form method="dialog"><button>Close</button></form></dialog>
+<dialog id="end"><h2 id="endtitle"></h2><p id="endtext"></p><div class="go"><button id="again">Fly again</button><button id="tomenu" class="plain">Change flight</button></div></dialog>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
