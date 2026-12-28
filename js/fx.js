@@ -1,5 +1,5 @@
 // Smoke, fire, flares and tracers, each drawn in one call.
-import * as T from 'three';
+import * as T from 'three'; import { FRONT, frontU } from './models.js';
 const quad = () => { const g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); return g; };
 const inst = (g, name, n, k) => { const a = new T.InstancedBufferAttribute(new Float32Array(n * k), k); a.setUsage(T.DynamicDrawUsage); g.setAttribute(name, a); return a; };
 // Where the sun stands, in world space. sky.js keeps it up to date.
@@ -14,21 +14,22 @@ let noiseT = null; function noise() {
 export class Smoke {
   constructor(scene, n = 3200) {
     this.n = n; this.i = 0; this.L = Array.from({ length: n }, () => ({ t: 1, l: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s: 1, g: 1, a: 1, r: 1, G: 1, b: 1, lit: 1, rot: 0, drag: 1, up: 0 })); this.bits = []; this.pv = new T.Vector3(); this.pp = new T.Vector3(); const g = this.geo = quad(); this.A = inst(g, 'iA', n, 4); this.B = inst(g, 'iB', n, 4); this.C = inst(g, 'iC', n, 3); g.instanceCount = 0;
-    this.u = { uLit: { value: new T.Color(1, 1, 1) }, uSunW: { value: SUN }, tN: { value: noise() } }; this.order = [];
-    this.me = new T.Mesh(g, new T.ShaderMaterial({ uniforms: this.u, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor,
-      vertexShader: `attribute vec4 iA,iB;attribute vec3 iC;uniform vec3 uSunW;varying vec2 p;varying vec4 c;varying vec3 q,L;varying float bk;
-void main(){p=position.xy;c=iB;q=iC;float s=sin(iC.x),k=cos(iC.x);vec4 m=viewMatrix*vec4(iA.xyz,1.);vec3 l=normalize((viewMatrix*vec4(uSunW,0.)).xyz);bk=max(dot(normalize(m.xyz),l),0.);L=vec3(k*l.x+s*l.y,-s*l.x+k*l.y,l.z);c.a*=smoothstep(iA.w*.3,iA.w*1.6+4.,-m.z);m.xy+=vec2(k*p.x-s*p.y,s*p.x+k*p.y)*iA.w;gl_Position=projectionMatrix*m;}`,
+    this.u = { uLit: { value: new T.Color(1, 1, 1) }, uSunW: { value: SUN }, tN: { value: noise() }, uNear: { value: 900 }, tFront: frontU.tFront, uFront: frontU.uFront }; this.order = [];
+    this.me = new T.Mesh(g, new T.ShaderMaterial({ uniforms: this.u, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.OneFactor, blendDstAlpha: T.OneMinusSrcAlphaFactor,
+      vertexShader: `attribute vec4 iA,iB;attribute vec3 iC;uniform vec3 uSunW;uniform float uFront,uNear;varying vec2 p;varying vec4 c;varying vec3 q,L;varying float bk,vz;
+void main(){p=position.xy;c=iB;q=iC;float s=sin(iC.x),k=cos(iC.x);vec4 m=viewMatrix*vec4(iA.xyz,1.);vz=-m.z;if((vz<uNear)!=(uFront>0.)){gl_Position=vec4(0.,0.,2.,1.);return;}vec3 l=normalize((viewMatrix*vec4(uSunW,0.)).xyz);bk=max(dot(normalize(m.xyz),l),0.);L=vec3(k*l.x+s*l.y,-s*l.x+k*l.y,l.z);c.a*=smoothstep(iA.w*.3,iA.w*1.6+4.,-m.z);m.xy+=vec2(k*p.x-s*p.y,s*p.x+k*p.y)*iA.w;gl_Position=projectionMatrix*m;}`,
       // Each puff is a ball of billows: noise eats into its edge as it ages, the sun lights one side, and fire cools from white to red to soot.
-      fragmentShader: `varying vec2 p;varying vec4 c;varying vec3 q,L;varying float bk;uniform vec3 uLit;uniform sampler2D tN;
-void main(){float r=dot(p,p);if(r>1.)discard;vec2 u=p*.23+q.xx*vec2(.37,.71);vec4 a0=texture2D(tN,u),a1=texture2D(tN,p*.52-q.xx*vec2(.53,.19)+q.z*.12);float d=a0.b*.62+a1.a*.38,e=1.-sqrt(r)-(1.-d)*(.58+(q.y<.5?.55:.26)*q.z);float a=smoothstep(-.02,.42,e)*c.a;if(a<.004)discard;
+      fragmentShader: `varying vec2 p;varying vec4 c;varying vec3 q,L;varying float bk,vz;uniform vec3 uLit;uniform sampler2D tN;uniform highp sampler2D tFront;uniform float uFront;
+void main(){float r=dot(p,p);if(r>1.)discard;if(uFront>0.&&gl_FragCoord.z>texelFetch(tFront,ivec2(gl_FragCoord.xy),0).r)discard;vec2 u=p*.23+q.xx*vec2(.37,.71);vec4 a0=texture2D(tN,u),a1=texture2D(tN,p*.52-q.xx*vec2(.53,.19)+q.z*.12);float d=a0.b*.62+a1.a*.38,e=1.-sqrt(r)-(1.-d)*(.58+(q.y<.5?.55:.26)*q.z);float a=smoothstep(-.02,.42,e)*c.a;if(a<.004)discard;
 if(q.y<.5){float lum=max(c.r,max(c.g,c.b)),h=clamp(e*1.9+d*.5-.18-q.z*.75,0.,1.);vec3 f=mix(vec3(.9,.16,.02),vec3(1.,.46,.10),smoothstep(.08,.45,h));f=mix(f,vec3(1.,.82,.5),smoothstep(.45,.95,h));f*=lum*(.12+1.25*h*h);float soot=smoothstep(.30,.02,h);gl_FragColor=vec4(mix(f,vec3(.02),soot*.8)*a,a*mix(.35,.9,soot));return;}
-vec3 n=normalize(vec3(p*1.05+(a0.rg-.5)*1.5+(a1.rg-.5)*.7,sqrt(1.-r)*.9+.12));float w=dot(n,L)*.5+.5,oc=.55+.6*d;vec3 col=c.rgb*uLit*(.42+.98*w*w)*oc;col*=1.+pow(bk,8.)*1.6*(1.-smoothstep(0.,.5,a));gl_FragColor=vec4(col*a,a);}` })); this.me.frustumCulled = false; this.me.renderOrder = 29; scene.add(this.me);
+vec3 n=normalize(vec3(p*1.05+(a0.rg-.5)*1.5+(a1.rg-.5)*.7,sqrt(1.-r)*.9+.12));float w=dot(n,L)*.5+.5,oc=.55+.6*d;vec3 col=c.rgb*uLit*(.42+.98*w*w)*oc;col*=1.+pow(bk,8.)*1.6*(1.-smoothstep(0.,.5,a));gl_FragColor=vec4(col*a,a);}` })); this.me.frustumCulled = false; this.me.renderOrder = 29; this.me.layers.enable(FRONT); scene.add(this.me); // far smoke is drawn with the scene and takes its haze. Near smoke is drawn late, or it would take the haze of whatever lies behind it
   }
   // col values above 1 glow. lit: 1 smoke that takes the daylight, 0 fire
   add(p, v, size, life, col, grow = 2, a = .6, lit = 1, drag = 1, up = 0) { const o = this.L[this.i++ % this.n]; o.x = p.x; o.y = p.y; o.z = p.z; o.vx = v.x; o.vy = v.y; o.vz = v.z; o.t = 0; o.l = life; o.s = size; o.g = grow; o.a = a; o.r = col[0]; o.G = col[1]; o.b = col[2]; o.lit = lit; o.rot = Math.random() * 6.28; o.drag = drag; o.up = up; }
   // A burning piece that falls and draws smoke behind it
   bit(p, vx, vy, vz, size, life, hot = 1) { if (this.bits.length < 60) this.bits.push({ x: p.x, y: p.y, z: p.z, vx, vy, vz, s: size, t: 0, l: life, e: 0, hot, g: p.y - 60 }); }
-  update(dt, cam, lit) {
+  update(dt, cam, lit, vis = 15) {
+    this.u.uNear.value = Math.max(60, Math.min(900, vis * 60));
     this.u.uLit.value.copy(lit); const p = cam.position, O = this.order; O.length = 0;
     if (this.bits.length) { const v = this.pv, q = this.pp; let n = 0; for (const b of this.bits) { b.t += dt; if (b.t > b.l) continue; b.vy -= 9.8 * dt; const k = 1 - .25 * dt; b.vx *= k; b.vz *= k; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; this.bits[n++] = b; b.e += dt * 30; let i = 0; while (b.e > 1 && i++ < 4) { b.e--; const f = Math.random() * dt, w = 1 - b.t / b.l; q.set(b.x - b.vx * f, b.y - b.vy * f, b.z - b.vz * f); v.set(b.vx * .12, b.vy * .12, b.vz * .12); if (b.hot) this.add(q, v, b.s * .55, .16, [7 * w + 1, 3, .6], .5, .9, 0); this.add(q, v, b.s * .5, .9 + 1.1 * w, b.hot ? [.09, .085, .08] : [.24, .19, .13], 3, .5 * w + .08, 1, 1.5); } } this.bits.length = n; }
     for (const o of this.L) { if (o.t >= o.l) continue; o.t += dt; if (o.t >= o.l) continue; const k = Math.max(0, 1 - dt * o.drag); o.vx *= k; o.vy = o.vy * k + o.up * dt; o.vz *= k; o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt; o.d = (o.x - p.x) ** 2 + (o.y - p.y) ** 2 + (o.z - p.z) ** 2; O.push(o); }

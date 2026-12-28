@@ -2,19 +2,14 @@
 // buildings, and what breaks. Forces come first; damage follows from the load on a part and the energy it had to take up.
 import { strut } from './gear.js';
 import { climb, spd } from './units.js';
+import { freshHp, freshSys, cascade, cascadeTail, loseSurface, jolt, ignite } from './damage.js';
 const G = 9.80665, DEG = Math.PI / 180, clamp = (x, a, b) => x < a ? a : x > b ? b : x, smooth = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const least = (a, b) => a * b <= 0 ? 0 : Math.abs(a) < Math.abs(b) ? a : b;
 
 // The state of the airframe. 1 is whole, 0 is gone. cut: how much of each wing is left, from the root out.
-export const whole = s => ({ v: 0, cut: [1, 1], hp: { nose: 1, fuse: 1, tail: 1, roof: 1, fin: 1, wingL: 1, wingR: 1 }, eng: s.eng.y.map(() => 1), prop: s.eng.y.map(() => 1), lost: new Set(), pts: (s.body || []).map(() => ({ E: 0, crush: 0, gone: false, on: false })), flood: 0, wet: 0, fire: 0, hitCD: 0, log: [] });
+export const whole = s => ({ v: 0, cut: [1, 1], hp: { nose: 1, fuse: 1, tail: 1, roof: 1, fin: 1, ...freshHp() }, sys: freshSys(), dirty: true, eng: s.eng.y.map(() => 1), prop: s.eng.y.map(() => 1), lost: new Set(), pts: (s.body || []).map(() => ({ E: 0, crush: 0, gone: false, on: false })), flood: 0, wet: 0, fire: 0, hitCD: 0, log: [] });
 export const newWheel = () => ({ d: 0, on: false, spin: 0, skid: 0, hp: 1, gone: false, om: 0, wear: 0, flat: false, px: 0, N: 0, lock: false });
 
-// What the damage does to the way the aircraft flies. Combat damage comes on top.
-export function effects(f) {
-  const B = f.body, d = f.dmg, o = f.fx ||= { d: [1, 1, 1, 1, 1, 1], ail: 1, tail: 1, fin: 1, eng: 1, drag: 0 }, W = [[0, .2], [.2, .36], [.36, .5]];
-  for (let n = 0; n < 6; n++) { const w = n < 3 ? 0 : 1, [a, b] = W[n % 3]; o.d[n] = clamp((B.cut[w] / 2 - a) / (b - a), 0, 1) * (.75 + .25 * (w ? B.hp.wingR : B.hp.wingL)) * (d ? w ? d.wr : d.wl : 1); }
-  const a = w => clamp((B.cut[w] - .6) / .3, 0, 1); o.ail = (a(0) + a(1)) / 2; o.tail = (d?.tail ?? 1) * (.35 + .65 * B.hp.tail) * (B.lost.has('tail') ? 0 : 1); o.fin = B.lost.has('tail') ? 0 : .3 + .7 * B.hp.fin; o.eng = d?.eng ?? 1; o.drag = (d?.drag ?? 0) + (1 - B.hp.fuse) * .02 + (2 - B.cut[0] - B.cut[1]) * .015 + (B.lost.has('tail') ? .02 : 0); return o;
-}
 const part = { nose: 'the nose', fuse: 'the fuselage', tail: 'the tail', roof: 'the cabin roof', fin: 'the fin', wingL: 'the left wing', wingR: 'the right wing', eng: 'an engine', prop: 'a propeller' };
 const note = (f, t) => { if (!f.body.log.includes(t)) f.body.log.push(t); };
 const wheelName = (s, n) => n === 0 ? s.gear.nose[1] > 0 ? 'Tailwheel' : 'Nose gear' : s.gear.mains.length === 2 && Math.abs(s.gear.mains[0][0]) > .3 ? `${s.gear.mains[n - 1][0] < 0 ? 'Left' : 'Right'} main gear` : 'Main gear';
@@ -24,11 +19,11 @@ export function breakLeg(f, n, why = 'load') { const C = f.contacts[n], L = f.s.
 export function breakWing(f, side, at, quiet) {
   const B = f.body, w = side < 0 ? 0 : 1, s = f.s; at = Math.max(.12, at); if (B.cut[w] <= at + .02) return; const from = B.cut[w]; B.cut[w] = at; B.tw ??= f.t; B.v++; const x = at * s.b / 2, name = `${w ? 'Right' : 'Left'} wing`;
   s.body.forEach((p, i) => { if (p.x * side > x && Math.abs(p.x) > .5) B.pts[i].gone = true; }); s.eng.y.forEach((y, n) => { if (y * side > x && Math.abs(y) > s.w * .8) breakEngine(f, n, true); }); s.legs?.forEach((L, n) => { if (L.main && L.x * side > x + .1) breakLeg(f, n, 'wing'); });
-  B.lost.add(w ? 'wingR' : 'wingL'); note(f, at < .5 ? `${name} torn off` : `${name}tip torn off`); f.events.push({ broke: 'wing', side, at, from, name, quiet, x: side * (x + from * s.b / 2) / 2, y: 0, z: 0, gs: f.gs });
+  B.lost.add(w ? 'wingR' : 'wingL'); cascade(f, w, at); note(f, at < .5 ? `${name} torn off` : `${name}tip torn off`); f.events.push({ broke: 'wing', side, at, from, name, quiet, x: side * (x + from * s.b / 2) / 2, y: 0, z: 0, gs: f.gs });
 }
-export function breakTail(f) { const B = f.body; if (B.lost.has('tail')) return; B.lost.add('tail'); B.hp.tail = B.hp.fin = 0; B.v++; f.s.body.forEach((p, i) => { if (p.part === 'tail' || p.part === 'fin') B.pts[i].gone = true; }); note(f, 'Tail torn off'); f.events.push({ broke: 'tail', name: 'Tail', x: 0, y: 0, z: f.s.L * .42, gs: f.gs }); }
-export function breakEngine(f, n, off) { const B = f.body, s = f.s; if (B.lost.has('eng' + n)) return; B.eng[n] = 0; f.eng[n].fail = f.eng[n].broken = true; B.v++; if (off) { B.lost.add('eng' + n); s.body.forEach((p, i) => { if (p.n === n) B.pts[i].gone = true; }); } note(f, s.eng.n > 1 ? `Engine ${n + 1} ${off ? 'torn off' : 'destroyed'}` : 'Engine destroyed'); f.events.push({ broke: 'eng', n, off, name: `Engine ${n + 1}`, x: s.eng.y[n], y: 0, z: 0, gs: f.gs }); }
-export function breakProp(f, n) { const B = f.body; if (!B.prop[n]) return; B.prop[n] = 0; f.eng[n].fail = f.eng[n].broken = true; B.v++; f.s.body.forEach((p, i) => { if (p.part === 'prop' && p.n === n) B.pts[i].gone = true; }); note(f, f.s.eng.n > 1 ? `Propeller ${n + 1} destroyed` : 'Propeller destroyed'); f.events.push({ broke: 'prop', n, name: 'Propeller', x: f.s.eng.y[n], y: 0, z: f.s.eng.n > 1 ? 0 : -f.s.L * .45, gs: f.gs }); }
+export function breakTail(f) { const B = f.body; if (B.lost.has('tail')) return; B.lost.add('tail'); B.hp.tail = B.hp.fin = 0; cascadeTail(f); B.v++; f.s.body.forEach((p, i) => { if (p.part === 'tail' || p.part === 'fin') B.pts[i].gone = true; }); note(f, 'Tail torn off'); f.events.push({ broke: 'tail', name: 'Tail', x: 0, y: 0, z: f.s.L * .42, gs: f.gs }); }
+export function breakEngine(f, n, off) { const B = f.body, s = f.s; if (B.lost.has('eng' + n) || !off && f.eng[n].broken) return; B.eng[n] = 0; f.eng[n].fail = f.eng[n].broken = true; B.sys.on = true; B.v++; if (off) { f.eng[n].fire = f.eng[n].oilLeak = f.eng[n].coolLeak = 0; B.lost.add('eng' + n); s.body.forEach((p, i) => { if (p.n === n) B.pts[i].gone = true; }); } note(f, s.eng.n > 1 ? `Engine ${n + 1} ${off ? 'torn off' : 'destroyed'}` : 'Engine destroyed'); f.events.push({ broke: 'eng', n, off, name: `Engine ${n + 1}`, x: s.eng.y[n], y: 0, z: 0, gs: f.gs }); }
+export function breakProp(f, n) { const B = f.body; if (!B.prop[n]) return; B.prop[n] = 0; B.sys.on = true; f.eng[n].fail = f.eng[n].broken = true; B.v++; f.s.body.forEach((p, i) => { if (p.part === 'prop' && p.n === n) B.pts[i].gone = true; }); note(f, f.s.eng.n > 1 ? `Propeller ${n + 1} destroyed` : 'Propeller destroyed'); f.events.push({ broke: 'prop', n, name: 'Propeller', x: f.s.eng.y[n], y: 0, z: f.s.eng.n > 1 ? 0 : -f.s.L * .45, gs: f.gs }); }
 // Can it still fly? Used to decide whether a flight can go on
 export const flyable = f => { const B = f.body, s = f.s; return !f.crashed && B.cut[0] > .8 && B.cut[1] > .8 && !B.lost.has('tail') && B.hp.fuse > .35 && B.hp.nose > .3 && (s.eng.type === 'rocket' || s.glide || f.eng.some(e => !e.broken)) && !f.contacts.some(c => c.gone) && B.flood < .05; };
 // The damage in plain words, without the steps that led to it
@@ -70,7 +65,7 @@ export function contact(f, dt, arm, pt) {
       if (!C.on) { C.touch = vn; C.skid = Math.min(1, Math.abs(f.gs - C.om) / 60); f.events.push(L.main ? 'touch' : 'nose'); f.td0 = f.td0 ?? f.t; }
       C.on = true; C.d = Math.min(d, L.stroke); wow++;
       const N = Math.max(0, strut(L, Math.min(d, L.stroke * 1.6)) + (vn > 0 ? L.cc : L.cr) * vn), a = L.main ? 0 : st, dx = (fx * Math.cos(a) - fz * Math.sin(a)) / l, dz = (fz * Math.cos(a) + fx * Math.sin(a)) / l, vl = o.vx * dx + o.vz * dz, vt = -o.vx * dz + o.vz * dx;
-      let br = L.main ? Math.max(i.brake, held ? 1 : 0) : 0; if (br > .05 && L.side && !held && !f.ap.on && Math.abs(yaw) > .15) br *= yaw * L.side >= 0 ? 1 : 1 - .85 * Math.abs(yaw); // one brake more than the other turns the aircraft
+      let br = L.main ? Math.max(i.brake * (f.fx?.brake ?? 1), held ? 1 : 0) : 0; if (br > .05 && L.side && !held && !f.ap.on && Math.abs(yaw) > .15) br *= yaw * L.side >= 0 ? 1 : 1 - .85 * Math.abs(yaw); // one brake more than the other turns the aircraft
       if (tail && br && f.assist) br *= smooth(.3, .75, f.theta / g.rest); // a tailwheel aircraft goes over on its nose if the brakes are held hard, so the helper eases them as the tail comes up
       const [fl, ft] = tyre(f, L, C, N, vl, vt, soft, br, dt); arm(L.x, L.y, L.z, dx * fl - dz * ft, N, dz * fl + dx * ft); C.N = N; load += N; f.gearN += N;
       C.skid = C.slide ? 1 : Math.max(0, C.skid - dt * 1.6);
@@ -102,15 +97,17 @@ export function contact(f, dt, arm, pt) {
   hard = load / (m * G); f.hitG = (f.hitG || 0) + (hard - (f.hitG || 0)) * Math.min(1, dt * 60); f.gearG = f.gearN / (m * G);
   if (f.hitG > 27 && !f.crashed) wreck(f, `The impact was too violent to survive: about ${Math.round(f.hitG)} g.`);
   if (f.pos.y < f.ground - 1 - s.h * .5 && env.surface(f.pos.x, f.pos.z) !== 'water') return smash(f, f.pos, Math.max(25, -f.vel.y), f.vel.length(), 'ground');
-  if (B.fire <= 0 && f.fuel > 0 && f.slide > 12 && (B.hp.fuse < .55 || B.cut[0] < .6 || B.cut[1] < .6) && Math.random() < dt * .5) { B.fire = 1; note(f, 'Fuel fire'); f.events.push({ fire: 1 }); }
+  if (B.fire <= 0 && f.fuel > 0 && f.slide > 12 && (B.hp.fuse < .55 || B.cut[0] < .6 || B.cut[1] < .6) && Math.random() < dt * .5) { B.fire = 1; note(f, 'Fuel fire'); ignite(f, B.cut[0] < .6 ? 'L' : B.cut[1] < .6 ? 'R' : 'C', .4); f.events.push({ fire: 1 }); }
   return wow;
 }
 
+// What the ground does to a point of the airframe shows on the part of the damage model it belongs to
+function hurtPart(B, k, p, h) { B.sys.on = B.dirty = true; h = Math.max(0, h); const low = id => { if (B.hp[id] > h) B.hp[id] = h; }; if (k === 'wingL' || k === 'wingR') { const n = `w${k[4]}`; if (p.at === 1) low(n + 2); else { low(n + 0); low(n + 1); } } else if (k in B.hp) low(k); }
 // Energy goes into a part until it gives way. What happens then depends on the part.
 export function harm(f, p, P, E, vn, sp, kind) {
-  const B = f.body, s = f.s, k = p.part, was = P.E; P.E += E / p.cap; const h = 1 - P.E; if (B.hp[k] !== undefined) B.hp[k] = Math.max(0, Math.min(B.hp[k], h)); if (p.n !== undefined && k === 'eng') B.eng[p.n] = Math.min(B.eng[p.n], h);
+  const B = f.body, s = f.s, k = p.part, was = P.E; P.E += E / p.cap; const h = 1 - P.E; hurtPart(B, k, p, h); if (E / p.cap > .0004 && /nose|fuse|tail|wing/.test(k)) jolt(f, E / p.cap * .9); if (p.n !== undefined && k === 'eng') B.eng[p.n] = Math.min(B.eng[p.n], h);
   if (was < .12 && P.E >= .12 && P.E < 1) { note(f, `${part[k].replace(/^(the|an|a) /, '').replace(/^./, c => c.toUpperCase())} damaged`); B.v++; } if (P.E < 1) return;
-  if (k === 'wingL' || k === 'wingR') { breakWing(f, k === 'wingL' ? -1 : 1, p.at === 1 ? clamp(.86 - sp / 160, .45, .82) : .26); P.gone = true; } else if (k === 'tail' || k === 'fin') { if (k === 'fin') { P.gone = true; B.hp.fin = 0; B.v++; note(f, 'Fin torn off'); f.events.push({ broke: 'fin', name: 'Fin', x: 0, y: s.h, z: s.L * .42, gs: f.gs }); } else breakTail(f); }
+  if (k === 'wingL' || k === 'wingR') { breakWing(f, k === 'wingL' ? -1 : 1, p.at === 1 ? clamp(.86 - sp / 160, .45, .82) : .26); P.gone = true; } else if (k === 'tail' || k === 'fin') { if (k === 'fin') { P.gone = true; loseSurface(f, 'fin'); } else breakTail(f); }
   else if (k === 'eng') breakEngine(f, p.n, true); else if (!f.crashed) { const nose = k === 'nose'; if (sp > 18 && vn > 6) split(f); wreck(f, kind === 'water' ? `${nose ? 'The nose dug into the water' : 'The fuselage broke'} at ${spd(sp)}.` : nose ? `The aircraft hit nose first at ${spd(sp)} and the cockpit was crushed.` : k === 'roof' ? 'The aircraft came to rest upside down and the cabin was crushed.' : `The fuselage broke on impact at ${spd(sp)}, sinking at ${climb(Math.max(vn, f.td?.v || 0))}.`); }
 }
 const split = f => { if (f.body.lost.has('tail')) return; breakTail(f); };
@@ -149,7 +146,7 @@ export function structures(f, pt) {
   for (let n = 0; n < P.length; n++) { const p = P[n]; if (B.pts[n].gone || p.part === 'prop' || p.part === 'roof') continue; const o = pt(p.x, p.y, p.z); q3.x = o.x; q3.y = o.y; q3.z = o.z; if (!f.env.hit(q3)) continue; const v = f.vel, tip = p.part === 'wingL' || p.part === 'wingR';
     f.events.push({ knock: p.part, v: sp, sp, x: o.x, y: o.y, z: o.z, wall: true }); f.shake = 1;
     if (tip && sp > 9) { breakWing(f, p.x < 0 ? -1 : 1, p.at === 1 ? .6 : .2); const k = p.at === 1 ? .06 : .16; v.multiplyScalar(1 - k); f.w[2] += Math.sign(p.x) * k * sp * p.m / f.mass * 1.6 / Math.max(4, s.b * .3) * 4; return; }
-    if (p.part === 'eng' && sp > 9) { breakEngine(f, p.n, true); v.multiplyScalar(.92); return; } if (p.part === 'fin' && sp > 9) { B.pts[n].gone = true; B.hp.fin = 0; B.v++; note(f, 'Fin torn off'); f.events.push({ broke: 'fin', name: 'Fin', x: 0, y: s.h, z: s.L * .42, gs: f.gs }); return; }
+    if (p.part === 'eng' && sp > 9) { breakEngine(f, p.n, true); v.multiplyScalar(.92); return; } if (p.part === 'fin' && sp > 9) { B.pts[n].gone = true; loseSurface(f, 'fin'); return; }
     if (sp > 34) { const w = `You flew into a structure at ${spd(sp)}.`; f.body.log.push('Aircraft destroyed'); f.events.push({ smash: sp, sp, x: o.x, y: o.y, z: o.z, wall: true }); f.gone = true; if (!f.crashed) f.crash(w); return; }
     // slow: it stops there, with a crushed nose
     B.hp.nose = Math.min(B.hp.nose, 1 - sp / 24); if (sp > 3) { B.v++; note(f, 'Nose damaged'); } v.multiplyScalar(-.12); f.w[0] *= .3; f.w[1] *= .3; f.w[2] *= .3; for (let k = 0; k < f.eng.length; k++) if (s.eng.type === 'prop' && sp > 3) breakProp(f, k); if (sp > 20 && !f.crashed) wreck(f, `You hit a structure at ${spd(sp)}.`); return; }

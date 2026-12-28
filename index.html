@@ -89,7 +89,7 @@
 <div id="flight" hidden>
   <div id="strip" aria-hidden="true"></div>
   <div id="msg" role="status" aria-live="polite"></div>
-  <nav id="tools"><button id="b-view">View</button><button id="b-ap">Autopilot</button><button id="b-train">Training</button><button id="b-pause">Pause</button><button id="b-help">Controls</button><button id="b-menu">Menu</button></nav>
+  <nav id="tools"><button id="b-view">View</button><button id="b-ap">Autopilot</button><button id="b-dmg">Condition</button><button id="b-train">Training</button><button id="b-pause">Pause</button><button id="b-help">Controls</button><button id="b-menu">Menu</button></nav>
   <div id="tbox" hidden></div>
   <section id="ap" hidden aria-label="Autopilot">
     <div class="aprow"><button id="ap-on">Autopilot</button><button id="ap-at">Autothrottle</button><button id="ap-app">Land</button></div>
@@ -99,8 +99,17 @@
     <label>Landing runway<select id="ils"></select></label>
     <p id="ap-note"></p>
   </section>
+  <section id="dmg" aria-label="Aircraft condition" hidden>
+    <header><h2>Aircraft condition</h2><button id="d-x" class="plain">Close</button><small id="d-name"></small></header>
+    <p id="d-verdict" role="status"></p>
+    <div class="dgrid"><div><canvas id="d-map" role="img" aria-label="Plan view of the aircraft. Each part is coloured by its condition."></canvas><p id="d-hover"></p>
+      <p class="key"><i style="background:#d5dbdf"></i>Good<i style="background:#ffd95e"></i>Light<i style="background:#ff9d2e"></i>Damaged<i style="background:#ff4b3a"></i>Critical<i style="background:#14171a"></i>Gone</p>
+      <h3>Warnings</h3><ul id="d-warn"></ul><button id="d-ext">Fire extinguisher</button>
+      <div id="d-tools"><h3>Try it out</h3><div class="seg" id="d-tool"><button data-t="hit" aria-pressed="true">Hit</button><button data-t="fire" aria-pressed="false">Set on fire</button><button data-t="tear" aria-pressed="false">Tear off</button></div><button id="d-fix">Repair everything</button></div></div>
+      <div id="d-list"></div></div>
+  </section>
   <section id="landing" class="result" role="status" aria-label="Landing results" hidden></section>
-  <div id="pbox" hidden><section aria-label="Paused"><h2>Paused</h2><button id="p-go" class="main">Resume</button><button id="p-again">Restart flight</button><button id="p-train">Training</button><button id="p-rep">Watch replay</button><button id="p-set">Settings</button><button id="p-help">Controls</button><button id="p-menu">Back to the hangar</button></section></div>
+  <div id="pbox" hidden><section aria-label="Paused"><h2>Paused</h2><button id="p-go" class="main">Resume</button><button id="p-again">Restart flight</button><button id="p-dmg">Aircraft condition</button><button id="p-train">Training</button><button id="p-rep">Watch replay</button><button id="p-set">Settings</button><button id="p-help">Controls</button><button id="p-menu">Back to the hangar</button></section></div>
   <div id="touch" hidden>
     <div id="pad"><i></i></div><div id="thr"><i></i><b>Throttle</b></div>
     <div id="tw" hidden><button data-w="guns">Guns</button><button data-w="sec">Missile</button><button data-w="bomb">Bombs</button><button data-w="flare">Flares</button><button data-w="next">Target</button></div>
