@@ -39,7 +39,7 @@ export function maxDry(e, at, M, V = M * at.a) {
   if (e.bypass === 'high') return e.n * e.mil * mid * Math.pow(at.sigma, e.lap || .85) * Math.max(.3, 1 - .72 * M + .36 * M * M);
   if (!e.Mx) return e.n * e.mil * hot * Math.pow(at.sigma, .72) * Math.min(1.55, 1 - .15 * M + .38 * M * M) * (M > 1.5 ? Math.max(.2, 1 - (M - 1.5) * .75) : 1);
   const r = M < .9 ? 1 - .15 * M + .38 * M * M : M < e.Mx ? 1.173 + (e.rMx - 1.173) * (M - .9) / (e.Mx - .9) : e.rMx * Math.max(.05, 1 - (M - e.Mx) * 3); // intake matched to its design Mach number
-  return e.n * e.mil * hot * Math.pow(at.sigma, .72) * r;
+  return e.n * e.mil * hot * Math.pow(at.sigma, .72) * r * (e.hi ? 1 + (e.hi - 1) * smooth(.75 * e.Mx, .98 * e.Mx, M) : 1); // hi: extra intake thrust near top speed, see TOP in fleet.js
 }
 
 const heavyRot = s => (s.kind === 'airliner' ? 9 : 14) * DEG;
@@ -91,12 +91,13 @@ export class Flight {
       const at = isa(y, this.env.dT), qS = .5 * at.rho * speed * speed * s.S, fl = this.flapData(this.flapPos);
       alpha = clamp((W * Math.cos(gamma) / qS - s.aero.CL0 - fl[0]) / s.aero.CLa, -.1, s.aero.aStall * .9);
       if (s.aero.Kv) for (let i = 0; i < 6; i++) alpha = clamp(alpha - (this.attached(alpha, fl[0]) - W * Math.cos(gamma) / qS) / (s.aero.CLa + 2 * s.aero.Kv * Math.abs(alpha)), -.1, s.aero.aStall * .9);
+      if (speed > at.a) { const pg = Math.max(.45, 1.34 - (speed / at.a - .9) * .75), want = W * Math.cos(gamma) / qS; for (let i = 0; i < 8; i++) alpha = clamp(alpha - (this.attached(alpha, fl[0], pg) - want) / (s.aero.CLa * pg + 2 * (s.aero.Kv || 0) * Math.abs(alpha)), -.1, s.aero.aStall * .9); } // the wing lifts less past Mach 1
       const cl = W / qS, cd = s.aero.CD0 + s.aero.K * cl * cl + fl[1] + s.gearCD * this.gearPos;
       const Tn = cd * qS + W * Math.sin(gamma), th = clamp(Tn / this.maxDry(at, speed / at.a), 0, 1);
       this.in.throttle = throttle ?? Math.pow(th, .55) * (s.eng.ab ? .85 : 1);
       this.trim = clamp(-(s.aero.Cm0 + s.aero.Cma * alpha + Tn * s.eng.arm / (qS * s.c)) / s.aero.Cde, -1, 1);
       this.eng.forEach(e => e.n1 = this.n1cmd());
-      this.air = 1; this.gHold = gamma;
+      this.air = 1; this.gHold = gamma; this.sonic = speed >= at.a;
     } else { alpha = s.gear.rest || 0; y = this.env.height(x, z) - s.gear.y - this.sag(); if (ground === 'water') { y = this.env.height(x, z) + s.sea.draft; this.gearDown = false; this.gearPos = 0; alpha = 0; } if (s.vtol) this.noz = this.nozCmd = 90; this.in.throttle = 0; this.park = true; this.eng.forEach(e => e.n1 = 21); this.trim = this.toTrim(); gamma = 0; }
     this.pos.set(x, y, z);
     this.q.setFromAxisAngle(new Vector3(0, 1, 0), -hdg).multiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), alpha + gamma));
@@ -116,6 +117,8 @@ export class Flight {
   get vRef() { return this.s.v.ref * this.kW; } get vRot() { return this.s.v.r * this.kW; }
   n1cmd() { const t = clamp(this.in.throttle / (this.s.eng.ab ? .85 : 1), 0, 1); return 21 + 79 * t; }
 
+  // Over a limit: 'air' when the air pressure is too high for this height, 'mach' past the top Mach number (fast jets reach theirs within 2%), or ''
+  overspeed() { const l = this.s.limits; return this.ias / KT > this.vmo + 5 ? 'air' : this.mach > l.Mmo + (l.Mmo > 1 ? .025 * l.Mmo : .01) ? 'mach' : ''; }
   derive(dt) {
     const p = this.pos, at = this.at = isa(p.y, this.env.dT); this.ground = this.env.height(p.x, p.z); this.agl = p.y - this.ground; this.ra = Math.max(0, this.agl + this.s.gear.y + .3 * this.s.gear.travel);
     const wd = this.env.wind(this.agl, Math.min(p.y, 14000), p.x, p.z), sg = this.env.rough ? this.env.rough(p, this.agl) : this.env.turb || 0, tb = this.turb;
@@ -127,6 +130,8 @@ export class Flight {
     this.alpha = this.tas > 3 ? Math.atan2(w, u) : 0; this.beta = this.tas > 3 ? Math.asin(clamp(v / this.tas, -1, 1)) : 0;
     this.mach = this.tas / at.a; this.qbar = .5 * at.rho * this.tas * this.tas;
     const Mm = sq(this.mach), qc = at.P * ((Mm > 1 ? 166.92 * Math.pow(Mm, 3.5) / Math.pow(7 * Mm - 1, 2.5) : Math.pow(1 + .2 * Mm, 3.5)) - 1); this.ias = 340.294 * Math.sqrt(5 * (Math.pow(qc / 101325 + 1, 2 / 7) - 1));
+    // Airspeed limit in calibrated knots. Where the real limit is equivalent airspeed (limits.eas), it is converted, which allows more at high Mach.
+    const lim = this.s.limits; this.vmo = lim.Vmo * (lim.eas && this.tas > 30 ? Math.max(1, this.ias / (this.tas * Math.sqrt(at.rho / 1.225))) : 1);
     this.gs = Math.hypot(this.vel.x, this.vel.z); this.vs = this.vel.y;
     this.theta = Math.asin(clamp(this.f.y, -1, 1)); this.phi = Math.atan2(-this.r.y, this.u.y);
     this.hdg = Math.atan2(this.f.x, -this.f.z); this.track = this.gs > 2 ? Math.atan2(this.vel.x, -this.vel.z) : this.hdg;
@@ -276,7 +281,7 @@ export class Flight {
     this.thr = T * (1 - this.hb); this.ff = ff; if (!this.infiniteFuel) this.fuel = Math.max(0, this.fuel - ff * dt);
     // Aerodynamics
     const sc = this.transonic(); if (this.mach >= 1 && !this.sonic) { this.sonic = true; this.events.push('mach1'); } else if (this.mach < .96) this.sonic = false;
-    if (!s.row?.rocket && !s.row?.scram) { const ov = this.ias / (s.limits.Vmo * KT) - 1.12; this.strain = clamp(this.strain + (ov > 0 ? ov * 2.5 + .02 : -.12) * dt, 0, 1); if (this.strain >= 1 && !this.torn) { this.torn = Math.random() < .5 ? -1 : 1; this.events.push('wingoff'); breakWing(this, this.torn, .22); } }
+    if (!s.row?.rocket && !s.row?.scram) { const ov = this.ias / (this.vmo * KT) - 1.12; this.strain = clamp(this.strain + (ov > 0 ? ov * 2.5 + .02 : -.12) * dt, 0, 1); if (this.strain >= 1 && !this.torn) { this.torn = Math.random() < .5 ? -1 : 1; this.events.push('wingoff'); breakWing(this, this.torn, .22); } }
     const m = this.mass, qS = this.qbar * s.S, al = this.alpha, be = this.beta, V = Math.max(8, this.tas), fl = this.flapData(this.flapPos), [p, q, r] = this.w;
     if (this.flapLost) fl[0] = fl[1] = fl[2] = 0;
     // The wing is worked out in six strips. Each meets the air at its own angle, because a rolling wing goes down on one side
