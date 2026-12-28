@@ -3,6 +3,7 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Kit, prop, propMat, scatter } from './props.js';
+import { FRONT } from './models.js';
 const V = (x, y, z) => new T.Vector3(x, y, z), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), D = Math.PI / 180, wrap = a => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
 const HALL = [{ S: 24, W: 54, L: 54, H: 14, door: 38 }, { S: 48, W: 104, L: 100, H: 27, door: 74 }, { S: 999, W: 184, L: 172, H: 42, door: 136 }];
 // What the inspection buttons look at
@@ -31,7 +32,7 @@ function wallMat(h, dark) { const [c, g] = canvas(512, 512); g.fillStyle = dark 
 
 export class Hangar {
   constructor(renderer, q) {
-    this.r = renderer; this.q = q; this.halls = {}; this.cam = new T.PerspectiveCamera(36, 1, .1, 1200); this.scene = null; this.aim = { t: V(0, 2, 0), yaw: .75, pitch: .13, d: 20 }; this.now = { t: V(0, 2, 0), yaw: 1.5, pitch: .2, d: 40 }; this.spot = 'all'; this.idle = 9; this.time = 0; this.zoomK = 1;
+    this.r = renderer; this.q = q; this.halls = {}; this.cam = new T.PerspectiveCamera(36, 1, .1, 1200); this.cam.layers.enable(FRONT); this.scene = null; this.aim = { t: V(0, 2, 0), yaw: .75, pitch: .13, d: 20 }; this.now = { t: V(0, 2, 0), yaw: 1.5, pitch: .2, d: 40 }; this.spot = 'all'; this.idle = 9; this.time = 0; this.zoomK = 1;
     this.stage = { x: 0, y: 0, w: 1, h: 1 };
   }
   hall(i) { return this.halls[i] ||= this.build(HALL[i], i); }
@@ -70,7 +71,7 @@ export class Hangar {
     // Lights
     const sun = new T.DirectionalLight(0xfff1dc, 5.2), dir = V(-.5, .72, -.78).normalize(); sun.position.copy(dir).multiplyScalar(L * 1.3); sun.castShadow = true; const c = sun.shadow.camera, R = Math.max(W, L) * .78; c.left = c.bottom = -R; c.right = c.top = R; c.near = 1; c.far = L * 3; sun.shadow.mapSize.setScalar(this.q.shadow >= 2048 ? 2048 : 1024); sun.shadow.bias = -.0006; sun.shadow.normalBias = .04 * k; s.add(sun);
     const spots = []; for (const [x, z, on] of [[W * .1, -L * .06, 1], [-W * .3, L * .3, 0], [W * .3, -L * .34, 0]]) { const l = new T.SpotLight(0xfff3e2, on ? 2.3 : 1.25, 0, on ? 1.12 : 1.0, .8, 0); l.position.set(x, H * .92, z); l.target.position.set(x * .15, 0, z * .15); if (on) { l.castShadow = true; l.shadow.mapSize.setScalar(this.q.shadow >= 2048 ? 2048 : 1024); l.shadow.camera.near = 1; l.shadow.camera.far = H * 2.4; l.shadow.radius = 6; l.shadow.bias = -.0004; l.shadow.normalBias = .03 * k; } s.add(l, l.target); spots.push(l); }
-    s.add(new T.HemisphereLight(0xe8eef2, 0x55534e, .32));
+    s.add(new T.HemisphereLight(0xe8eef2, 0x8a8782, .75));
     const o = { h, s, mil, civ, stand, idx }; this.floor(o); s.updateMatrixWorld(true);
     // Everything shiny reflects this hall, lamps and open door included
     const g = new T.PMREMGenerator(this.r); o.env = g.fromScene(s, .01, .5, 1200, { position: V(0, Math.min(4, H * .25), 0) }); g.dispose(); s.environment = o.env.texture; s.environmentIntensity = .62; return o;
@@ -123,12 +124,12 @@ export class Hangar {
   }
   mirror() {
     const c = this.cam, u = this.ru, on = this.q.shadow >= 1024 && !this.q.low && this.spot !== 'seat'; if (!on) { u.uRK.value = 0; return; } const N = this.q.shadow >= 2048 ? 1024 : 512; if (!this.rt) this.rt = new T.WebGLRenderTarget(N, N, { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, magFilter: T.LinearFilter });
-    const m = this.mc ||= new T.PerspectiveCamera(); m.position.set(c.position.x, -c.position.y, c.position.z); c.getWorldDirection(this.tmp); m.up.set(0, -1, 0); m.up.set(0, 1, 0); m.lookAt(m.position.x + this.tmp.x, m.position.y - this.tmp.y, m.position.z + this.tmp.z); m.updateMatrixWorld(); m.projectionMatrix.copy(c.projectionMatrix); m.projectionMatrixInverse.copy(c.projectionMatrixInverse);
+    const m = this.mc ||= new T.PerspectiveCamera(); m.layers.enable(FRONT); m.position.set(c.position.x, -c.position.y, c.position.z); c.getWorldDirection(this.tmp); m.up.set(0, -1, 0); m.up.set(0, 1, 0); m.lookAt(m.position.x + this.tmp.x, m.position.y - this.tmp.y, m.position.z + this.tmp.z); m.updateMatrixWorld(); m.projectionMatrix.copy(c.projectionMatrix); m.projectionMatrixInverse.copy(c.projectionMatrixInverse);
     // The mirrored view is upright, so the picture is only flipped top to bottom by the lookup below
     const p = m.projectionMatrix, e = p.elements; e[9] = -e[9]; m.projectionMatrixInverse.copy(p).invert(); u.uRM.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(p).multiply(m.matrixWorldInverse);
     const f = this.o.floor, r = this.r, sm = r.shadowMap.autoUpdate; f.visible = false; r.shadowMap.autoUpdate = false; r.toneMapping = T.NoToneMapping; r.setRenderTarget(this.rt); r.clear(); r.render(this.scene, m); r.setRenderTarget(null); f.visible = true; r.shadowMap.autoUpdate = sm; u.tR.value = this.rt.texture; u.uRK.value = 1;
   }
-  render() { if (!this.o) return; const r = this.r; this.ru.uRK.value = 0; this.ac.root.visible = this.spot !== 'seat'; r.shadowMap.autoUpdate = true; this.mirror(); r.setRenderTarget(null); r.clear(); r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = .92; r.render(this.scene, this.cam); r.toneMapping = T.NoToneMapping; }
+  render() { if (!this.o) return; const r = this.r; this.ru.uRK.value = 0; this.ac.root.visible = this.spot !== 'seat'; r.shadowMap.autoUpdate = true; this.mirror(); r.setRenderTarget(null); r.clear(); r.toneMapping = T.CustomToneMapping; r.toneMappingExposure = 1.2; r.render(this.scene, this.cam); r.toneMapping = T.NoToneMapping; }
 }
 const PROPSTAND = k => { for (const z of [-.8, .8]) { k.box(1.2, .1, .5, 0, 0, z, 'yellow'); for (const s of [-1, 1]) k.rod([s * .5, .08, z], [s * .16, 1, z], .05, 'yellow'); k.box(.5, .08, .2, 0, .95, z, 'dark'); } k.box(.12, .1, 1.8, 0, .06, 0, 'yellow'); };
 void prop; void wrap;

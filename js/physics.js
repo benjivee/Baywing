@@ -85,7 +85,7 @@ export class Flight {
   place({ x, y, z, hdg, speed = 0, gamma = 0, ground = false, throttle }) {
     const s = this.s, W = this.mass * G;
     let alpha = 0;
-    this.gearPos = this.gearDown ? 1 : 0; this.flapPos = this.flap;
+    if (s.gear.fixed) this.gearDown = true; this.gearPos = this.gearDown ? 1 : 0; this.flapPos = this.flap;
     if (!ground) {
       const at = isa(y, this.env.dT), qS = .5 * at.rho * speed * speed * s.S, fl = this.flapData(this.flapPos);
       alpha = clamp((W * Math.cos(gamma) / qS - s.aero.CL0 - fl[0]) / s.aero.CLa, -.1, s.aero.aStall * .9);

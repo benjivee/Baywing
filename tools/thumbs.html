@@ -10,7 +10,7 @@ const CW = 240, CH = 104, COLS = 8, SS = 2, ids = Object.keys(FLEET), Q = new UR
 out.width = CW * COLS; out.height = CH * Math.ceil(ids.length / COLS); document.body.append(out); const g = out.getContext('2d'); g.imageSmoothingQuality = 'high';
 const r = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(CW * SS, CH * SS, false); r.setClearColor(0, 0); r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.15;
 const scene = new T.Scene(), cam = new T.OrthographicCamera(-1, 1, 1, -1, .1, 1000), sun = new T.DirectionalLight(0xfff4e6, 3.4), rim = new T.DirectionalLight(0xcfe0f2, 1.6);
-sun.position.set(-5, 9, -4); rim.position.set(4, 3, 7); scene.add(sun, rim, new T.HemisphereLight(0xdfe9f2, 0x6a665f, 2.2));
+cam.layers.enable(3); /* canopy glass, FRONT in models.js */ sun.position.set(-5, 9, -4); rim.position.set(4, 3, 7); scene.add(sun, rim, new T.HemisphereLight(0xdfe9f2, 0x6a665f, 2.2));
 const env = new T.Scene(); env.background = new T.Color(0x9fb0bf); scene.environment = new T.PMREMGenerator(r).fromScene(env).texture;
 const dir = new T.Vector3(-1, .42, -.62).normalize(), v = new T.Vector3();
 for (const [i, id] of ids.entries()) { if (i % of !== part) continue; await new Promise(f => setTimeout(f));
