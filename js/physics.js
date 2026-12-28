@@ -89,7 +89,7 @@ export class Flight {
     const u = this.av.dot(this.f), v = this.av.dot(this.r), w = -this.av.dot(this.u); this.tas = Math.hypot(u, v, w);
     this.alpha = this.tas > 3 ? Math.atan2(w, u) : 0; this.beta = this.tas > 3 ? Math.asin(clamp(v / this.tas, -1, 1)) : 0;
     this.mach = this.tas / at.a; this.qbar = .5 * at.rho * this.tas * this.tas;
-    const qc = at.P * (Math.pow(1 + .2 * sq(this.mach), 3.5) - 1); this.ias = 340.294 * Math.sqrt(5 * (Math.pow(qc / 101325 + 1, 2 / 7) - 1));
+    const Mm = sq(this.mach), qc = at.P * ((Mm > 1 ? 166.92 * Math.pow(Mm, 3.5) / Math.pow(7 * Mm - 1, 2.5) : Math.pow(1 + .2 * Mm, 3.5)) - 1); this.ias = 340.294 * Math.sqrt(5 * (Math.pow(qc / 101325 + 1, 2 / 7) - 1));
     this.gs = Math.hypot(this.vel.x, this.vel.z); this.vs = this.vel.y;
     this.theta = Math.asin(clamp(this.f.y, -1, 1)); this.phi = Math.atan2(-this.r.y, this.u.y);
     this.hdg = Math.atan2(this.f.x, -this.f.z); this.track = this.gs > 2 ? Math.atan2(this.vel.x, -this.vel.z) : this.hdg;
@@ -115,12 +115,12 @@ export class Flight {
     const maxB = this.s.kind === 'fighter' ? 40 * DEG : 25 * DEG, turn = e => clamp(e * V / 180 * 1.1, -maxB, maxB); let vsT;
     if (a.lat === 'APP' && a.ils) {
       const i = a.ils; if (!a.loc && i.valid && Math.abs(i.loc) < 2.2 * DEG && a.auto !== 'route' && i.along > 1500 && Math.abs(wrapPi(this.track - i.crs)) < 60 * DEG) { a.loc = true; this.events.push('loc'); }
-      if (a.loc) this.apBank = clamp(wrapPi(i.crs + clamp(-i.xt / Math.max(300, V * 15), -.6, .6) - this.track) * V / G * .15, -maxB, maxB) * (this.ra < 15 ? .5 : 1);
+      const kt = this.s.glide ? .4 : .15; if (a.loc) this.apBank = clamp(wrapPi(i.crs + clamp(-i.xt / Math.max(300, V * (this.s.glide ? 7 : 15)), -.6, .6) - this.track) * V / G * kt, -maxB, maxB) * (this.ra < 15 ? .5 : 1); // a glider keeps slowing down, so the crosswind needs firmer corrections
       else this.apBank = turn(wrapPi(a.hdg - this.hdg));
       if (a.loc && !a.gs && Math.abs(i.gsd) < .25 * DEG) { a.gs = true; this.events.push('gs'); }
       if (a.loc && this.s.vtol && this.hoverLand(a, i, dt)) return;
       if (a.loc && this.s.glide) { a.gs = true; const g = this.s.glide, d = i.along + 250, w = 420, e = (d - g.inner) / w, k = Math.tan(g.angle * DEG) - .026, H = i.elev + Math.max(0, d) * .026 + k * w * (e > 30 ? e : Math.log(1 + Math.exp(e))); // steep glide, then a shallow final segment that bleeds off speed
-        if (this.ra < 14) a.flare = true; vsT = a.flare ? Math.max(-(.55 + this.ra * .17), -.03 * this.gs) : -(.026 + k / (1 + Math.exp(-e))) * this.gs + clamp((H - this.pos.y - this.s.gear.y) * .22, -14, 9); this.sb = d > g.inner ? clamp(.5 + (this.ias - g.v * KT) * .05, 0, 1) : this.ra > 14 && this.ias > (this.vRef + 25) * KT ? .6 : 0; }
+        if (this.ra < 14) a.flare = true; vsT = a.flare ? Math.max(-(.55 + this.ra * .17), -.03 * this.gs) : -(.026 + k / (1 + Math.exp(-(e - this.gs * 2 / w)))) * this.gs + clamp((H - this.pos.y - this.s.gear.y) * .22, -14, 9); this.sb = d > g.inner ? clamp(.5 + (this.ias - g.v * KT) * .05, 0, 1) : this.ra > 14 && this.ias > (this.vRef + 25) * KT ? .6 : 0; }
       else if (a.gs) {
         if (this.ra < 14) a.flare = true;
         vsT = a.flare ? Math.max(-(.55 + this.ra * .17), -.056 * this.gs) : -Math.tan(3 * DEG) * this.gs + clamp((i.gsAlt - (this.pos.y + this.s.gear.y)) * .22, -4, 3);

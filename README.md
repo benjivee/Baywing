@@ -1,16 +1,24 @@
 # Baywing
 
-A realistic flight simulator that runs in the browser. Fly airliners and military jets over the San Francisco Bay Area, built from real satellite imagery, elevation, runways and 1.7 million building footprints.
+A realistic flight simulator that runs in the browser. Fly 101 aircraft over the San Francisco Bay Area, built from real satellite imagery, elevation, runways and 1.7 million building footprints.
 
 ## Aircraft
 
-| Passenger | Military |
+| Type | Aircraft |
 | --- | --- |
-| Boeing 737-800 | F-16C Fighting Falcon |
-| Airbus A320neo | F-22A Raptor |
-| Boeing 747-400 | A-10C Thunderbolt II |
+| Small propeller planes | Cessna 172, Cessna 152, PA-28 Cherokee, Bonanza V35, Cirrus SR22, Diamond DA40, Super Cub, DHC-2 Beaver, PC-6 Porter, Maule M-7 |
+| Private and business jets | Citation CJ4, Citation X, Global 7500, Gulfstream G650, Gulfstream G700, Falcon 7X, Phenom 300, HondaJet, Learjet 75, Pilatus PC-24 |
+| Passenger planes | 737-800, 737 MAX 8, 747-400, 747-8, 777-300ER, 777X, 787-9, A220-300, A320neo, A321XLR, A330-300, A330neo, A350-900, A350-1000, A380, Concorde |
+| Fighter jets | F-16C, F-15 Eagle, F-22A, F-35A, F/A-18 Super Hornet, F-14 Tomcat, Typhoon, Rafale, JAS 39 Gripen, Su-57, Su-35, MiG-29, MiG-31, J-20, Mirage 2000 |
+| Bombers and attack aircraft | B-2 Spirit, B-21 Raider, B-52, B-1B Lancer, A-10C, Su-25, AV-8B Harrier, Tornado, F-111, A-1 Skyraider |
+| Cargo and transport planes | C-130 Hercules, C-17, C-5 Galaxy, A400M Atlas, An-124 Ruslan, An-225 Mriya, 767F, 777F, A330-200F, C-23 Sherpa |
+| Historical aircraft | Spitfire, P-51 Mustang, Bf 109, A6M Zero, Fw 190, Hurricane, DC-3, B-17, Lancaster, Mosquito |
+| Special and unusual aircraft | SR-71 Blackbird, U-2, E-3 Sentry, E-2 Hawkeye, P-8 Poseidon, V-22 Osprey, V-280 Valor, Be-200, CL-415, Dornier Do 31 |
+| Experimental and futuristic aircraft | X-15, Bell X-1, X-47B, X-37B, X-59, XB-70 Valkyrie, X-43, Proteus, Boom Overture, Joby S4 |
 
-Dimensions, weights and thrust are published figures. Aerodynamic derivatives are estimates tuned until stall, climb, cruise and landing speeds look right. This is a game, not a training device.
+Dimensions, weights, power and top speeds are published figures where they exist. A few aircraft with little official data (777X, Su-57, J-20, B-21 Raider, V-280 Valor, X-59, Boom Overture, Joby S4) use estimates. Aerodynamic derivatives are estimates tuned until stall, climb, cruise and landing speeds look right. This is a game, not a training device.
+
+Some aircraft start in their own way: seaplanes can start on the bay, vertical takeoff types rise straight up, and rocket planes are dropped from a carrier aircraft and glide home.
 
 ## Run it
 
@@ -24,24 +32,28 @@ Then open http://localhost:8000. To host it on GitHub Pages, choose Settings, Pa
 
 ## Controls
 
+The default is mouse aim in the style of War Thunder: move the mouse to place the aim circle, and the aircraft flies to it.
+
 | Key | Action |
 | --- | --- |
-| S / W or arrows | Pitch up / down |
-| A / D or arrows | Roll |
-| Q / E | Rudder and nosewheel |
-| R / F | Throttle (press R again at full power for afterburner) |
+| Mouse | Aim |
+| W / S | Throttle up / down (press W again at full power for afterburner; S brakes on the ground) |
+| A / D, Q / E | Roll, rudder |
+| Down / Up | Pitch up / down |
+| F, G, H | Flaps, gear, airbrake |
+| V, C, Z | Change view, look around (hold), zoom (hold) |
+| , . | Swing nozzles or rotors forward / down |
 | Space, X, K | Brakes, reverse thrust, parking brake |
-| G, [ ], B | Gear, flaps, speed brake |
-| Z, U, J | Autopilot, autothrottle, automatic landing |
-| C, M, P | View, mouse steering, pause |
+| O, U, J | Autopilot, autothrottle, automatic landing |
+| I, P, M | Engines, pause, switch to classic keys |
 
 Gamepads, joysticks and touch screens also work. The full list is under Controls in the simulator.
 
 ## Code
 
 - `js/physics.js`: six-degree-of-freedom flight model, engines, landing gear, control laws and autopilot
-- `js/aircraft.js`: data for each aircraft
-- `js/models.js`: 3D aircraft; `js/cockpit.js` and `js/instruments.js`: cockpits, displays and HUD
+- `js/fleet.js`: the hangar, one compact row of data per aircraft; `js/aircraft.js`: six hand-tuned aircraft
+- `js/airframe.js`: builds each 3D aircraft from its data; `js/models.js`: shapes, paint and the six detailed models; `js/cockpit.js` and `js/instruments.js`: cockpits, displays and HUD
 - `js/world.js`: terrain, airports, buildings, bridges, lights; `js/sky.js`: atmosphere, clouds and weather
 - `js/main.js`: menu, input, cameras, callouts and the approach logic
 - `test/flight.test.mjs`: headless flight tests. Run `npm install`, then `npm test`

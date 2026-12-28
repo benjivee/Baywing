@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Baywing flight simulator</title>
-<meta name="claude:search" content="A realistic 3D flight simulator that runs in the browser. Fly airliners and military jets from real runways over the San Francisco Bay Area, with satellite imagery, real terrain and buildings, working cockpits, an autopilot with automatic landing, and weather and time of day. Also called a plane game, flight sim or flying game.">
+<meta name="claude:search" content="A realistic 3D flight simulator that runs in the browser. Fly 101 aircraft, from small propeller planes, airliners and business jets to fighters, bombers, warbirds and rocket planes, from real runways over the San Francisco Bay Area, with satellite imagery, real terrain and buildings, working cockpits, an autopilot with automatic landing, and weather and time of day. Also called a plane game, flight sim or flying game.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=B612+Mono&family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
@@ -15,15 +15,17 @@
 
 <main id="menu">
   <h1>Baywing</h1>
-  <p id="lede">Airliners and military jets over the real San Francisco Bay.</p>
+  <p id="lede">101 aircraft over the real San Francisco Bay, from a Piper Cub to the X-15.</p>
   <div id="loading" role="status"><span id="loadtext">Loading terrain and imagery</span><div class="track"><i id="bar"></i></div></div>
   <form id="setup" hidden>
-    <fieldset><legend>Passenger</legend><div class="planes" id="planes-Passenger"></div></fieldset>
-    <fieldset><legend>Military</legend><div class="planes" id="planes-Military"></div></fieldset>
+    <div class="find"><label>Aircraft type<select id="cat"></select></label><label>Search all 101<input id="find" type="search" placeholder="747, Spitfire, bomber" autocomplete="off" spellcheck="false"></label></div>
+    <p id="found" role="status"></p>
+    <div class="planes" id="planes" role="radiogroup" aria-label="Aircraft"></div>
+    <h2 id="aname"></h2>
     <p id="about"></p>
     <dl id="facts"></dl>
     <div class="grid">
-      <label>Start<select id="start"><option value="takeoff">On the runway</option><option value="final">On final approach, 8 miles out</option><option value="air">In the air over the Golden Gate</option><option value="cruise">High altitude cruise</option></select></label>
+      <label>Start<select id="start"></select></label>
       <label>Runway<select id="runway"></select></label>
       <label>Weather<select id="weather"></select></label>
       <label>Time of day <output id="timeout"></output><input id="time" type="range" min="5" max="22" step="0.25"></label>
