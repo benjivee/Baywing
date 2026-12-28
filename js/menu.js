@@ -1,4 +1,5 @@
 // The menu: six sections around the hangar. It only reads and writes preferences; main.js starts the flights.
+import { DRILLS, GROUPS } from './training.js';
 import { FLEET, CATEGORIES } from './fleet.js';
 import { THUMBS, COLS, ROWS } from './thumbs.js';
 import { MAPS } from './world.js';
@@ -35,8 +36,8 @@ export function setupMenu(app) {
   const card = (a, group, more) => `<label><input type="radio" name="${group}" id="${group}-${a.id}" value="${a.id}" aria-label="${a.name}"${a.id === prefs.plane ? ' checked' : ''}><span>${pic(a.id)}<b>${a.short}</b>${more ? `<small>${more}</small>` : ''}</span></label>`;
 
   // ---- Sections ----
-  const tabs = TABS.filter(t => t[0] !== 'train' || app.train); radios('tab', tabs.map(([k, t, d]) => [k, icon(d) + `<b>${t}</b>`, t]));
-  const setTab = t => { if (!tabs.some(q => q[0] === t)) t = 'hangar'; $('setup').dataset.tab = t; choose('tab', t); for (const [k] of TABS) $('p-' + k).hidden = k !== t; prefs.tab = t; if (t === 'settings') $('p-settings').append($('setbody')); if (t === 'aircraft') { list(); centre($('grid')); } if (t === 'config') drawCfg(); if (t !== 'hangar' && H.spot === 'seat') spot('all'); if (t === 'config' && H.spot !== 'all') spot('all'); show(); };
+  const tabs = TABS; radios('tab', tabs.map(([k, t, d]) => [k, icon(d) + `<b>${t}</b>`, t]));
+  const setTab = t => { if (!tabs.some(q => q[0] === t)) t = 'hangar'; $('setup').dataset.tab = t; choose('tab', t); for (const [k] of TABS) $('p-' + k).hidden = k !== t; prefs.tab = t; if (t === 'settings') $('p-settings').append($('setbody')); if (t === 'train') $('p-train').append($('trainbody')); if (t === 'aircraft') { list(); centre($('grid')); } if (t === 'config') drawCfg(); if (t !== 'hangar' && H.spot === 'seat') spot('all'); if (t === 'config' && H.spot !== 'all') spot('all'); show(); };
   $('tab').addEventListener('change', e => { setTab(e.target.value); save(); });
 
   // ---- Hangar ----
@@ -102,6 +103,11 @@ export function setupMenu(app) {
   // ---- Settings ----
   $('units').innerHTML = opts(Object.entries(UNITS)); for (const k of ['control', 'assist', 'quality', 'units']) { $(k).value = prefs[k]; $(k).addEventListener('input', e => { const old = prefs[k]; prefs[k] = e.target.value; if (k === 'units') { setUnits(prefs.units); app.syncAP(); } if (k === 'control') { app.keyHelp(); app.resetAim(); } if (k === 'quality' && old !== prefs.quality) app.setQuality(); save(); show(); }); }
 
+  // ---- Training ----
+  const TR = app.train; radios('tskill', Object.entries(LEVELS)); $('tskill').addEventListener('change', () => setPref('skill', choice('tskill'))); for (const k of ['tmark', 'tresp', 'tdmg']) $(k).addEventListener('change', e => setPref(k, e.target.checked));
+  $('train').innerHTML = Object.entries(GROUPS).map(([g, t]) => `<h3>${t}</h3><div class="drills">${DRILLS.filter(d => d.g === g).map(d => `<label><input type="radio" name="drill" id="drill-${d.id}" value="${d.id}"><span><b>${d.name}</b><small></small><em></em></span></label>`).join('')}</div>`).join(''); $('train').addEventListener('change', e => setPref('drill', e.target.value));
+  const drawTrain = () => { const L = DRILLS.filter(d => !TR.why(d)); if (!L.some(d => d.id === prefs.drill)) prefs.drill = L[0]?.id || 'form'; for (const d of DRILLS) { const e = $('drill-' + d.id), no = TR.why(d), s = e.nextElementSibling; e.disabled = !!no; e.checked = d.id === prefs.drill; s.children[1].textContent = no || d.text; s.children[2].textContent = no ? '' : TR.best(d.id); } choose('tskill', prefs.skill); $('tmark').checked = prefs.tmark !== false; $('tresp').checked = prefs.tresp !== false; $('tdmg').checked = !!prefs.tdmg; };
+
   const show = () => {
     const a = plane(), s = info[a.id], W = app.world, m = app.modeOf(), e = app.rwyOf(), st = app.startOf(a), sl = app.startsOf(a), c = cfg(), o = options(a.id), isles = !!W.map.isles, free = m === 'free', t = $('setup').dataset.tab;
     $('kind').textContent = `${COUNTRY[s.country]}${s.year ? `, first flown ${s.year}` : ', not flown yet'}`; $('aname').textContent = a.name; $('about').textContent = `${s.type}. ${a.blurb}${a.est ? ' Few official figures exist, so some of its numbers are estimates.' : ''}`; facts();
@@ -111,9 +117,9 @@ export function setupMenu(app) {
     $('loadrow').hidden = $('uammorow').hidden = !o; if (o) { const L = presetsOf(a.id), now = L.find(p => { const q = preset(a.id, p); return Object.keys(o.w).every(k => (c[k] || 0) === q[k] && (c[k + 't'] || 0) === q[k + 't']); }); $('load').innerHTML = opts(L.map(p => [p, PRESETS_[p]])) + (now ? '' : '<option value="own">Your own load</option>'); $('load').value = now || 'own'; } $('ufuel').checked = !!prefs.ufuel; $('uammo').checked = !!prefs.uammo; $('ufuel').closest('label').hidden = !free; if (!free) $('uammorow').hidden = true; $('skillrow').hidden = free && !app.train; choose('skill', prefs.skill);
     $('assistnote').textContent = prefs.assist === '1' ? 'Computers hold your flight path and keep the aircraft inside its limits.' : 'You trim the aircraft by hand and it can stall and spin.'; app.gpuLine();
     const w = weights(a.id, c), warn = w.over > 0 ? `${n(w.over)} kg too heavy: take less fuel or fewer weapons` : st === 'takeoff' && e.full < 1500 && !app.canShort(a) ? 'This runway is too short for this aircraft' : st === 'final' && app.blocked(e) ? 'High ground lies under this approach, so land it by hand' : '';
-    const name = W.data.airports[e.ap].name, where = { takeoff: `${name}, runway ${e.rwy}`, park: `${name}, parking stand`, final: `Approach to ${name}, runway ${e.rwy}`, air: free ? `Airborne at ${alt(+$('alt').value)}` : 'Airborne', cruise: 'High altitude cruise', water: 'On the water', drop: 'Dropped in the air', carrier: 'Aircraft carrier', trap: 'Approach to the carrier' }[st], tr = t === 'train' && app.train ? app.train.chosen() : null;
-    $('plan').innerHTML = `<b>${tr ? tr.name : MODES[m].split(':')[0]}</b><span>${[a.short, W.map.name, tr?.where || where, PRESETS[prefs.weather].name, hm, `${c.fuel}% fuel`].join('<em></em>')}</span>${warn ? `<strong>${warn}</strong>` : ''}`; $('fly').textContent = tr ? 'Start training' : free ? 'Test flight' : 'Fight'; app.train?.draw?.();
+    const name = W.data.airports[e.ap].name, where = { takeoff: `${name}, runway ${e.rwy}`, park: `${name}, parking stand`, final: `Approach to ${name}, runway ${e.rwy}`, air: free ? `Airborne at ${alt(+$('alt').value)}` : 'Airborne', cruise: 'High altitude cruise', water: 'On the water', drop: 'Dropped in the air', carrier: 'Aircraft carrier', trap: 'Approach to the carrier' }[st], tr = t === 'train' ? TR.pick(prefs.drill) : null; drawTrain();
+    $('plan').innerHTML = `<b>${tr ? tr.name : MODES[m].split(':')[0]}</b><span>${[a.short, W.map.name, tr && !/^(takeoff|landing)$/.test(tr.id) ? GROUPS[tr.g] : where, PRESETS[prefs.weather].name, hm, `${c.fuel}% fuel`].join('<em></em>')}</span>${warn ? `<strong>${warn}</strong>` : ''}`; $('fly').textContent = tr ? 'Start training' : free ? 'Test flight' : 'Fight';
   };
-  $('setup').addEventListener('submit', e => { e.preventDefault(); if ($('setup').dataset.tab === 'train' && app.train) app.train.go(); else app.fly(); });
+  $('setup').addEventListener('submit', e => { e.preventDefault(); if ($('setup').dataset.tab === 'train') TR.go(); else app.fly(); });
   fill(); reel(); list(); setTab(prefs.tab || 'hangar'); showTry(); return { show, fill, reel, list, setTab, showTry, spot };
 }

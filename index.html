@@ -61,7 +61,13 @@
       <label class="check" id="uammorow"><input type="checkbox" id="uammo"><span>Unlimited ammunition</span></label>
     </section>
 
-    <section class="pane" id="p-train" aria-label="Training activities"><h2>Training</h2><p class="note" id="trainnote">Optional exercises. You can also start and stop them during any test flight.</p><div id="train"></div></section>
+    <section class="pane" id="p-train" aria-label="Training activities"><h2>Training</h2><div id="trainbody"><p class="note" id="trainnote">Optional exercises. You can also start and stop them during any test flight.</p>
+      <div id="train" role="radiogroup" aria-label="Exercise"></div>
+      <h3>Rules</h3>
+      <div class="line"><span>Difficulty</span><div id="tskill" class="seg" role="radiogroup" aria-label="Difficulty"></div></div>
+      <label class="check"><input type="checkbox" id="tmark"><span>Show markers and distances</span></label>
+      <label class="check"><input type="checkbox" id="tresp"><span>New targets replace destroyed ones</span></label>
+      <label class="check"><input type="checkbox" id="tdmg"><span>Enemy fire damages your aircraft</span></label></div></section>
     <section class="pane" id="p-settings" aria-label="Settings"><h2>Settings</h2></section>
 
     <section id="info" aria-label="Selected aircraft">
@@ -83,7 +89,8 @@
 <div id="flight" hidden>
   <div id="strip" aria-hidden="true"></div>
   <div id="msg" role="status" aria-live="polite"></div>
-  <nav id="tools"><button id="b-view">View</button><button id="b-ap">Autopilot</button><button id="b-pause">Pause</button><button id="b-help">Controls</button><button id="b-menu">Menu</button></nav>
+  <nav id="tools"><button id="b-view">View</button><button id="b-ap">Autopilot</button><button id="b-train">Training</button><button id="b-pause">Pause</button><button id="b-help">Controls</button><button id="b-menu">Menu</button></nav>
+  <div id="tbox" hidden></div>
   <section id="ap" hidden aria-label="Autopilot">
     <div class="aprow"><button id="ap-on">Autopilot</button><button id="ap-at">Autothrottle</button><button id="ap-app">Land</button></div>
     <div class="apset"><span>Speed <small id="ap-spdu">km/h</small></span><button data-ap="spd,-1">−</button><output id="ap-spd"></output><button data-ap="spd,1">+</button></div>
@@ -92,7 +99,7 @@
     <label>Landing runway<select id="ils"></select></label>
     <p id="ap-note"></p>
   </section>
-  <div id="pbox" hidden><section aria-label="Paused"><h2>Paused</h2><button id="p-go" class="main">Resume</button><button id="p-again">Restart flight</button><button id="p-rep">Watch replay</button><button id="p-set">Settings</button><button id="p-help">Controls</button><button id="p-menu">Back to the hangar</button></section></div>
+  <div id="pbox" hidden><section aria-label="Paused"><h2>Paused</h2><button id="p-go" class="main">Resume</button><button id="p-again">Restart flight</button><button id="p-train">Training</button><button id="p-rep">Watch replay</button><button id="p-set">Settings</button><button id="p-help">Controls</button><button id="p-menu">Back to the hangar</button></section></div>
   <div id="touch" hidden>
     <div id="pad"><i></i></div><div id="thr"><i></i><b>Throttle</b></div>
     <div id="tw" hidden><button data-w="guns">Guns</button><button data-w="sec">Missile</button><button data-w="bomb">Bombs</button><button data-w="flare">Flares</button><button data-w="next">Target</button></div>
@@ -106,6 +113,7 @@
   <label>Units<select id="units"></select></label>
   <label>Graphics<select id="quality"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="ultra">Ultra</option></select></label><p id="gpu"></p></div>
   <form method="dialog"><button>Done</button></form></dialog>
+<dialog id="tdlg"><h2 tabindex="-1" autofocus>Training</h2><div class="go"><button id="t-go">Start exercise</button><button id="t-stop" class="plain">Stop this exercise</button><form method="dialog"><button class="plain">Back</button></form></div></dialog>
 <dialog id="help"><h2 tabindex="-1" autofocus>Controls</h2><h3>Combat</h3><div id="fight" class="keys"></div><h3>Flying</h3><div id="keys" class="keys"></div><p id="mousehelp"></p><p id="firsthelp"></p><form method="dialog"><button>Close</button></form></dialog>
 <dialog id="end"><h2 id="endtitle"></h2><p id="endtext"></p><div class="go"><button id="again">Fly again</button><button id="e-rep" class="plain">Watch replay</button><button id="keep" class="plain" hidden>Keep flying</button><button id="tomenu" class="plain">Back to the hangar</button></div></dialog>
 
