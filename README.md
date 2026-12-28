@@ -73,7 +73,7 @@ Gamepads, joysticks and touch screens also work. The full list is under Controls
 
 - `js/physics.js`: six-degree-of-freedom flight model, engines, landing gear, control laws and autopilot
 - `js/fleet.js`: the hangar, one compact row of data per aircraft; `js/aircraft.js`: six hand-tuned aircraft
-- `js/airframe.js`: builds each 3D aircraft from its data; `js/models.js`: shapes, paint and the six detailed models; `js/cockpit.js` and `js/instruments.js`: cockpits, displays and HUD
+- `js/shapes.js`: the outline of each aircraft in metres (fuselage, wing, tail, intakes, canopy); `js/airframe.js`: turns it into a 3D model; `js/models.js`: shapes, paint and the six detailed models; `js/cockpit.js` and `js/instruments.js`: cockpits, displays and HUD
 - `js/combat.js`: battles, computer pilots, weapons, damage and the combat display; `js/arms.js`: what each aircraft carries; `js/ground.js`: ground targets and ships; `js/fx.js`: smoke, fire and tracers
 - `js/world.js`: both maps, terrain, airports, buildings, bridges, lights; `js/sky.js`: atmosphere, clouds and weather
 - `js/gfx.js`: ground materials, mountain shadows, the wide shadow map, leaves and grass, drawn the way FRACTURE does it
