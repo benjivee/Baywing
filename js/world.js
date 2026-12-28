@@ -95,7 +95,7 @@ if(wWater<.99){
  vec4 s=mix(texture(tSurf,vec3(q,A)),texture(tSurf,vec3(q,B)),w);
 #endif
  bump+=(s.rg-.5)*kn*1.1;l+=(s.b-.5)*kn*1.25;}
- vec3 base=mix(vec3(dot(c.rgb,vec3(.3,.6,.1))),c.rgb,mix(1.,.76,smoothstep(.02,.06,c.g-c.b)))*vec3(1.04,.97,1.);float lum=dot(base,vec3(.3,.6,.1));
+ vec3 base=mix(vec3(dot(c.rgb,vec3(.3,.6,.1))),c.rgb,mix(1.12,.92,smoothstep(.02,.06,c.g-c.b)))*vec3(1.06,1.07,1.06);float lum=dot(base,vec3(.3,.6,.1));
  base=mix(base,mix(vec3(.155,.142,.122),vec3(.235,.215,.185),n3)*(.6+lum*2.6),rock*.62);base=mix(base,vec3(.40,.34,.235),sand*.55);
  vec3 gc=mix(vec3(.085,.085,.08),mix(vec3(.09,.115,.045),vec3(.17,.14,.09),n3),smoothstep(.42,.55,n2));base=mix(base,gc,town*exp(-dist/2600.)*.8);
  // Grass is not one green: warm and cool patches at two scales
