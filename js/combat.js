@@ -5,7 +5,7 @@ import { Flight, KT, FT, DEG, G } from './physics.js';
 import { Trail } from './models.js';
 import { buildAircraft } from './airframe.js';
 import { ARMS, GUNS, rivals } from './arms.js';
-import { Smoke, Tracers } from './fx.js';
+import { Smoke, Tracers, explode } from './fx.js';
 import { makeTarget } from './ground.js';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a), UP = V(0, 1, 0), pick = a => a[Math.random() * a.length | 0];
 export const MODES = { free: 'Test flight: fly as you like', battle: 'Battle: aircraft and ground targets', dogfight: 'Dogfight: aircraft only', strike: 'Ground attack: ships, tanks and depots' };
@@ -93,9 +93,7 @@ export class Combat {
     if (g.side === 'red') { this.goal.ground = Math.max(0, this.goal.ground - 1); if (by?.isPlayer) { this.score.ground++; this.say(`${g.name} destroyed`, 2); this.snd.tone(980, .12, .1); } } this.say2(`${by?.isPlayer ? 'You' : by?.name || 'Fire'} destroyed ${/^[aeiou]/i.test(g.name) ? 'an' : 'a'} ${g.name.toLowerCase()}`, g.side === 'red' ? '#9fe3a8' : '#ff9b93'); }
   blast(p, dmg, R, by, planes = true) { for (const g of this.targets) if (g.alive) { let dx = g.c.x - p.x, dz = g.c.z - p.z; if (g.d.L) { const s = Math.sin(g.hd), c = -Math.cos(g.hd), t = clamp(-dx * s - dz * c, -g.d.L / 2, g.d.L / 2); dx += s * t; dz += c * t; } const d = Math.max(0, Math.hypot(dx, dz, Math.min(0, g.c.y + 8 - p.y)) - g.d.r * .75); if (d < R && !(by.ground && by.side === g.side)) this.hitGround(g, dmg * (1 - d / R) ** 2 * (g.d.armour === 1 ? .75 : 1), by); }
     if (planes) for (const P of this.planes) if (P.alive && !P.gone) { const d = Math.max(0, P.f.pos.distanceTo(p) - 5); if (d < R) this.hurt(P, pick(['body', 'wingL', 'wingR', 'tail', 'engine']), dmg * .25 * (1 - d / R) ** 2, by === P ? null : by); } }
-  boom(p, s = 1, vel, air) { const wet = !air && this.world.surface(p.x, p.z) === 'water' && p.y < 12, v = V(), d = p.distanceTo(this.cam.position); if (d < 26000) { const n = d > 9000 ? .4 : 1;
-      if (wet) { for (let i = 0; i < 16 * n; i++) this.smoke.add(a2.set(p.x + rnd(-3, 3) * s, 1, p.z + rnd(-3, 3) * s), v.set(rnd(-5, 5) * s, rnd(12, 34) * Math.sqrt(s), rnd(-5, 5) * s), 2.6 * s, rnd(1.6, 3), [.85, .92, .95], 2.4, .75, 1, 1.4); }
-      else { for (let i = 0; i < 9 * n; i++) this.smoke.add(a2.copy(p).add(v.set(rnd(-2, 2), rnd(0, 3), rnd(-2, 2)).multiplyScalar(s)), v.set(rnd(-9, 9), rnd(2, 14), rnd(-9, 9)).multiplyScalar(Math.sqrt(s)).addScaledVector(vel || UP, vel ? .5 : 0), rnd(2.4, 4.5) * s, rnd(.35, .85), [4.2, 1.35, .24], 1.6, .9, 0, 2); for (let i = 0; i < 13 * n; i++) this.smoke.add(a2.copy(p).add(v.set(rnd(-3, 3), rnd(0, 4), rnd(-3, 3)).multiplyScalar(s)), v.set(rnd(-8, 8), rnd(3, 15), rnd(-8, 8)).multiplyScalar(Math.sqrt(s)).addScaledVector(vel || UP, vel ? .35 : 0), rnd(3, 5) * s, rnd(3, 7), air ? [.05, .048, .045] : [.16, .13, .1], 2.4, .75, 1, 1.1); if (!air) for (let i = 0; i < 10 * n; i++) this.smoke.add(p, v.set(rnd(-14, 14) * s, rnd(14, 38) * Math.sqrt(s), rnd(-14, 14) * s), .9 * s, rnd(1, 2), [.12, .09, .06], 1.4, .9, 1, .8); } }
+  boom(p, s = 1, vel, air) { const wet = !air && this.world.surface(p.x, p.z) === 'water' && p.y < 12, d = p.distanceTo(this.cam.position); if (d < 26000) explode(this.smoke, p, s, vel, wet ? 'water' : air ? 'air' : 'ground', d);
     const e = this.f.pos.distanceTo(p); this.later.push({ t: Math.min(8, e / 340), f: () => this.snd.blast(clamp(260 * s / Math.max(60, e), 0, 2.2), e) }); if (e < 220 * s) this.f.shake = Math.max(this.f.shake, .9 * (1 - e / (220 * s))); }
 
   // ---- Computer pilots ----

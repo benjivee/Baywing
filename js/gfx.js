@@ -153,7 +153,7 @@ vW=p+Y*s*.5;p+=X*position.x*s*(con>.5?1.25:1.75)*(r>.5?1.:-1.)+Y*position.y*s;vU
 // ---- The sea: a tile of waves, moved on every frame. r, g: slope, b: height, a: how rough, so that far water glitters as rough water should ----
 const WAVES = `uniform float uTime;uniform vec2 uDirW;varying vec2 vUv;
 float h1(float n){return fract(sin(n*91.345)*47453.5453);}
-void main(){vec2 s=vec2(0.);float h=0.,v=0.;for(int i=0;i<NW;i++){float f=float(i),q=pow((f+h1(f)*.9+.5)/float(NW),1.35),K=2.+q*KMAX,a=(h1(f+7.)+h1(f+23.)+h1(f+51.)-1.5)*mix(1.1,2.3,q);vec2 d=mat2(cos(a),sin(a),-sin(a),cos(a))*uDirW;vec2 k=floor(d*K+.5);float kl=max(length(k),1.),A=pow(kl/6.,-1.05)*(kl<4.?.6:1.);
+void main(){vec2 s=vec2(0.);float h=0.,v=0.;for(int i=0;i<NW;i++){float f=float(i),q=pow((f+h1(f)*.9+.5)/float(NW),1.35),K=2.+q*KMAX,a=(h1(f+7.)+h1(f+23.)+h1(f+51.)-1.5)*mix(1.1,2.3,q);vec2 d=mat2(cos(a),sin(a),-sin(a),cos(a))*uDirW;vec2 k=floor(d*K+.5);float kl=max(length(k),1.),A=pow(kl/6.,-1.05)*(.12+.88*smoothstep(2.,11.,kl));
 float w=sqrt(9.81*6.28318*kl/TILE),p=6.28318*dot(k,vUv)-w*uTime+h1(f+91.)*6.28318,c=cos(p),e=sin(p);s+=k/kl*A*(c+.32*cos(2.*p));h+=A*e/kl;v+=A*A*.5;}
 float n=1./sqrt(v);gl_FragColor=vec4(s*n,h*n*6.,dot(s,s)*n*n);}`;
 export class Waves {

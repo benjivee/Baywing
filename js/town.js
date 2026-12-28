@@ -20,7 +20,7 @@ float ln=smoothstep(.09+px,.09,abs(vR.x))*step(fract(vR.y/9.),.45);if(hw>5.)ln=m
 if(town&&hw>4.){float z=smoothstep(4.6,4.8,ends)*smoothstep(8.,7.8,ends)*step(.5,fract(vR.x/1.1));c=mix(c,vec3(.5),z*.8*clamp(.4/px,0.,1.));}`}
 c*=1.+(pv.b-.5)*1.1;c*=1.-.45*uWet;c=mix(c,vec3(.66,.70,.76),uSnow*${walk ? '.85' : '.5*smoothstep(.35,.7,n1*.6+n2*.4+.2*smoothstep(.5,1.,s/hw))'});diffuseColor.rgb=c;
 // Street lamps: a pool of light every 38 metres, on one side and then the other
-float k=vR.y/38.,sd=mod(floor(k),2.)*2.-1.;vec2 q=vec2((fract(k)-.5)*38.,vR.x-sd*hw);glow=town?uNight*c*vec3(1.,.70,.38)*(7.*exp(-dot(q,q)/70.)+.35):vec3(0.);`)
+float k=vR.y/38.,sd=mod(floor(k),2.)*2.-1.;vec2 q=vec2((fract(k)-.5)*38.,vR.x-sd*hw);glow=town?uNight*c*vec3(1.,.70,.38)*(1.5*exp(-dot(q,q)/70.)+.03):vec3(0.);`)
         .replace('#include <aomap_fragment>', 'vec2 li=texture2D(tLit,vW.xz/uS+.5).rg;reflectedLight.directDiffuse*=wsh(vW,vec3(0.,1.,0.))*li.r;reflectedLight.indirectDiffuse*=li.g;')
         .replace('#include <opaque_fragment>', '{vec3 V=normalize(cameraPosition-vW),H=normalize(V+uSunDir);float F=pow(1.-max(V.y,0.),5.);outgoingLight+=uHor*F*(.08+.5*uWet)+uSunCol*pow(max(H.y,0.),40.+80.*uWet)*(.01+.10*uWet)*step(0.,uSunDir.y);}outgoingLight+=glow;\n#include <opaque_fragment>'); };
       m.customProgramCacheKey = () => 'road' + walk; return m; }; this.mat = [mat(true), mat(false)];
