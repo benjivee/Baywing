@@ -1,6 +1,7 @@
 // Ground materials, baked terrain light, wide shadows and grass. The methods follow FRACTURE's renderer:
 // materials painted once by the graphics chip, light worked out ahead of time, and far shadows redrawn only now and then.
 import * as T from 'three';
+import { CSHADE } from './clouds.js';
 
 const VS = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
 const cam0 = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -55,7 +56,7 @@ export class WideShadow {
   constructor(r, scene, size) {
     this.r = r; this.scene = scene; this.R = 760; this.n = 0;
     this.cam = new T.OrthographicCamera(-this.R, this.R, this.R, -this.R, 10, 6000); this.cam.layers.set(WIDE); this.at = new T.Vector3(1e9, 0, 0); this.sun = new T.Vector3();
-    this.u = { tWS: { value: null }, uWM: { value: new T.Matrix4() }, uWK: { value: new T.Vector3() } }; this.resize(size); this.c = new T.Vector3(); this.v = new T.Vector3();
+    this.u = { tWS: { value: null }, uWM: { value: new T.Matrix4() }, uWK: { value: new T.Vector3() }, tCS: { value: null }, uCS: { value: new T.Vector4() }, uCSun: { value: new T.Vector3(0, 1, 0) }, uLS: { value: 1 } }; this.resize(size); this.c = new T.Vector3(); this.v = new T.Vector3();
   }
   resize(size) {
     if (this.maps?.[0].width === size) return; this.dispose();
@@ -73,15 +74,18 @@ export class WideShadow {
   }
   dispose() { this.maps?.forEach(m => { m.depthTexture.dispose(); m.dispose(); }); }
 }
-// wsh: how much sun reaches a point past trees and buildings. n is the surface normal in world space.
-export const WIDE_GLSL = `uniform highp sampler2DShadow tWS;uniform mat4 uWM;uniform vec3 uWK;
-float wsh(vec3 p,vec3 n){if(uWK.x<.5)return 1.;vec4 q=uWM*vec4(p+n*uWK.z*1.6,1.);vec2 e=abs(q.xy-.5);float f=max(e.x,e.y);if(f>.495)return 1.;float a=6.2832*fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));vec2 o=vec2(cos(a),sin(a))*uWK.y*1.1;float z=q.z-.0004,s=texture(tWS,vec3(q.xy+o,z))+texture(tWS,vec3(q.xy-o,z));
+// wsh: how much sun reaches a point past trees, buildings and clouds. n is the surface normal in world space.
+// The lamp that stands for the sun is dimmed by the cloud over the aircraft (uLS), so that is taken out again for the ground.
+export const WIDE_GLSL = CSHADE + `uniform vec3 uCSun;uniform float uLS;float wcs(vec3 p){return cshade(p,uCSun);}
+uniform highp sampler2DShadow tWS;uniform mat4 uWM;uniform vec3 uWK;
+float wsh0(vec3 p,vec3 n){if(uWK.x<.5)return 1.;vec4 q=uWM*vec4(p+n*uWK.z*1.6,1.);vec2 e=abs(q.xy-.5);float f=max(e.x,e.y);if(f>.495)return 1.;float a=6.2832*fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));vec2 o=vec2(cos(a),sin(a))*uWK.y*1.1;float z=q.z-.0004,s=texture(tWS,vec3(q.xy+o,z))+texture(tWS,vec3(q.xy-o,z));
 #ifdef LOW
 s*=2.;
 #else
 s+=texture(tWS,vec3(q.xy+vec2(-o.y,o.x),z))+texture(tWS,vec3(q.xy+vec2(o.y,-o.x),z));
 #endif
-return mix(s*.25,1.,smoothstep(.42,.495,f));}`;
+return mix(s*.25,1.,smoothstep(.42,.495,f));}
+float wsh(vec3 p,vec3 n){return wsh0(p,n)*wcs(p)*uLS;}`;
 
 // ---- Leaves: textures for the cards that trees are built from ----
 export function leafTexture(kind) {

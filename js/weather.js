@@ -8,16 +8,16 @@ const P = (name, o) => ({ name, cov: 0, base: 1800, top: 2600, vis: 100, wind: 5
 export const PRESETS = {
   clear: P('Clear', { vis: 150, cirrus: .12, lift: .5 }),
   few: P('Fair weather cumulus', { cov: .45, base: 1300, top: 2700, vis: 95, wind: 9, turb: .4, cirrus: .35, gust: .15, lift: 2 }),
-  high: P('High thin cloud', { vis: 90, wind: 7, turb: .15, cirrus: .85, lift: .6 }),
-  broken: P('Broken clouds', { cov: .57, base: 1100, top: 2900, vis: 50, wind: 13, dir: 280, turb: .65, cirrus: .3, gust: .25, lift: 2.6 }),
+  high: P('High thin cloud', { vis: 90, wind: 7, turb: .15, cirrus: .85, alto: .35, lift: .6 }),
+  broken: P('Broken clouds', { cov: .57, base: 1100, top: 2900, vis: 50, wind: 13, dir: 280, turb: .65, cirrus: .3, alto: .5, gust: .25, lift: 2.6 }),
   overcast: P('Overcast', { cov: .82, base: 900, top: 1700, vis: 28, wind: 8, dir: 250, turb: .3, dT: -3 }),
   low: P('Marine layer', { cov: .78, base: 260, top: 620, vis: 14, wind: 9, dir: 285, turb: .25, wet: .3, dens: 1.2 }),
   fog: P('Fog', { cov: 0, vis: 22, wind: 1.5, turb: .03, wet: .35, fog: .0042, fogH: 85, cirrus: .3, gust: 0, dT: -6 }),
   rain: P('Heavy rain', { cov: .84, base: 550, top: 3200, vis: 5.5, wind: 12, dir: 210, turb: .7, wet: 1, rain: 1, dens: 1.4, gust: .25, lift: 1.5, dT: -4 }),
-  storm: P('Thunderstorm', { cov: .7, base: 650, top: 7600, vis: 11, wind: 15, dir: 190, turb: 1.7, wet: 1, rain: .8, dens: 1.6, gust: .38, lift: 7, dT: 3, bolt: 1 }),
+  storm: P('Thunderstorm', { cov: .74, base: 650, top: 8600, vis: 11, wind: 15, dir: 190, turb: 1.7, wet: 1, rain: .8, dens: 1.6, gust: .38, lift: 7, dT: 3, bolt: 1 }),
   snow: P('Snow', { cov: .8, base: 480, top: 1500, vis: 4.5, wind: 9, dir: 20, turb: .45, wet: .25, dens: 1.1, gust: .2, ice: .8, snow: 1, dT: -19 }),
   winter: P('Clear winter day', { cov: .3, base: 1500, top: 2200, vis: 140, wind: 6, dir: 330, turb: .2, cirrus: .4, ice: .45, snow: .85, dT: -17 }),
-  cross: P('Strong crosswind', { cov: .5, base: 1000, top: 2000, vis: 60, wind: 14, turb: .9, cirrus: .4, gust: .35, lift: 1.5, cross: 1 }),
+  cross: P('Strong crosswind', { cov: .5, base: 1000, top: 2000, vis: 60, wind: 14, turb: .9, cirrus: .4, alto: .3, gust: .35, lift: 1.5, cross: 1 }),
   hot: P('Hot and hazy', { cov: .3, base: 2400, top: 4200, vis: 18, wind: 4, dir: 240, turb: .45, cirrus: .15, lift: 4, dT: 24 }),
 };
 // The preset, with its wind turned across the runway where it asks for that. crs is the runway heading in radians.

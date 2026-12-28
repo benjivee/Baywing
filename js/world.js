@@ -23,7 +23,7 @@ function noiseCanvas(n, seed, f = 8) {
 }
 
 export class World {
-  constructor(scene, quality, map = 'isles', renderer) { this.r = renderer; this.map = MAPS[map]; this.A = ROOT + this.map.dir; this.scene = scene; this.q = quality; this.group = new T.Group(); scene.add(this.group); this.u = { uTime: { value: 0 }, uNight: { value: 0 }, uSunDir: { value: new T.Vector3(0, 1, 0) }, uSunCol: { value: new T.Color(1, 1, 1) }, uZen: { value: new T.Color(.2, .4, .8) }, uHor: { value: new T.Color(.6, .7, .8) }, uWet: { value: 0 }, uSnow: { value: 0 }, uWind: { value: 5 }, uCov: { value: 0 }, uCloud: { value: new T.Vector4(1500, 2500, 0, 0) }, tVol: { value: null }, uDet: { value: null }, uMask: { value: null }, uS: { value: 109800 }, uIsle: { value: this.map.isles ? 1 : 0 }, tSurf: { value: null }, tNor: { value: null }, tLit: { value: null }, tLut: { value: null } }; this.wide = new WideShadow(renderer, scene, quality.wide); Object.assign(this.u, this.wide.u); }
+  constructor(scene, quality, map = 'isles', renderer) { this.r = renderer; this.map = MAPS[map]; this.A = ROOT + this.map.dir; this.scene = scene; this.q = quality; this.group = new T.Group(); scene.add(this.group); this.u = { uTime: { value: 0 }, uNight: { value: 0 }, uSunDir: { value: new T.Vector3(0, 1, 0) }, uSunCol: { value: new T.Color(1, 1, 1) }, uZen: { value: new T.Color(.2, .4, .8) }, uHor: { value: new T.Color(.6, .7, .8) }, uWet: { value: 0 }, uSnow: { value: 0 }, uWind: { value: 5 }, uCov: { value: 0 }, uCloud: { value: new T.Vector4(1500, 2500, 0, 0) }, tVol: { value: null }, tWea: { value: null }, uDet: { value: null }, uMask: { value: null }, uS: { value: 109800 }, uIsle: { value: this.map.isles ? 1 : 0 }, tSurf: { value: null }, tNor: { value: null }, tLit: { value: null }, tLut: { value: null } }; this.wide = new WideShadow(renderer, scene, quality.wide); Object.assign(this.u, this.wide.u); }
   // Follows a change of the graphics setting (all) or of the automatic speed steps
   setQuality(all) {
     if (this.low !== !!this.q.low) { this.low = !!this.q.low; for (const m of this.ground || []) { this.low ? m.defines = { ...m.defines, LOW: 1 } : delete m.defines?.LOW; m.needsUpdate = true; } }
@@ -62,15 +62,8 @@ export class World {
       m.onBeforeCompile = s => { Object.assign(s.uniforms, this.u, own);
         s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=(modelMatrix*vec4(position,1.)).xyz;');
         s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-varying vec3 vW;uniform vec4 uUv,uCloud;uniform float uOuter,uTime,uNight,uWet,uSnow,uWind,uCov,uS,uIsle;uniform vec3 uSunDir,uSunCol,uZen,uHor;uniform sampler2D uMask,uDet,tNor,tLit,tLut;uniform highp sampler3D tVol;uniform highp sampler2DArray tSurf;
+varying vec3 vW;uniform vec4 uUv,uCloud;uniform float uOuter,uTime,uNight,uWet,uSnow,uWind,uCov,uS,uIsle;uniform vec3 uSunDir,uSunCol,uZen,uHor;uniform sampler2D uMask,uDet,tNor,tLit,tLut;uniform sampler2D tWea;uniform highp sampler2DArray tSurf;
 ${WIDE_GLSL}
-float cshadow(vec3 p){if(uCov<.01||p.y>uCloud.x)return 1.;vec3 q=p+uSunDir*((uCloud.x*.7+uCloud.y*.3-p.y)/max(uSunDir.y,.08));q.xz+=uCloud.zw;
-#ifdef LOW
-float b=texture(tVol,vec3(q.xz/9000.,.31)).r*.62+.19;
-#else
-float b=texture(tVol,vec3(q.xz/9000.,.31)).r*.62+texture(tVol,vec3(q.xz/47000.,.6)).b*.38;
-#endif
-return 1.-.8*smoothstep(1.-uCov,1.-uCov+.22,b);}
 vec3 skyAt(vec3 d){float e=asin(clamp(d.y,0.,1.))/1.5708;return texture2D(tLut,vec2(atan(d.x,-d.z)/6.28318+.5,.5+.5*sqrt(e))).rgb;}
 float wWater;vec3 wGlow,wN;
 #ifdef LOW
@@ -121,12 +114,12 @@ if(wWater<.99){
 diffuseColor.rgb=mix(diffuseColor.rgb,c.rgb*.6+vec3(.001,.004,.005),wWater);wN=normalize(mix(wN,vec3(0.,1.,0.),wWater));`)
           .replace('#include <normal_fragment_begin>', 'vec3 normal=normalize((viewMatrix*vec4(wN,0.)).xyz);vec3 nonPerturbedNormal=normal;')
           .replace('#include <aomap_fragment>', `
-float cs=cshadow(vW);vec2 li=uOuter>.5?vec2(1.):texture2D(tLit,g).rg;float lit=smoothstep(0.,1.,li.r);
+float cs=wcs(vW);vec2 li=uOuter>.5?vec2(1.):texture2D(tLit,g).rg;float lit=smoothstep(0.,1.,li.r);
 #ifdef LOW
 if(wWater<.99)
 #endif
-lit*=wsh(vW,vec3(0.,1.,0.));
-reflectedLight.directDiffuse*=cs*lit;reflectedLight.indirectDiffuse*=li.g*li.g;`)
+lit*=wsh0(vW,vec3(0.,1.,0.));
+reflectedLight.directDiffuse*=cs*uLS*lit;reflectedLight.indirectDiffuse*=li.g*li.g;`)
           .replace('#include <opaque_fragment>', `
 if(wWater>.01){vec3 V=normalize(cameraPosition-vW);vec3 gdx=dFdx(vW),gdy=dFdy(vW);float k=exp(-dist/2600.),k2=exp(-dist/420.);vec2 w1=texture2D(uDet,vW.xz/37.+uTime*vec2(.011,.017)).gb-.5,w2=dist<2400.?textureGrad(uDet,vW.zx/9.3-uTime*vec2(.034,.021),gdx.zx/9.3,gdy.zx/9.3).gb-.5:vec2(0.),w3=texture2D(uDet,vW.xz/310.+uTime*vec2(.002,.003)).gb-.5,w4=texture2D(uDet,vW.zx/143.-uTime*vec2(.006,.004)).gb-.5;
 float am=.085+.017*uWind;float kw=exp(-dist/9000.);vec2 ws=w1*mix(.12,1.,k)+w2*k2+w4*mix(.2,1.,kw)+w3*.8*mix(.3,1.,kw);
@@ -135,7 +128,7 @@ if(dist<2150.){vec2 a=vW.xz+w3*170.+w4*26.;float pk=.35+1.5*clamp(texture2D(uDet
 float shal=sea?0.:1.-textureLod(uMask,gm,4.6).r;vec3 N=normalize(vec3(ws.x*am,1.,ws.y*am));float nv=max(dot(N,V),.02);float F=.02+.98*pow(1.-nv,5.)*.72;vec3 R=reflect(-V,N);R.y=abs(R.y)*.9+.06;vec3 sk=mix(uHor,uZen,pow(clamp(R.y,0.,1.),.45));
 #ifndef LOW
 sk=mix(sk,skyAt(normalize(R)),.75);
-if(uCov>.01){vec2 q=vW.xz+R.xz/max(R.y,.07)*uCloud.x+uCloud.zw;float b=texture(tVol,vec3(q/9000.,.4)).r*.62+texture(tVol,vec3(q/47000.,.6)).b*.38;sk=mix(sk,uSunCol*.16+uZen*.9,smoothstep(1.-uCov-.08,1.-uCov+.3,b)*.32*smoothstep(.05,.2,R.y));}
+if(uCov>.01){vec2 q=vW.xz+R.xz/max(R.y,.07)*uCloud.x+uCloud.zw;float b=texture(tWea,q/96000.).r+(texture(tWea,q/11000.).b-.5)*.22;sk=mix(sk,uSunCol*.20+uZen*.9,smoothstep(.95-uCov,1.35-uCov,b)*.34*smoothstep(.04,.3,R.y));}
 #endif
 
 vec3 H=normalize(V+uSunDir);float a=.05+.006*uWind+.05*(1.-k);float nh=max(dot(N,H),0.),d2=nh*nh*(a*a-1.)+1.;float D=min(a*a/(3.1416*d2*d2),60.);

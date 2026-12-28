@@ -22,10 +22,10 @@ const blocked = e => { if (e.blk === undefined) { e.blk = false; for (let d = 70
 const $ = id => document.getElementById(id), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), V = (x, y, z) => new T.Vector3(x, y, z);
 // Low, medium and high use FRACTURE's settings for sharpness, edge smoothing, shadow size and contact shading.
 const Q = {
-  low: { low: 1, aniso: 2, lod: 1.6, imgLevel: 2, houses: 2400, houseFrac: .6, trees: 1300, grass: 7000, shadow: 1024, wide: 1024, ao: 0, msaa: 0, cloudSteps: 14, cloudScale: .33, dpr: 1, scale: .8 },
-  medium: { low: 0, aniso: 4, lod: 1.9, imgLevel: 3, houses: 4000, houseFrac: .8, trees: 1900, grass: 20000, shadow: 1024, wide: 1024, ao: 0, msaa: 2, cloudSteps: 20, cloudScale: .4, dpr: 1.25, scale: 1 },
-  high: { low: 0, aniso: 8, lod: 2.3, imgLevel: 3, houses: 6000, houseFrac: 1, trees: 2700, grass: 34000, shadow: 2048, wide: 2048, ao: 1, msaa: 4, cloudSteps: 28, cloudScale: .5, dpr: 1.5, scale: 1 },
-  ultra: { low: 0, aniso: 16, lod: 3, imgLevel: 3, houses: 9500, houseFrac: 1, trees: 3600, grass: 42000, shadow: 4096, wide: 4096, ao: 1, msaa: 4, cloudSteps: 44, cloudScale: .6, dpr: 2, scale: 1 },
+  low: { low: 1, aniso: 2, lod: 1.6, imgLevel: 2, houses: 2400, houseFrac: .6, trees: 1300, grass: 7000, shadow: 1024, wide: 1024, ao: 0, msaa: 0, cloudSteps: 26, cloudScale: .33, shafts: 0, dpr: 1, scale: .8 },
+  medium: { low: 0, aniso: 4, lod: 1.9, imgLevel: 3, houses: 4000, houseFrac: .8, trees: 1900, grass: 20000, shadow: 1024, wide: 1024, ao: 0, msaa: 2, cloudSteps: 44, cloudScale: .4, shafts: 5, dpr: 1.25, scale: 1 },
+  high: { low: 0, aniso: 8, lod: 2.3, imgLevel: 3, houses: 6000, houseFrac: 1, trees: 2700, grass: 34000, shadow: 2048, wide: 2048, ao: 1, msaa: 4, cloudSteps: 72, cloudScale: .5, shafts: 8, dpr: 1.5, scale: 1 },
+  ultra: { low: 0, aniso: 16, lod: 3, imgLevel: 3, houses: 9500, houseFrac: 1, trees: 3600, grass: 42000, shadow: 4096, wide: 4096, ao: 1, msaa: 4, cloudSteps: 128, cloudScale: .75, shafts: 14, dpr: 2, scale: 1 },
 };
 const coarse = matchMedia('(pointer:coarse)').matches;
 const prefs = { plane: 'f16', map: 'isles', mode: 'battle', skill: 'normal', start: 'takeoff', bstart: 'air', runway: 'TMRN 08', weather: 'few', time: 9.5, fuel: 45, assist: '1', quality: coarse ? 'low' : 'high', tune: 0, units: 'metric', control: coarse ? 'keys' : 'aim', sens: 1, gfx: 0 };
@@ -45,7 +45,7 @@ let world = new World(scene, q, prefs.map, renderer); let W = 1, H = 1, scale = 
 const TUNE = [[1, 1, 4, 1, 1, 1, 0], [.8, .8, 2, 1, 1, 1, 0], [.7, .7, 0, 2, .9, 1, 0], [.6, .6, 0, 2, .85, .92, 1], [.55, .5, 0, 3, .75, .85, 1], [.5, .45, 0, 3, .65, .77, 1], [.45, .4, 0, 4, .6, .69, 1], [.4, .36, 0, 5, .5, .6, 1], [.36, .3, 0, 6, .4, .5, 1]]; // cloud size, cloud steps, edge smoothing, shadow interval, distance, resolution, simple ground and no contact shading
 const base = { ...q }; let shEvery = 1;
 function tune(n) { prefs.tune = clamp(n | 0, 0, TUNE.length - 1); const t = TUNE[prefs.tune]; q.cloudScale = base.cloudScale * t[0]; sky.D.uSteps.value = Math.max(8, Math.round(base.cloudSteps * t[1])); q.msaa = Math.min(base.msaa, t[2]); shEvery = t[3]; q.lod = base.lod * t[4]; q.houses = base.houses * t[4]; q.trees = base.trees * t[4]; q.low = base.low || t[6]; q.ao = base.ao && !t[6]; world.setQuality(); scale = base.scale * t[5]; resize(); gpuLine(); if (state === 'fly') save(); }
-function setQuality() { Object.assign(base, Q[prefs.quality]); Object.assign(q, base); const s = sky.dir.shadow; s.mapSize.set(q.shadow, q.shadow); s.map?.dispose(); s.map = null; sky.cloudMat.defines.STEPS = q.cloudSteps; world.setQuality(true); sky.cloudMat.needsUpdate = true; bad = -1; coolT = 3; tune(0); }
+function setQuality() { Object.assign(base, Q[prefs.quality]); Object.assign(q, base); const s = sky.dir.shadow; s.mapSize.set(q.shadow, q.shadow); s.map?.dispose(); s.map = null; sky.setQuality(); world.setQuality(true); bad = -1; coolT = 3; tune(0); }
 function resize() { W = innerWidth; H = innerHeight; dpr = Math.min(devicePixelRatio || 1, q.dpr); renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); const d = Math.min(devicePixelRatio || 1, 2); hud.width = W * d; hud.height = H * d; hg.setTransform(d, 0, 0, d, 0, 0); sky.resize(Math.max(2, Math.round(W * dpr * scale)), Math.max(2, Math.round(H * dpr * scale))); }
 addEventListener('resize', resize);
 
