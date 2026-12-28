@@ -9,7 +9,7 @@ export const PRESETS = {
   clear: P('Clear', { vis: 150, cirrus: .12, lift: .5 }),
   few: P('Fair weather cumulus', { cov: .45, base: 1300, top: 2700, vis: 95, wind: 9, turb: .4, cirrus: .35, gust: .15, lift: 2 }),
   high: P('High thin cloud', { vis: 90, wind: 7, turb: .15, cirrus: .85, alto: .35, lift: .6 }),
-  broken: P('Broken clouds', { cov: .57, base: 1100, top: 2900, vis: 50, wind: 13, dir: 280, turb: .65, cirrus: .3, alto: .5, gust: .25, lift: 2.6 }),
+  broken: P('Broken clouds', { cov: .7, base: 1100, top: 2900, vis: 50, wind: 13, dir: 280, turb: .65, cirrus: .3, alto: .5, gust: .25, lift: 2.6 }),
   overcast: P('Overcast', { cov: .82, base: 900, top: 1700, vis: 28, wind: 8, dir: 250, turb: .3, dT: -3 }),
   low: P('Marine layer', { cov: .78, base: 260, top: 620, vis: 14, wind: 9, dir: 285, turb: .25, wet: .3, dens: 1.2 }),
   fog: P('Fog', { cov: 0, vis: 22, wind: 1.5, turb: .03, wet: .35, fog: .0042, fogH: 85, cirrus: .3, gust: 0, dT: -6 }),
