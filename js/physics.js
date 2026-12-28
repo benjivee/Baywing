@@ -315,7 +315,7 @@ export class Flight {
     };
     const pt = (x, y, z) => { const o = this.tmp; o.set(this.pos.x + this.r.x * x + this.u.x * y - this.f.x * z, this.pos.y + this.r.y * x + this.u.y * y - this.f.y * z, this.pos.z + this.r.z * x + this.u.z * y - this.f.z * z); const wx = q, wy = -r, wz = -p, vx = wy * z - wz * y, vy = wz * x - wx * z, vz = wx * y - wy * x; o.vx = this.vel.x + this.r.x * vx + this.u.x * vy - this.f.x * vz; o.vy = this.vel.y + this.r.y * vx + this.u.y * vy - this.f.y * vz; o.vz = this.vel.z + this.r.z * vx + this.u.z * vy - this.f.z * vz; return o; };
     if (this.agl < s.cam) {
-      const g = s.gear, all = [g.nose, ...g.mains], nm = g.mains.length, wb = g.mains[0][1] - g.nose[1], ns = clamp(g.mains[0][1] / wb, .05, .45);
+      const g = s.gear, all = [g.nose, ...g.mains], nm = g.mains.length, wb = g.mains[0][1] - g.nose[1], wb_ = Math.abs(wb), ns = clamp(g.mains[0][1] / wb, .05, .45);
       if (this.gearPos > .85) all.forEach((c, n) => {
         const gy = n ? g.y : g.noseY ?? g.y, o = pt(c[0], gy, c[1]), h = this.env.height(o.x, o.z), d = h - o.y, C = this.contacts[n]; if (d <= 0) { C.on = false; C.d = 0; C.skid = 0; return; }
         const kind = this.env.surface(o.x, o.z); if (kind === 'water') return this.crash(s.sea ? 'The wheels were down and dug into the water. Raise the gear for a water landing.' : 'You came down in the water.');
@@ -323,7 +323,8 @@ export class Flight {
         if (!C.on) { if (vn > g.vsMax) return this.crash(`The gear collapsed. You hit the ground at ${climb(vn)}.`); C.touch = vn; C.spin = 0; C.skid = Math.min(1, this.gs / 60); this.events.push(n ? 'touch' : 'nose'); }
         C.on = true; C.d = Math.min(d, g.travel); wow++;
         let N = k0 * d + c0 * vn * (vn > 0 ? 1 : .7); if (d > g.travel) N += k0 * 7 * (d - g.travel); N = clamp(N, 0, s.mass.max * G * 4 * share);
-        const fx = this.f.x, fz = this.f.z, st = n ? 0 : i.yaw * g.steer * (g.nose[1] > 0 ? -1 : 1) * clamp(1 - (this.gs - 4) / 45, .07, 1), l = Math.hypot(fx, fz) || 1, dx = (fx * Math.cos(st) - fz * Math.sin(st)) / l, dz = (fz * Math.cos(st) + fx * Math.sin(st)) / l;
+        const fx = this.f.x, fz = this.f.z, lim = Math.max(g.steer * .07, Math.atan(3.6 * wb_ / Math.max(9, this.gs * this.gs))), st = n ? 0 : clamp(i.yaw * g.steer * clamp(1 - (this.gs - 4) / 45, .07, 1), -lim, lim) * (g.nose[1] > 0 ? -1 : 1), // not sharper than the wheels can hold at this speed
+           l = Math.hypot(fx, fz) || 1, dx = (fx * Math.cos(st) - fz * Math.sin(st)) / l, dz = (fz * Math.cos(st) + fx * Math.sin(st)) / l;
         const vl = o.vx * dx + o.vz * dz, vt = -o.vx * dz + o.vz * dx, soft = kind === 'runway' ? 0 : 1, wet = this.env.wet || 0, ice = this.env.ice || 0, aqua = wet > .5 ? 1 - .45 * smooth(48, 75, this.gs) : 1, br = n ? Math.max(i.brake, this.park ? 1 : 0) : 0;
         const mu = (.014 + .05 * soft + Math.min(br, (1 - .45 * wet) * (1 - .68 * ice) * aqua) * g.brake * (1 - .3 * soft)), fl_ = -N * mu * clamp(vl / .35, -1, 1), ft = -N * (.72 - .25 * smooth(25, 58, this.gs)) * (1 - .35 * wet) * (1 - .55 * ice) * Math.tanh(vt / (.45 + .085 * Math.abs(vl)));
         arm(c[0], gy, c[1], dx * fl_ - dz * ft, N, dz * fl_ + dx * ft);
