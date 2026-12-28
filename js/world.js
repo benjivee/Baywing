@@ -1,7 +1,8 @@
-// The San Francisco Bay Area: real elevation, satellite imagery, runways, taxiways and building footprints.
+// The maps. Tarrow Isles is fictional and made by tools/isles.py. San Francisco Bay uses real elevation, imagery, runways and buildings.
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), A = new URL('../assets/', import.meta.url).href;
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), ROOT = new URL('../assets/', import.meta.url).href;
+export const MAPS = { isles: { name: 'Tarrow Isles', dir: 'isles/', isles: true, first: 'TMRN 08', sea: { x: -2000, z: 9500, hdg: 0 }, air: [-9500, 11500, 38], high: [-14000, 26000, 25], drop: [-20000, 52000, 25] }, bay: { name: 'San Francisco Bay', dir: '', first: 'KSFO 28R', sea: { x: 2300, z: 3000, hdg: 0 }, air: [-15500, -9500, 118], high: [-20000, 26000, 25], drop: [-20000, 30000, 25] } };
 const hash = n => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
 
 async function pixels(url, w, h) {
@@ -21,9 +22,11 @@ function noiseCanvas(n, seed, f = 8) {
 }
 
 export class World {
-  constructor(scene, quality) { this.scene = scene; this.q = quality; this.group = new T.Group(); scene.add(this.group); this.u = { uTime: { value: 0 }, uNight: { value: 0 }, uSunDir: { value: new T.Vector3(0, 1, 0) }, uSunCol: { value: new T.Color(1, 1, 1) }, uZen: { value: new T.Color(.2, .4, .8) }, uHor: { value: new T.Color(.6, .7, .8) }, uWet: { value: 0 }, uWind: { value: 5 }, uCov: { value: 0 }, uCloud: { value: new T.Vector4(1500, 2500, 0, 0) }, tVol: { value: null }, uDet: { value: null }, uMask: { value: null }, uS: { value: 109800 } }; }
+  constructor(scene, quality, map = 'isles') { this.map = MAPS[map]; this.A = ROOT + this.map.dir; this.scene = scene; this.q = quality; this.group = new T.Group(); scene.add(this.group); this.u = { uTime: { value: 0 }, uNight: { value: 0 }, uSunDir: { value: new T.Vector3(0, 1, 0) }, uSunCol: { value: new T.Color(1, 1, 1) }, uZen: { value: new T.Color(.2, .4, .8) }, uHor: { value: new T.Color(.6, .7, .8) }, uWet: { value: 0 }, uWind: { value: 5 }, uCov: { value: 0 }, uCloud: { value: new T.Vector4(1500, 2500, 0, 0) }, tVol: { value: null }, uDet: { value: null }, uMask: { value: null }, uS: { value: 109800 }, uIsle: { value: this.map.isles ? 1 : 0 } }; }
+  dispose() { this.scene.remove(this.group); this.group.traverse(o => { o.geometry?.dispose(); for (const m of [o.material].flat()) { m?.map?.dispose(); m?.dispose(); } }); for (const k in this.tiles) this.tiles[k].dispose?.(); this.u.uMask.value?.dispose(); this.u.uDet.value?.dispose(); this.gone = true; }
 
   async load(onP) {
+    const A = this.A;
     let done = 0; const total = 9, tick = v => { onP(++done / total); return v; };
     const tl = new T.TextureLoader(), tex = (u, srgb) => tl.loadAsync(A + u).then(t => { t.flipY = false; if (srgb) t.colorSpace = T.SRGBColorSpace; t.anisotropy = this.q.aniso; t.wrapS = t.wrapT = T.ClampToEdgeWrapping; t.needsUpdate = true; return t; }); this.tex = tex;
     const [W, H, M, mt, ...L] = await Promise.all([fetch(A + 'world.json').then(r => r.json()).then(tick), pixels(A + 'height.png').then(tick), pixels(A + 'mask.webp', 2048, 2048).then(tick), tex('mask.webp').then(tick), ...['0_0_0', '1_0_0', '1_1_0', '1_0_1', '1_1_1'].map(n => tex('img/' + n + '.webp', true).then(tick))]);
@@ -31,19 +34,19 @@ export class World {
     this.mask = new Uint8Array(2048 * 2048 * 3); for (let i = 0; i < 2048 * 2048; i++) { this.mask[i * 3] = M.d[i * 4]; this.mask[i * 3 + 1] = M.d[i * 4 + 1]; this.mask[i * 3 + 2] = M.d[i * 4 + 2]; }
     this.tiles = {}; ['0_0_0', '1_0_0', '1_1_0', '1_0_1', '1_1_1'].forEach((k, i) => this.tiles[k] = L[i]);
     this.u.uMask.value = mt; this.u.uDet.value = noiseCanvas(256, 3);
-    this.makeMaterial(); this.buildAirports(); this.buildOuter(); this.buildBridges(); this.buildLights(); await this.buildBig(); this.initTrees();
+    this.makeMaterial(); this.buildAirports(); this.buildOuter(); this.beacons = []; if (!this.map.isles) this.buildBridges(); this.buildLights(); await this.buildBig(); this.initTrees();
     this.chunks = new Map(); this.cells = new Map(); this.cellSet = new Set(W.cells); this.queue = [];
   }
 
   height(x, z) {
-    const n = this.n, S = this.S; let u = (x / S + .5) * (n - 1), v = (z / S + .5) * (n - 1); if (u < 0) return 0;
+    const n = this.n, S = this.S; let u = (x / S + .5) * (n - 1), v = (z / S + .5) * (n - 1); if (u < 0 || this.map.isles && (v < 0 || u > n - 1 || v > n - 1)) return 0;
     const m = n - 1.001, mir = t => { t = Math.abs(t) % (2 * m); return t > m ? 2 * m - t : t; }; u = mir(u); v = mir(v);
     const i = u | 0, j = v | 0, a = u - i, b = v - j, h = this.h, k = j * n + i; return (h[k] * (1 - a) + h[k + 1] * a) * (1 - b) + (h[k + n] * (1 - a) + h[k + n + 1] * a) * b;
   }
   maskAt(x, z, c) { const i = clamp((x / this.S + .5) * 2048 | 0, 0, 2047), j = clamp((z / this.S + .5) * 2048 | 0, 0, 2047); return this.mask[(j * 2048 + i) * 3 + c] / 255; }
   surface(x, z) {
     for (const a of this.paved) { const i = (x - a.x) / a.r + .5, j = (z - a.z) / a.r + .5; if (i > 0 && i < 1 && j > 0 && j < 1 && a.d[(j * a.n | 0) * a.n + (i * a.n | 0)]) return 'runway'; }
-    return x < -this.S / 2 || (this.maskAt(x, z, 0) > .55 && this.height(x, z) < 400) ? 'water' : 'grass';
+    return x < -this.S / 2 || this.map.isles && (x > this.S / 2 || Math.abs(z) > this.S / 2) || (this.maskAt(x, z, 0) > .55 && this.height(x, z) < 400) ? 'water' : 'grass';
   }
 
   makeMaterial() {
@@ -53,12 +56,12 @@ export class World {
       m.onBeforeCompile = s => { Object.assign(s.uniforms, this.u, own);
         s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=(modelMatrix*vec4(position,1.)).xyz;');
         s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-varying vec3 vW;uniform vec4 uUv,uCloud;uniform float uOuter,uTime,uNight,uWet,uWind,uCov,uS;uniform vec3 uSunDir,uSunCol,uZen,uHor;uniform sampler2D uMask,uDet;uniform highp sampler3D tVol;
+varying vec3 vW;uniform vec4 uUv,uCloud;uniform float uOuter,uTime,uNight,uWet,uWind,uCov,uS,uIsle;uniform vec3 uSunDir,uSunCol,uZen,uHor;uniform sampler2D uMask,uDet;uniform highp sampler3D tVol;
 float cshadow(vec3 p){if(uCov<.01||p.y>uCloud.x)return 1.;vec3 q=p+uSunDir*((uCloud.x*.7+uCloud.y*.3-p.y)/max(uSunDir.y,.08));q.xz+=uCloud.zw;float b=texture(tVol,vec3(q.xz/9000.,.31)).r*.62+texture(tVol,vec3(q.xz/47000.,.6)).b*.38;return 1.-.72*smoothstep(1.-uCov,1.-uCov+.22,b);}
 float wNight,wWater;vec3 wGlow;`)
           .replace('#include <map_fragment>', `
 vec2 g=vW.xz/uS+.5;vec2 gm=1.-abs(mod(g,2.)-1.);if(uOuter<.5)gm=g;float dist=distance(vW,cameraPosition);
-vec4 c=texture2D(map,gm*uUv.xy-uUv.zw);vec3 mk=texture2D(uMask,gm).rgb;if(uOuter>.5&&vW.x<-uS*.5){mk=vec3(1,0,0);c.rgb=vec3(.006,.012,.026);}
+vec4 c=texture2D(map,gm*uUv.xy-uUv.zw);vec3 mk=texture2D(uMask,gm).rgb;if(uOuter>.5&&(uIsle>.5||vW.x<-uS*.5)){mk=vec3(1,0,0);c.rgb=uIsle>.5?vec3(.0052,.0319,.0685):vec3(.006,.012,.026);}
 wWater=smoothstep(.42,.58,mk.r);
 float n1=texture2D(uDet,vW.xz/11.).r,n2=texture2D(uDet,vW.xz/97.).r,n3=texture2D(uDet,vW.xz/613.).r;
 float n0=texture2D(uDet,vW.xz/2.7).r,nr=exp(-dist/160.);float fade=exp(-dist/5200.);vec3 det=c.rgb*(1.+fade*((n1-.5)*1.5*exp(-dist/380.)+(n2-.5)*1.25+(n3-.5)*.7));
@@ -168,10 +171,10 @@ float r=fract(sin(dot(floor(w)+h1*91.,vec2(12.9,78.2)))*43758.5);bG=mix(.022,win
   instGeo(base, A_, B_, n) { const g = new T.InstancedBufferGeometry(); g.setAttribute('position', base.attributes.position); g.setAttribute('normal', base.attributes.normal); if (base.index) g.setIndex(base.index); g.setAttribute('iA', new T.InstancedBufferAttribute(A_, 4)); g.setAttribute('iB', new T.InstancedBufferAttribute(B_, 3)); g.instanceCount = n; return g; }
   async buildBig() {
     const box = new T.BoxGeometry(1, 1, 1).translate(0, .5, 0); { const ix = []; const s = box.index.array; for (let i = 0; i < 36; i += 6) if (i !== 18) ix.push(...s.slice(i, i + 6)); box.setIndex(ix); } this.box = box;
-    const v = await unpack(A + 'bld/big.png'), n = v.byteLength / 12, S = this.S, by = new Map(); for (let i = 0; i < n; i++) { const o = i * 12, x = v.getUint16(o, true) / 65535 * S - S / 2, z = v.getUint16(o + 2, true) / 65535 * S - S / 2, k = Math.floor(x / 7000) + '_' + Math.floor(z / 7000); let a = by.get(k); if (!a) by.set(k, a = []); a.push([x, z, v.getUint16(o + 4, true) / 10, v.getUint16(o + 6, true) / 10, v.getUint16(o + 8, true) / 65535 * Math.PI, v.getUint16(o + 10, true) / 10]); }
+    const v = await unpack(this.A + 'bld/big.png'), n = v.byteLength / 12, S = this.S, by = new Map(); for (let i = 0; i < n; i++) { const o = i * 12, x = v.getUint16(o, true) / 65535 * S - S / 2, z = v.getUint16(o + 2, true) / 65535 * S - S / 2, k = Math.floor(x / 7000) + '_' + Math.floor(z / 7000); let a = by.get(k); if (!a) by.set(k, a = []); a.push([x, z, v.getUint16(o + 4, true) / 10, v.getUint16(o + 6, true) / 10, v.getUint16(o + 8, true) / 65535 * Math.PI, v.getUint16(o + 10, true) / 10]); }
     const mat = this.buildingMat(true, false); this.big = []; for (const a of by.values()) { const N = a.length, IA = new Float32Array(N * 4), IB = new Float32Array(N * 3); let cx = 0, cz = 0; a.forEach(([x, z, w, l, r, h], i) => { const y = this.height(x, z) - 3; IA.set([x, y, z, r], i * 4); IB.set([w, l, h + 3], i * 3); cx += x / N; cz += z / N; this.addHit(x, z, Math.min(w, l) * .4, y + h + 3); }); const g = this.instGeo(box, IA, IB, N); g.boundingSphere = new T.Sphere(new T.Vector3(cx, 100, cz), 5600); const m = new T.Mesh(g, mat); m.matrixAutoUpdate = false; m.receiveShadow = false; this.group.add(m); this.big.push(m); }
   }
-  async houseRow(i, j) { const R = this.rows ||= {}, v = await (R[j] ||= unpack(A + `bld/r${j}.png`)); let o = 64; for (let k = 0; k < i; k++) o += v.getUint32(k * 4, true) * 8; return new DataView(v.buffer, v.byteOffset + o, v.getUint32(i * 4, true) * 8); }
+  async houseRow(i, j) { const R = this.rows ||= {}, v = await (R[j] ||= unpack(this.A + `bld/r${j}.png`)); let o = 64; for (let k = 0; k < i; k++) o += v.getUint32(k * 4, true) * 8; return new DataView(v.buffer, v.byteOffset + o, v.getUint32(i * 4, true) * 8); }
   updateCells(p) {
     const cs = this.S / 16, R = this.q.houses, low = p.y - this.height(p.x, p.z) < 4500; for (const m of this.big) { const c = m.geometry.boundingSphere.center; m.visible = Math.hypot(c.x - p.x, c.z - p.z) < 48000 && p.y < 14000; }
     if (!this.houseMat) { this.houseMat = this.buildingMat(true, true); const P = [[-.5, 0, -.5], [.5, 0, -.5], [.5, 0, .5], [-.5, 0, .5], [-.5, .66, -.5], [.5, .66, -.5], [.5, .66, .5], [-.5, .66, .5], [0, 1, -.5], [0, 1, .5]], F = [[0, 4, 5], [0, 5, 1], [4, 8, 5], [2, 6, 7], [2, 7, 3], [6, 9, 7], [1, 5, 6], [1, 6, 2], [3, 7, 4], [3, 4, 0], [4, 7, 9], [4, 9, 8], [5, 8, 9], [5, 9, 6]], v = []; F.forEach(f => f.forEach(i => v.push(...P[i]))); const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); g.computeVertexNormals(); this.houseGeo = g; }
@@ -195,7 +198,7 @@ float r=fract(sin(dot(floor(w)+h1*91.,vec2(12.9,78.2)))*43758.5);bG=mix(.022,win
     for (const [k, c] of this.patches) { const d = Math.max(Math.abs(c.i - ci), Math.abs(c.j - cj)); if (d > n + 2) { c.m.forEach(m => { this.group.remove(m); m.dispose(); }); this.patches.delete(k); } else c.m.forEach(m => { m.visible = lo && d <= n; m.count = Math.floor(m.userData.n * clamp(1.6 - 1.3 * d / n, .2, 1)); }); }
   }
   makePatch(i, j, s) {
-    const lists = [[], []], x0 = i * s, z0 = j * s, st = 14, o = new T.Object3D(); if (Math.abs(x0) < this.S / 2 - s && Math.abs(z0) < this.S / 2 - s) for (let a = 0; a < s; a += st) for (let b = 0; b < s; b += st) { const h1 = hash(x0 + a * 1.31 + (z0 + b) * 7.7), h2 = hash(h1 * 999 + 1), h3 = hash(h2 * 777 + 3), x = x0 + a + h1 * st, z = z0 + b + h2 * st, g = this.maskAt(x, z, 1), u = this.maskAt(x, z, 2); if (h3 > g * .85 + u * .06 || (u > .5 && h3 > .13) || this.maskAt(x, z, 0) > .3 || this.surface(x, z) === 'runway') continue; const con = g > .6 && this.height(x, z) > 90 && x < 22000, sz = con ? 14 + h1 * 16 : 7 + h2 * 8; o.position.set(x, this.height(x, z) - .4, z); o.rotation.y = h1 * 6.3; o.scale.set(sz * (.9 + h2 * .4), sz, sz * (.9 + h1 * .4)); o.updateMatrix(); lists[con ? 0 : 1].push([h3, o.matrix.clone(), .75 + h1 * .6]); }
+    const lists = [[], []], x0 = i * s, z0 = j * s, st = 14, o = new T.Object3D(); if (Math.abs(x0) < this.S / 2 - s && Math.abs(z0) < this.S / 2 - s) for (let a = 0; a < s; a += st) for (let b = 0; b < s; b += st) { const h1 = hash(x0 + a * 1.31 + (z0 + b) * 7.7), h2 = hash(h1 * 999 + 1), h3 = hash(h2 * 777 + 3), x = x0 + a + h1 * st, z = z0 + b + h2 * st, g = this.maskAt(x, z, 1), u = this.maskAt(x, z, 2); if (h3 > g * .85 + u * .06 || (u > .5 && h3 > .13) || this.maskAt(x, z, 0) > .3 || this.surface(x, z) === 'runway') continue; const con = g > .6 && this.height(x, z) > 90 && (x < 22000 || this.map.isles), sz = con ? 14 + h1 * 16 : 7 + h2 * 8; o.position.set(x, this.height(x, z) - .4, z); o.rotation.y = h1 * 6.3; o.scale.set(sz * (.9 + h2 * .4), sz, sz * (.9 + h1 * .4)); o.updateMatrix(); lists[con ? 0 : 1].push([h3, o.matrix.clone(), .75 + h1 * .6]); }
     const m = []; lists.forEach((l, t) => { if (!l.length) return; const me = new T.InstancedMesh(this.treeGeo[t], this.treeMat, l.length), c = new T.Color(); l.forEach(([, M, k], q) => { me.setMatrixAt(q, M); me.setColorAt(q, c.setRGB(k, k, k * .95)); }); me.userData.n = l.length; me.computeBoundingSphere(); me.matrixAutoUpdate = false; this.group.add(me); m.push(me); }); return { i, j, m };
   }
 

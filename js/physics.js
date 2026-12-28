@@ -228,16 +228,16 @@ export class Flight {
     const m = this.mass, qS = this.qbar * s.S, al = this.alpha, be = this.beta, V = Math.max(8, this.tas), fl = this.flapData(this.flapPos), [p, q, r] = this.w;
     const as = A.aStall - fl[2] * .25, pg = M < .9 ? 1 / Math.sqrt(1 - .55 * M * M) : Math.max(.45, 1.34 - (M - .9) * .75), sep = this.sep = 1 / (1 + Math.exp(-(Math.abs(al) - as) / (s.kind === 'fighter' ? .045 : .022)));
     const hb = Math.max(.02, (this.agl + .5) / s.b), ge = sq(16 * hb) / (1 + sq(16 * hb)), att = (A.CL0 + fl[0] + A.CLa * al * pg) * (1 + .06 * (1 - ge)) + s.spoilerCL * this.spoilerPos * (this.onGround ? 1.8 : .7);
-    const cl = att * (1 - sep) + (1.15 * Math.sin(2 * al) + fl[0] * .4 * Math.cos(al)) * sep, md = M - A.Mcrit, wave = md > 0 ? (M < 1.15 ? 6 * md * md * (s.supersonic ?? s.kind !== 'airliner' ? .7 : 3.5) : .026 / Math.sqrt(M * M / 1.3)) * (A.wave ?? 1) : 0;
-    const cd = A.CD0 + Math.min(wave, s.supersonic ?? s.kind !== 'airliner' ? .034 * (A.wave ?? 1) : .2) + A.K * cl * cl * (.45 + .55 * ge) * (1 - sep) + 1.8 * sq(Math.sin(al)) * sep + fl[1] + s.gearCD * this.gearPos + s.spoilerCD * this.spoilerPos + .8 * be * be;
+    const dg = this.dmg, cl = (att * (1 - sep) + (1.15 * Math.sin(2 * al) + fl[0] * .4 * Math.cos(al)) * sep) * (dg ? dg.lift : 1), md = M - A.Mcrit, wave = md > 0 ? (M < 1.15 ? 6 * md * md * (s.supersonic ?? s.kind !== 'airliner' ? .7 : 3.5) : .026 / Math.sqrt(M * M / 1.3)) * (A.wave ?? 1) : 0;
+    const cd = A.CD0 + Math.min(wave, s.supersonic ?? s.kind !== 'airliner' ? .034 * (A.wave ?? 1) : .2) + A.K * cl * cl * (.45 + .55 * ge) * (1 - sep) + 1.8 * sq(Math.sin(al)) * sep + fl[1] + s.gearCD * this.gearPos + s.spoilerCD * this.spoilerPos + .8 * be * be + (dg ? dg.drag : 0);
     this.cl = cl; this.cd = cd; const F = this.F.set(0, -m * G, 0);
     if (this.tas > 1) F.addScaledVector(this.av, -cd * qS / this.tas);
     F.addScaledVector(this.u, Math.cos(al) * cl * qS).addScaledVector(this.f, Math.sin(al) * cl * qS).addScaledVector(this.r, A.Cyb * be * qS); this.Fay = F.y + m * G; if (vt && this.noz > 0) F.addScaledVector(this.f, T * Math.cos(this.noz * DEG)).addScaledVector(this.u, T * Math.sin(this.noz * DEG)); else F.addScaledVector(this.f, T);
     this.nzA = (cl * Math.cos(al) + cd * Math.sin(al)) * qS / (m * G);
-    const S = this.surf, hc = s.c / (2 * V), hbb = s.b / (2 * V), eff = 1 - .45 * sep, rough = this.turb;
-    let Lm = qS * s.b * (A.Clb * be + hbb * (A.Clp * p * (1 - .7 * sep) + A.Clr * r) + A.Cda * S.a * eff + (s.kind === 'airliner' || s.law === 'direct' ? sep * .02 * Math.sin(this.t * 1.7) : 0) + rough[3] * .0011);
-    let Mm = qS * s.c * (A.Cm0 + this.cmA() + hc * A.Cmq * q + A.Cde * S.e * eff - fl[0] * .03) + this.thr * s.eng.arm + (s.eng.tvc ? T * s.eng.tvc * 6 * S.e : 0);
-    let Nm = qS * s.b * (A.Cnb * be + hbb * (A.Cnp * p + A.Cnr * r) + A.Cdr * S.r * eff) + yawT;
+    const S = this.surf, hc = s.c / (2 * V), hbb = s.b / (2 * V), eff = 1 - .45 * sep, te = eff * (dg ? dg.tail : 1), rough = this.turb;
+    let Lm = qS * s.b * (A.Clb * be + hbb * (A.Clp * p * (1 - .7 * sep) + A.Clr * r) + A.Cda * S.a * eff + (s.kind === 'airliner' || s.law === 'direct' ? sep * .02 * Math.sin(this.t * 1.7) : 0) + rough[3] * .0011 + (dg ? dg.roll * cl : 0));
+    let Mm = qS * s.c * (A.Cm0 + this.cmA() + hc * A.Cmq * q + A.Cde * S.e * te - fl[0] * .03) + this.thr * s.eng.arm + (s.eng.tvc ? T * s.eng.tvc * 6 * S.e : 0);
+    let Nm = qS * s.b * (A.Cnb * be + hbb * (A.Cnp * p + A.Cnr * r) + A.Cdr * S.r * te) + yawT;
     if (s.eng.torque && !this.assist && !this.ap.on) { const k = T * s.eng.dia; Nm -= k * .035 * s.eng.torque * Math.max(0, 1 - V / 90); Lm -= k * .03 * s.eng.torque; } // slipstream and torque pull left
     if (this.hb > 0) { // attitude hold in the hover
       const c = this.ap.on && this.ap.hov ? this.hc : { th: clamp(i.pitch, -1, 1) * .2, ph: clamp(i.roll, -1, 1) * .38, r: i.yaw * .55 }, h = this.hb * (this.onGround ? .25 : 1), J = s.I;

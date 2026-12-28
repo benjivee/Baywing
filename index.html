@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Baywing flight simulator</title>
-<meta name="claude:search" content="A realistic 3D flight simulator that runs in the browser. Fly 101 aircraft, from small propeller planes, airliners and business jets to fighters, bombers, warbirds and rocket planes, from real runways over the San Francisco Bay Area, with satellite imagery, real terrain and buildings, working cockpits, an autopilot with automatic landing, and weather and time of day. Also called a plane game, flight sim or flying game.">
+<title>Contrail flight simulator</title>
+<meta name="claude:search" content="Contrail is a 3D flight simulator and air combat game that runs in the browser. Dogfight computer pilots, bomb ships and tanks, and dodge missiles over a fictional map, the Tarrow Isles, with War Thunder style mouse aim. Fly 101 aircraft: fighters, bombers, warbirds, airliners, private jets and rocket planes. It also has San Francisco Bay with real terrain, working cockpits, an autopilot with automatic landing, weather and time of day. Also called a plane game, flight sim or flying game.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=B612+Mono&family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
@@ -14,15 +14,21 @@
 <canvas id="hud"></canvas>
 
 <main id="menu">
-  <h1>Baywing</h1>
-  <p id="lede">101 aircraft over the real San Francisco Bay, from a Piper Cub to the X-15.</p>
+  <h1>Contrail</h1>
+  <p id="lede">Fight over the Tarrow Isles, or just fly. 101 aircraft, from a Piper Cub to the X-15.</p>
   <div id="loading" role="status"><span id="loadtext">Loading terrain and imagery</span><div class="track"><i id="bar"></i></div></div>
   <form id="setup" hidden>
+    <div class="grid top">
+      <label>Mission<select id="mode"></select></label>
+      <label>Map<select id="map"></select></label>
+      <label>Enemy pilots<select id="skill"></select></label>
+    </div>
     <div class="find"><label>Aircraft type<select id="cat"></select></label><label>Search all 101<input id="find" type="search" placeholder="747, Spitfire, bomber" autocomplete="off" spellcheck="false"></label></div>
     <p id="found" role="status"></p>
     <div class="planes" id="planes" role="radiogroup" aria-label="Aircraft"></div>
     <h2 id="aname"></h2>
     <p id="about"></p>
+    <p id="arms"></p>
     <dl id="facts"></dl>
     <div class="grid">
       <label>Start<select id="start"></select></label>
@@ -53,12 +59,13 @@
   </section>
   <div id="touch" hidden>
     <div id="pad"><i></i></div><div id="thr"><i></i><b>Throttle</b></div>
+    <div id="tw" hidden><button data-w="guns">Guns</button><button data-w="sec">Missile</button><button data-w="bomb">Bombs</button><button data-w="flare">Flares</button><button data-w="next">Target</button></div>
     <div id="tb"><button data-k="KeyG">Gear</button><button data-k="BracketRight">Flaps +</button><button data-k="BracketLeft">Flaps −</button><button data-h="Space">Brake</button><button data-h="KeyQ">Left rudder</button><button data-h="KeyE">Right rudder</button></div>
   </div>
 </div>
 
-<dialog id="help"><h2 tabindex="-1" autofocus>Controls</h2><div id="keys"></div><p id="mousehelp"></p><p id="firsthelp"></p><form method="dialog"><button>Close</button></form></dialog>
-<dialog id="end"><h2 id="endtitle"></h2><p id="endtext"></p><div class="go"><button id="again">Fly again</button><button id="tomenu" class="plain">Change flight</button></div></dialog>
+<dialog id="help"><h2 tabindex="-1" autofocus>Controls</h2><h3>Combat</h3><div id="fight" class="keys"></div><h3>Flying</h3><div id="keys" class="keys"></div><p id="mousehelp"></p><p id="firsthelp"></p><form method="dialog"><button>Close</button></form></dialog>
+<dialog id="end"><h2 id="endtitle"></h2><p id="endtext"></p><div class="go"><button id="again">Fly again</button><button id="keep" class="plain" hidden>Keep flying</button><button id="tomenu" class="plain">Change flight</button></div></dialog>
 
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/utils/":"./vendor/three/"}}</script>
 <script type="module" src="js/main.js"></script>

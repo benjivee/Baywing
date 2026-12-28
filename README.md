@@ -1,6 +1,22 @@
-# Baywing
+# Contrail
 
-A realistic flight simulator that runs in the browser. Fly 101 aircraft over the San Francisco Bay Area, built from real satellite imagery, elevation, runways and 1.7 million building footprints.
+A flight simulator with air combat that runs in the browser. Fly 101 aircraft, and fight in 36 of them.
+
+There are two maps:
+
+- **Tarrow Isles**: a fictional battlefield. Two rival coasts face each other across a strait, with seven airfields, mountains, towns, ships and ground targets.
+- **San Francisco Bay**: a real place, built from satellite imagery, elevation, runways and 1.7 million building footprints. Free flight only.
+
+## Combat
+
+Pick a military aircraft and the Tarrow Isles, then a mission: a full battle, a dogfight or a ground attack. You have three aircraft. Computer pilots fly the same physics as you do, and come in three skill levels.
+
+- Guns, heat-seeking and radar missiles, ground-attack missiles, rockets, bombs and flares, depending on the aircraft
+- Damage to wings, tail, engine and fuselage changes how the aircraft flies
+- Anti-aircraft guns, missile launchers, tanks, depots and ships
+- Stop at a friendly airfield to repair and rearm
+
+Weapon loads and damage are simplified for the game.
 
 ## Aircraft
 
@@ -18,7 +34,7 @@ A realistic flight simulator that runs in the browser. Fly 101 aircraft over the
 
 Dimensions, weights, power and top speeds are published figures where they exist. A few aircraft with little official data (777X, Su-57, J-20, B-21 Raider, V-280 Valor, X-59, Boom Overture, Joby S4) use estimates. Aerodynamic derivatives are estimates tuned until stall, climb, cruise and landing speeds look right. This is a game, not a training device.
 
-Some aircraft start in their own way: seaplanes can start on the bay, vertical takeoff types rise straight up, and rocket planes are dropped from a carrier aircraft and glide home.
+Some aircraft start in their own way: seaplanes can start on the water, vertical takeoff types rise straight up, and rocket planes are dropped from a carrier aircraft and glide home.
 
 ## Run it
 
@@ -41,9 +57,13 @@ The default is mouse aim in the style of War Thunder: move the mouse to place th
 | A / D, Q / E | Roll, rudder |
 | Down / Up | Pitch up / down |
 | F, G, H | Flaps, gear, airbrake |
+| Left mouse | Fire guns (V with classic keys) |
+| R | Fire missile, or rockets (Enter with classic keys) |
+| Space, X | In a battle, in the air: drop bombs, release flares |
+| T, middle mouse | Next target |
 | V, C, Z | Change view, look around (hold), zoom (hold) |
 | , . | Swing nozzles or rotors forward / down |
-| Space, X, K | Brakes, reverse thrust, parking brake |
+| Space, X, K | On the ground: brakes, reverse thrust, parking brake |
 | O, U, J | Autopilot, autothrottle, automatic landing |
 | I, P, M | Engines, pause, switch to classic keys |
 
@@ -54,12 +74,15 @@ Gamepads, joysticks and touch screens also work. The full list is under Controls
 - `js/physics.js`: six-degree-of-freedom flight model, engines, landing gear, control laws and autopilot
 - `js/fleet.js`: the hangar, one compact row of data per aircraft; `js/aircraft.js`: six hand-tuned aircraft
 - `js/airframe.js`: builds each 3D aircraft from its data; `js/models.js`: shapes, paint and the six detailed models; `js/cockpit.js` and `js/instruments.js`: cockpits, displays and HUD
-- `js/world.js`: terrain, airports, buildings, bridges, lights; `js/sky.js`: atmosphere, clouds and weather
+- `js/combat.js`: battles, computer pilots, weapons, damage and the combat display; `js/arms.js`: what each aircraft carries; `js/ground.js`: ground targets and ships; `js/fx.js`: smoke, fire and tracers
+- `js/world.js`: both maps, terrain, airports, buildings, bridges, lights; `js/sky.js`: atmosphere, clouds and weather
 - `js/main.js`: menu, input, cameras, callouts and the approach logic
 - `test/flight.test.mjs`: headless flight tests. Run `npm install`, then `npm test`
-- `tools/`: scripts that made the files in `assets/`. They download public Sentinel-2, Overture Maps, Terrain Tiles and OurAirports data
+- `tools/isles.py`: generates the Tarrow Isles. The other scripts in `tools/` made the San Francisco Bay files. They download public Sentinel-2, Overture Maps, Terrain Tiles and OurAirports data
 
 ## Data credits
+
+These apply to the San Francisco Bay map. The Tarrow Isles are generated.
 
 - Imagery: contains modified Copernicus Sentinel data 2025
 - Buildings and airport layouts: Overture Maps Foundation, © OpenStreetMap contributors, ODbL

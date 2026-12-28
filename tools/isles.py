@@ -1,0 +1,254 @@
+"""Makes the fictional Tarrow Isles map: terrain, erosion, rivers, fields, towns, roads and airfields.
+Usage: python3 isles.py OUT_DIR    World frame: x east, z south, metres, origin at the centre."""
+import sys, json, math, os, numpy as np, numba as nb
+from PIL import Image
+from scipy.ndimage import gaussian_filter as gf, zoom, distance_transform_edt as edt, map_coordinates
+from skimage.graph import route_through_array
+OUT = sys.argv[1]; S = 65536.; N = 2049; rng = np.random.default_rng(7)
+os.makedirs(OUT + '/img', exist_ok=True); os.makedirs(OUT + '/bld', exist_ok=True)
+sm = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
+
+# ---- Airfields: code, name, centre x z, heading, length, width, elevation, side ----
+FIELDS = [('TMRN', 'Merrin Air Base', -6000, 20800, 92, 3800, 60, 24, 'blue'), ('TPEL', 'Pellin International', 13500, 23200, 74, 3600, 60, 18, 'blue'),
+          ('TASH', 'Ashmoor Field', -18500, 12800, 58, 2000, 45, 38, 'blue'), ('TSKL', 'Skerral Island', 2600, 900, 101, 2000, 45, 16, 'none'),
+          ('VKOR', 'Korvane Air Base', 5200, -20600, 88, 3600, 60, 30, 'red'), ('VDRA', 'Dravik Field', -15500, -15800, 112, 2200, 45, 42, 'red'), ('VIST', 'Isterhold', 20500, -13800, 63, 1900, 45, 34, 'red')]
+# Towns: x, z, radius, density, name
+TOWNS = [(-10500, 14900, 1900, 1., 'Port Merrin'), (15800, 18000, 1700, .9, 'Pellin'), (-20800, 18600, 1000, .7, 'Ashmoor'), (3800, 15600, 900, .7, 'Cawdry'), (22800, 26000, 900, .6, 'Lowe'), (-1500, 26300, 800, .6, 'Tansley'), (-19500, 26500, 700, .5, 'Orrin'),
+         (5700, 3300, 800, .8, 'Skerral'), (-12500, -900, 450, .5, 'Brack'), (17500, 2500, 500, .5, 'Hollin'),
+         (9000, -14600, 1800, 1., 'Korvane'), (-10500, -14000, 1100, .8, 'Dravik'), (24000, -17500, 900, .7, 'Isterhold'), (-3800, -17200, 800, .6, 'Velm'), (14600, -21800, 700, .5, 'Tarn'), (-21500, -17500, 700, .5, 'Osk')]
+
+def grid(n): v = np.linspace(-S / 2, S / 2, n, dtype=np.float32); return np.meshgrid(v, v)
+def vnoise(X, Z, cell, seed):
+    x, z = X / cell + 1000, Z / cell + 1000; i, j = np.floor(x).astype(np.int64), np.floor(z).astype(np.int64); a, b = x - i, z - j
+    def H(i, j): k = (i * 374761393 + j * 668265263 + seed * 1274126177) & 0xffffffff; k = ((k ^ (k >> 13)) * 1274126177) & 0xffffffff; return ((k ^ (k >> 16)) & 0xffff).astype(np.float32) / 65535
+    f = lambda t: t * t * t * (t * (t * 6 - 15) + 10)
+    def G(i, j, u, v): t = H(i, j) * 2 * np.pi; return np.cos(t) * u + np.sin(t) * v
+    p, q = f(a), f(b); return (((G(i, j, a, b) * (1 - p) + G(i + 1, j, a - 1, b) * p) * (1 - q) + (G(i, j + 1, a, b - 1) * (1 - p) + G(i + 1, j + 1, a - 1, b - 1) * p) * q) * .72 + .5).astype(np.float32)
+def fbm(X, Z, cell, o, seed, g=.5): 
+    t = 0; w = 0; a = 1.
+    for k in range(o): t = t + a * vnoise(X * .8 + Z * .6 + k * 91, Z * .8 - X * .6 - k * 57, cell / 2 ** k, seed + k); X, Z = X * .8 + Z * .6, Z * .8 - X * .6; w += a; a *= g
+    return t / w
+def ridged(X, Z, cell, o, seed):
+    t = 0; w = 0; a = 1.; pr = 1.
+    for k in range(o): n = 1 - np.abs(2 * vnoise(X * .6 + Z * .8 + k * 77, Z * .6 - X * .8 + k * 31, cell / 2 ** k, seed + k) - 1) * 1.5; n = np.clip(n, 0, 1) ** 2; X, Z = X * .6 + Z * .8, Z * .6 - X * .8; t = t + a * n * pr; w += a; pr = np.clip(n * 1.6, 0, 1); a *= .5
+    return t / w
+
+@nb.njit(cache=True)
+def erode(h, n, drops, seed):
+    np.random.seed(seed); R = 3; bw = []; tot = 0.
+    for dy in range(-R, R + 1):
+        for dx in range(-R, R + 1):
+            w = max(0., R - math.sqrt(dx * dx + dy * dy)); 
+            if w > 0: bw.append((dy, dx, w)); tot += w
+    for _ in range(drops):
+        x = np.random.random() * (n - 3) + 1; y = np.random.random() * (n - 3) + 1; dx = dy = 0.; v = 1.; wa = 1.; sed = 0.
+        for _s in range(90):
+            i, j = int(x), int(y); u, w = x - i, y - j; a, b, c, d = h[j, i], h[j, i + 1], h[j + 1, i], h[j + 1, i + 1]
+            if a <= 0: break
+            gx = (b - a) * (1 - w) + (d - c) * w; gy = (c - a) * (1 - u) + (d - b) * u; dx = dx * .1 - gx * .9; dy = dy * .1 - gy * .9; l = math.sqrt(dx * dx + dy * dy)
+            if l < 1e-6: break
+            dx /= l; dy /= l; h0 = a * (1 - u) * (1 - w) + b * u * (1 - w) + c * (1 - u) * w + d * u * w; x += dx; y += dy
+            if x < 1 or y < 1 or x >= n - 3 or y >= n - 3: break
+            I, J = int(x), int(y); U, W = x - I, y - J; h1 = h[J, I] * (1 - U) * (1 - W) + h[J, I + 1] * U * (1 - W) + h[J + 1, I] * (1 - U) * W + h[J + 1, I + 1] * U * W; dh = h1 - h0
+            cap = max(-dh, .15) * v * wa * 3.
+            if sed > cap or dh > 0:
+                q = min(dh, sed) if dh > 0 else (sed - cap) * .25; sed -= q; h[j, i] += q * (1 - u) * (1 - w); h[j, i + 1] += q * u * (1 - w); h[j + 1, i] += q * (1 - u) * w; h[j + 1, i + 1] += q * u * w
+            else:
+                q = min((cap - sed) * .28, -dh); sed += q
+                for (ey, ex, ew) in bw:
+                    p, r = j + ey, i + ex
+                    if 0 <= p < n and 0 <= r < n: h[p, r] -= q * ew / tot
+            v = math.sqrt(max(.01, v * v - dh * .12)); v = min(v, 6.); wa *= .985
+@nb.njit(cache=True)
+def flow(h, order, n):
+    A = np.ones(n * n, np.float32); to = np.full(n * n, -1, np.int64)
+    for k in order:
+        j, i = k // n, k % n; best = 0.; t = -1
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                y, x = j + dy, i + dx
+                if (dy or dx) and 0 <= y < n and 0 <= x < n:
+                    s = (h[j, i] - h[y, x]) / math.sqrt(dx * dx + dy * dy)
+                    if s > best: best = s; t = y * n + x
+        to[k] = t
+        if t >= 0: A[t] += A[k]
+    return A, to
+def fill(h):  # raise pits so that water always finds a way out
+    from skimage.morphology import reconstruction
+    s = h.copy(); s[1:-1, 1:-1] = np.where(h[1:-1, 1:-1] <= 0, h[1:-1, 1:-1], h.max()); f = reconstruction(s, h, method='erosion'); return f
+
+def terrain():
+    X, Z = grid(N); wx = (fbm(X, Z, 8000, 7, 11, .58) - .5) * 15000; wz = (fbm(X, Z, 8000, 7, 23, .58) - .5) * 15000; x, z = X + wx, Z + wz
+    E = np.full(X.shape, -1., np.float32)
+    # land masses: centre, radii, rotation; the south is low and green, the north is steep
+    for cx, cz, rx, rz, a in [(-9000, 20500, 21000, 9000, .05), (13500, 22800, 15500, 7600, -.12), (-23500, 18500, 7500, 9500, .3), (2500, 1700, 5400, 3300, .15), (-13000, -900, 2300, 1500, .5), (18200, 2300, 3000, 1800, -.4), (-5200, 5600, 1300, 800, 0), (10500, -3600, 1200, 900, .3), (-20500, 3600, 1500, 1000, .8),
+                              (-9500, 3300, 700, 500, 0), (12800, 5600, 900, 500, .6), (24500, -3500, 1100, 700, 1), (-2500, -5800, 900, 600, .5), (-27000, -4500, 900, 1300, 0),
+                              (3500, -20800, 21000, 8600, .04), (-18500, -18800, 11500, 7600, -.2), (22300, -17600, 9000, 8200, .3), (-4000, -26000, 17000, 5000, 0)]:
+        c, s = math.cos(a), math.sin(a); u, v = ((x - cx) * c + (z - cz) * s) / rx, ((z - cz) * c - (x - cx) * s) / rz; E = np.maximum(E, 1 - np.sqrt(u * u + v * v))
+    edge = np.minimum(S / 2 - np.abs(X), S / 2 - np.abs(Z)); E = np.minimum(E, (edge - 2600) / 9000 + (fbm(X, Z, 5000, 4, 5) - .5) * .3); land = sm(0., .16, E)
+    for cx, cz, r in [(1500, 13500, 2600), (-14500, -12200, 2400), (15500, -13500, 2800), (8000, 29000, 2500)]: E = E - .5 * np.exp(-((x - cx) ** 2 + (z - cz) ** 2) / r ** 2) # bays
+    for f in FIELDS: E = np.maximum(E, .3 - np.hypot(X - f[2], Z - f[3]) / (f[5] * .5 + 900) * .3 + .1)
+    land = sm(0., .16, E)
+    B = lambda cx, cz, rx, rz, a=0.: (lambda c, s: np.exp(-(((X - cx) * c + (Z - cz) * s) / rx) ** 2 - (((Z - cz) * c - (X - cx) * s) / rz) ** 2))(math.cos(a), math.sin(a))
+    mt = 1.0 * B(-1500, -26500, 13000, 3300, .05) + .95 * B(-24000, -23000, 5000, 4200) + .8 * B(20500, -22500, 6500, 3800, .3) + .55 * B(-4500, -21500, 2600, 3200) + .75 * B(-25500, 21000, 3600, 6500, .2) + .4 * B(5000, 25500, 5200, 2300) + .42 * B(24500, 21000, 2600, 3500) + .26 * B(2200, 3000, 2000, 1000) + .4 * B(-13000, -900, 1300, 800) + .4 * B(18200, 2300, 1500, 900) + .5 * B(-5200, 5600, 700, 500) + .5 * B(10500, -3600, 700, 500) + .5 * B(-20500, 3600, 800, 600) + .3 * B(-15500, 24500, 4000, 2200)
+    mt = np.clip(mt * (.75 + .5 * fbm(X, Z, 7000, 4, 31)), 0, 1.1); R = ridged(X + wx * .2, Z + wz * .2, 5200, 7, 41); hills = fbm(X + wx * .2, Z, 3400, 6, 61)
+    h = land * (7 + 95 * sm(.35, .8, hills) * (.35 + E) + 26 * sm(.05, .5, E)) + land * mt * (260 + 2150 * R * (.45 + .7 * mt)) + (fbm(X, Z, 420, 4, 71) - .5) * 12 * land
+    h = np.where(E > 0, np.maximum(h, .5), E * 120).astype(np.float32)
+    for code, name, cx, cz, hd, L, w, el, side in FIELDS:
+        d = (math.sin(math.radians(hd)), -math.cos(math.radians(hd))); ap = np.abs((X - cx) * d[0] + (Z - cz) * d[1]) - L / 2; lat = np.abs((X - cx) * d[1] - (Z - cz) * d[0]); lim = el + np.maximum(ap - 300, 0) * .028 + (np.maximum(lat - 500 - ap.clip(0) * .1, 0) * .012) ** 2 * 4 * (.6 + .8 * hills) + 25 * hills
+        q = 60.; h = np.where(h > 1, np.maximum(-q * np.logaddexp(-h / q, -np.maximum(lim, 4) / q), np.minimum(h, 1.)), h) # soft minimum
+    h = h.astype(np.float32); g = h.copy(); erode(g, N, 700000, 3); h = np.where(h > 0, np.maximum(g, .4), h); h = np.where(h > 0, .75 * h + .25 * gf(h, .8), h)
+    # rivers follow the largest streams
+    f = fill(h.astype(np.float64)); f += np.linspace(0, 1e-4, N * N).reshape(N, N); order = np.argsort(-f.ravel()).astype(np.int64); A, to = flow(f, order, N); A = A.reshape(N, N); sea = h <= 0
+    gy, gx = np.gradient(gf(h, 2)); sl = np.hypot(gx, gy) / (S / (N - 1)); rv = np.clip((np.log(A) - math.log(6500)) / 2.6, 0, 1) * (~sea) * (sl < .3); lake = ((f - h) > 3.5) & ~sea
+    from skimage.measure import label, regionprops
+    lb = label(lake); keep = np.zeros(lb.max() + 1, bool)
+    for p in regionprops(lb): keep[p.label] = p.area > 60
+    lake = keep[lb]; h = np.where(lake, f, h).astype(np.float32)
+    # airfields sit on level ground
+    keepout = np.zeros(h.shape, np.float32)
+    for code, name, cx, cz, hd, L, w, el, side in FIELDS:
+        d = np.array([math.sin(math.radians(hd)), -math.cos(math.radians(hd))]); t = np.clip((X - cx) * d[0] + (Z - cz) * d[1], -L / 2, L / 2); D = np.hypot(X - cx - t * d[0], Z - cz - t * d[1])
+        big = w > 50; k = sm(1900 if big else 1000, 750 if big else 420, D); h = h * (1 - k) + el * k
+        keepout = np.maximum(keepout, k)
+    lake &= keepout < .05; rv = rv * (keepout < .3); sea = h <= 0; dl = edt(~sea) * 32; h = np.where(sea, 0, np.where(keepout > .3, h, np.minimum(h, 1.2 + dl * .05 + np.maximum(0, dl - 60) ** 1.35 * .06))); h = np.maximum(h, 0)
+    np.savez('/tmp/w/t.npz', h=h.astype(np.float32), rv=rv.astype(np.float32), lake=lake, keep=keepout, sea=sea); print('land', 1 - sea.mean(), 'max', h.max(), 'lakes', lake.sum())
+    q = np.round((h + 10) * 16).astype(np.uint16); a = np.zeros(q.shape + (3,), np.uint8); a[..., 0] = q >> 8; a[..., 1] = q & 255; Image.fromarray(a).save(OUT + '/height.png')
+    gy, gx = np.gradient(h, 32.); l = np.clip(.55 - gx * .5 + gy * .5, 0, 1); p = np.stack([l * (90 + h * .06), l * (120 + h * .04), l * (60 + h * .07)], 2); p[sea] = (30, 60, 90); p[lake] = (60, 120, 180); p[rv > .1] = (60, 120, 200); im = Image.fromarray(np.clip(p, 0, 255).astype(np.uint8)); 
+    from PIL import ImageDraw
+    d = ImageDraw.Draw(im); c = lambda v: (v + S / 2) / 32
+    for f_ in FIELDS: a = math.radians(f_[4]); q = f_[5] / 2; d.line([c(f_[2] - math.sin(a) * q), c(f_[3] + math.cos(a) * q), c(f_[2] + math.sin(a) * q), c(f_[3] - math.cos(a) * q)], (255, 0, 0), 5)
+    for t in TOWNS: r = t[2] / 32; d.ellipse([c(t[0]) - r, c(t[1]) - r, c(t[0]) + r, c(t[1]) + r], outline=(255, 255, 0))
+    im.resize((1200, 1200)).save('/tmp/w/prev.png')
+
+M = 8192; PX = S / M; TILE = None
+def tilenoise():  # wrapped noise tiles, cheap to sample at any scale
+    global TILE
+    if TILE is None: r = np.random.default_rng(3); TILE = []; [TILE.append((lambda g: ((g - g.mean()) / g.std()).astype(np.float32))(gf(r.standard_normal((1024, 1024)), s, mode='wrap'))) for s in (1, 3)]
+    return TILE
+def tn(X, Z, scale, k=1, o=0): return map_coordinates(tilenoise()[k], [((Z / scale) + 37.3 * o) % 1024, ((X / scale) + 91.7 * o) % 1024], order=1, mode='wrap')
+def th(*a):  # integer hash to 0..1
+    k = 17
+    for i, v in enumerate(a): k = (k * 374761393 + v.astype(np.int64) * (668265263 + i * 2246822519)) & 0xffffffff
+    k = ((k ^ (k >> 13)) * 1274126177) & 0xffffffff; return ((k ^ (k >> 16)) & 0xffff) / 65535.
+
+def layout():
+    T = np.load('/tmp/w/t.npz'); h, sea, lake, rv, keep = T['h'], T['sea'], T['lake'], T['rv'], T['keep']; wat = sea | lake; r = np.random.default_rng(5)
+    H = lambda x, z: map_coordinates(h, [[(z + S / 2) / 32], [(x + S / 2) / 32]], order=1)[0]
+    gy, gx = np.gradient(gf(h, 1), 32.); sl = np.hypot(gx, gy); at = lambda a, x, z: a[int(np.clip((z + S / 2) / 32, 0, N - 1)), int(np.clip((x + S / 2) / 32, 0, N - 1))]
+    # airfield pavement
+    rw = []; taxi = []; apron = []; ex = []; ap = {}
+    for code, name, cx, cz, hd, L, w, el, side in FIELDS:
+        a = math.radians(hd); d = (math.sin(a), -math.cos(a)); n = (math.cos(a), math.sin(a)); P = lambda t, s: (round(cx + d[0] * t + n[0] * s, 1), round(cz + d[1] * t + n[1] * s, 1)); big = w > 50; sd = 1 if side != 'red' else -1; off = sd * (210 if big else 130)
+        num = lambda v: '%02d' % (round(((v - 13) % 360) / 10) or 36); q = L / 2; ap[code] = dict(name=name, x=cx, z=cz, side=side)
+        rw.append(dict(ap=code, w=w, surf='ASP', a=P(-q, 0), b=P(q, 0), na=num(hd), nb=num(hd + 180), ea=el, eb=el, da=0, db=0)); fl = [0, 1 if big else 0]; J = lambda *p: sum((list(P(*k)) for k in p), [])
+        taxi.append(fl + J((-q + 25, off), (q - 25, off))); xs = [-q + 25, -q * .45, 0, q * .45, q - 25] if big else [-q + 25, 0, q - 25]
+        for x in xs: taxi.append(fl + J((x, 0), (x, off)))
+        A, B = (420, 230) if big else (190, 120); o = off + sd * 20; apron.append(J((-A, o), (A, o), (A, o + sd * B), (-A, o + sd * B)))
+        hw, hl, hh = (62, 50, 17) if big else (36, 30, 10)
+        for x in np.arange(-A + hw * .7, A - hw * .5, hw * 1.35): y = o + sd * (B + 6); ex.append([hh] + J((x - hw / 2, y), (x + hw / 2, y), (x + hw / 2, y + sd * hl), (x - hw / 2, y + sd * hl)))
+        x = A + 50; y = o + sd * 60; ex.append([26 if big else 15] + J((x, y), (x + 9, y), (x + 9, y + sd * 9), (x, y + sd * 9))); ex.append([7] + J((x + 14, y - 5), (x + 60, y - 5), (x + 60, y + sd * 22), (x + 14, y + sd * 22)))
+    # roads along gentle ground
+    g = 512; hh_ = h[:2048:4, :2048:4]; cost = 1 + 60 * np.clip(sl[:2048:4, :2048:4], 0, 1) + 400 * (wat[:2048:4, :2048:4]) + 60 * (keep[:2048:4, :2048:4] > .97) + 30 * (rv[:2048:4, :2048:4] > .3); ix = lambda x, z: (int(np.clip((z + S / 2) / 128, 0, g - 1)), int(np.clip((x + S / 2) / 128, 0, g - 1))); pts = [(t[0], t[1]) for t in TOWNS] + [(f[2] + 700, f[3] + (500 if f[8] != 'red' else -500)) for f in FIELDS]; roads = []
+    grp = [[i for i, p in enumerate(pts) if p[1] > 9000], [i for i, p in enumerate(pts) if p[1] < -9000], [7, len(TOWNS) + 3]]
+    for G_ in grp:
+        E = sorted((math.dist(pts[a], pts[b]), a, b) for a in G_ for b in G_ if a < b); par = {i: i for i in G_}
+        def fnd(i):
+            while par[i] != i: i = par[i]
+            return i
+        for L, a, b in E:
+            if fnd(a) != fnd(b) or L < 9500 and r.random() < .35:
+                par[fnd(a)] = fnd(b); path, _ = route_through_array(cost, ix(*pts[a]), ix(*pts[b]), geometric=True); q = np.array(path, float)[:, ::-1] * 128 + 64 - S / 2
+                if len(q) > 6: q = np.stack([gf(np.repeat(q[:, k], 4), 5, mode='nearest') for k in (0, 1)], 1)
+                roads.append(q)
+    # towns: streets and buildings
+    big = []; small = []; streets = []; urb = np.zeros((2048, 2048), np.float32)
+    ok = lambda x, z, s=.16: abs(x) < S / 2 - 200 and abs(z) < S / 2 - 200 and not at(wat, x, z) and at(sl, x, z) < s and at(h, x, z) > 1.5 and at(keep, x, z) < .6 and at(rv, x, z) < .25
+    rd = np.concatenate(roads); 
+    for tx, tz, R, dens, nm in TOWNS:
+        a = r.random() * 1.5; ca, sa = math.cos(a), math.sin(a); bw, bl = 88, 140; city = R > 1500
+        for i in range(-int(R / bw) - 1, int(R / bw) + 2):
+            for j in range(-int(R / bl) - 1, int(R / bl) + 2):
+                u, v = i * bw, j * bl; d = math.hypot(u, v) / R * (.8 + .5 * r.random())
+                if d > 1: continue
+                W = lambda u, v: (tx + u * ca - v * sa, tz + u * sa + v * ca); c = W(u + bw / 2, v + bl / 2)
+                if not ok(*c): continue
+                streets += [(W(u, v), W(u + bw, v)), (W(u, v), W(u, v + bl)), (W(u + bw, v), W(u + bw, v + bl)), (W(u, v + bl), W(u + bw, v + bl))]; urb[int((c[1] + S / 2) / 32), int((c[0] + S / 2) / 32)] += 1.
+                if d < .34 * dens and r.random() < .92:
+                    k = r.random(); hh = (14 + 26 * r.random() * (1 - d) + (22 if city and d < .16 and r.random() < .3 else 0)) if city else 10 + 8 * r.random()
+                    if k < .5: big.append((*c, bw * .68, bl * .72, a, hh))
+                    else:
+                        for q in (-1, 1): big.append((*W(u + bw / 2, v + bl / 2 + q * bl * .22), bw * .66, bl * .34, a, hh * (.7 + .5 * r.random())))
+                elif d < .8 and r.random() < .07: big.append((*c, 40 + 30 * r.random(), 60 + 50 * r.random(), a, 8 + 5 * r.random()))
+                else:
+                    for q in (0, 1):
+                        for t in np.arange(12, bl - 8, 19 + 10 * d):
+                            if r.random() < .82 * dens ** .5: p = W(u + (17 if q else bw - 17) + r.normal() * 1.5, v + t); small.append((*p, 9 + 5 * r.random(), 9 + 4 * r.random(), a + (math.pi / 2 if r.random() < .3 else 0), 5 + 4 * r.random()))
+    for _ in range(5200):  # farms, mostly near roads
+        q = rd[r.integers(len(rd))]; s_ = 60 + abs(r.normal()) * 900; b = r.random() * 6.28; x, z = q[0] + math.cos(b) * s_, q[1] + math.sin(b) * s_
+        if ok(x, z, .12) and at(h, x, z) < 320:
+            a = r.random() * 3; small.append((x, z, 10, 13, a, 6.5))
+            if r.random() < .6: small.append((x + 26 * math.cos(a), z + 26 * math.sin(a), 11, 24, a, 7))
+    # military sites: kind, side, x, z, heading
+    sites = []
+    def put(kind, side, x, z, hd=0, water=False):
+        for k in range(400):
+            q = 14 * math.sqrt(k) * 3; b = k * 2.4; X, Z_ = x + q * math.cos(b), z + q * math.sin(b)
+            if (at(sea, X, Z_) if water else (not at(wat, X, Z_) and at(sl, X, Z_) < .14 and at(rv, X, Z_) < .15 and at(h, X, Z_) > 2 and all(math.dist((X, Z_), s[2:4]) > 45 for s in sites))): sites.append([kind, side, round(X, 1), round(Z_, 1), hd]); return
+    def group(side, x, z, kinds, sp=130, hd=0):
+        for i, k in enumerate(kinds): c = math.ceil(math.sqrt(len(kinds))); put(k, side, x + (i % c - c / 2) * sp + r.normal() * 22, z + (i // c - c / 2) * sp + r.normal() * 22, hd + round(r.normal() * 14))
+    group('red', 900, -100, ['tank', 'tank', 'aa', 'tank', 'truck', 'tank', 'truck', 'aa', 'tank'], 120, 150); group('red', 4700, 1900, ['tank', 'gun', 'aa', 'gun', 'truck'], 110, 180)
+    group('red', 6200, -13600, ['fuel', 'fuel', 'depot', 'fuel', 'aa', 'depot', 'sam', 'depot'], 150, 90); group('red', -7800, -11800, ['bunker', 'gun', 'gun', 'aa', 'gun', 'bunker'], 150, 180); group('red', 15800, -9400, ['radar', 'aa', 'sam', 'truck', 'depot'], 130, 180); group('red', -17800, -12500, ['tank', 'truck', 'tank', 'tank', 'aa', 'truck'], 110, 160)
+    group('red', 5200, -19800, ['aa', 'aa', 'sam', 'fuel'], 420, 90); group('red', -15300, -15300, ['aa', 'aa'], 400, 90); put('radar', 'red', 11000, -3700)
+    for i, (k, x, z) in enumerate([('destroyer', 9500, -8300), ('cargo', 8200, -8900), ('cargo', 10800, -9000), ('destroyer', -3500, -8800), ('cargo', -5000, -9400), ('cargo', -2200, -9600)]): put(k, 'red', x, z, 265 if i < 3 else 95, True)
+    group('blue', -5600, 20000, ['aa', 'aa', 'fuel'], 420, 0); group('blue', -18200, 13700, ['aa', 'aa'], 300, 0); group('blue', 14000, 22300, ['aa', 'aa'], 400, 0); put('destroyer', 'blue', -9000, 8800, 80, True); put('destroyer', 'blue', 7500, 9200, 280, True); group('blue', 3400, 2700, ['tank', 'tank', 'aa', 'tank', 'truck'], 110, 330)
+    print('big', len(big), 'small', len(small), 'roads', len(roads), 'sites', len(sites))
+    def pack(raw, name): b = np.frombuffer(np.uint32(len(raw)).tobytes() + raw, np.uint8); w = max(16, int(math.ceil(math.sqrt(len(b) / 3)))); k = int(math.ceil(len(b) / 3 / w)); a = np.zeros(w * k * 3, np.uint8); a[:len(b)] = b; Image.fromarray(a.reshape(k, w, 3)).save(name)
+    b = np.array([v for v in big if ok(v[0], v[1], .2)]); a = np.c_[(b[:, :2] + S / 2) / S * 65535, b[:, 2] * 10, b[:, 3] * 10, (b[:, 4] % math.pi) / math.pi * 65535, b[:, 5] * 10]; pack(np.clip(a, 0, 65535).astype(np.uint16).tobytes(), OUT + '/bld/big.png')
+    c = np.array([v for v in small if ok(v[0], v[1], .2)]); cell = S / 16; ij = np.floor((c[:, :2] + S / 2) / cell).astype(int); D = np.zeros(len(c), dtype=[('x', '<u2'), ('z', '<u2'), ('w', 'u1'), ('l', 'u1'), ('r', 'u1'), ('h', 'u1')]); f = ((c[:, :2] + S / 2) / cell - ij) * 65535; D['x'], D['z'] = np.clip(f, 0, 65535).T; D['w'] = c[:, 2] * 2; D['l'] = c[:, 3] * 2; D['r'] = (c[:, 4] % math.pi) / math.pi * 255; D['h'] = c[:, 5] * 4; cells = []
+    for y in range(16):
+        row = []
+        for x in range(16): q = (ij[:, 0] == x) & (ij[:, 1] == y); t = r.permutation(D[q]).tobytes() if q.any() else b''; row.append(t); t and cells.append(f'{x}_{y}')
+        if any(row): pack(np.array([len(t) // 8 for t in row], np.uint32).tobytes() + b''.join(row), f'{OUT}/bld/r{y}.png')
+    json.dump(dict(size=S, name='Tarrow Isles', airports=ap, runways=rw, taxi=taxi, apron=apron, ex=ex, cells=cells, sites=sites, towns=[[t[4], t[0], t[1]] for t in TOWNS]), open(OUT + '/world.json', 'w'), separators=(',', ':'))
+    np.savez('/tmp/w/l.npz', roads=np.array([len(q) for q in roads]), rp=rd, st=np.array(streets, np.float32), urb=np.clip(gf(urb, 3.2) * 9, 0, 1))
+
+def strip(k):
+    from PIL import ImageDraw
+    n = 1024; T = np.load('/tmp/w/t.npz'); Lz = np.load('/tmp/w/l.npz'); v = (np.arange(M) + .5) * PX - S / 2; X, Z = np.meshgrid(v, v[k * n:(k + 1) * n]); X = X.astype(np.float32); Z = Z.astype(np.float32); co = [(Z + S / 2) / 32, (X + S / 2) / 32]; up = lambda a, o=1: map_coordinates(a.astype(np.float32), co, order=o, mode='nearest', prefilter=o > 1)
+    f1 = tn(X, Z, 9, 0); f2 = tn(X, Z, 31, 1, 1); f3 = tn(X, Z, 120, 1, 2); f4 = tn(X, Z, 420, 1, 3); f5 = tn(X, Z, 60, 1, 4)
+    sea, lake = T['sea'], T['lake']; sd = lambda m: (edt(~m) - edt(m)).clip(-60, 60) * 32; ds = up(gf(sd(sea), .7)) + f2 * 7 + f3 * 5; dl = up(gf(sd(lake), .8)) + f2 * 5; h = up(T['h']); gy, gx = np.gradient(gf(T['h'], .7), 32.); s = up(np.hypot(gx, gy)) + f2 * .015; rv = up(T['rv']); keep = up(T['keep']) + (f3 * .1 + f4 * .16) * (up(T['keep']) < .97); urb = up(Lz['urb']) ; urb = np.clip(urb * (1 + f3 * .25) + f2 * .05 * (urb > .05), 0, 1); north = sm(4000, -9000, Z + f4 * 900)
+    C = lambda *c: np.array(c, np.float32); mix = lambda a, b, t: a + (b - a) * t[..., None]
+    c = mix(C(98, 112, 58) + 0 * f1[..., None], C(126, 124, 74), sm(-.6, 1.3, f3 + f5 * .4)); c = mix(c, C(112, 110, 78), north * .6); c = mix(c, C(146, 134, 92), sm(.8, 2, f5) * .5)
+    # farmland: patches of rotated plots
+    cs = 2100.; ci, cj = np.floor(X / cs), np.floor(Z / cs); bd = np.full(X.shape, 1e9, np.float32); bid = np.zeros(X.shape, np.float64); 
+    for a in (-1, 0, 1):
+        for b in (-1, 0, 1): i, j = ci + a, cj + b; d = (X + f3 * 60 - (i + .15 + .7 * th(i, j)) * cs) ** 2 + (Z + f5 * 40 - (j + .15 + .7 * th(j, i + 99)) * cs) ** 2; q = d < bd; bd = np.where(q, d, bd); bid = np.where(q, i * 1009 + j, bid)
+    an = th(bid) * 3.14; fw = 110 + 170 * th(bid + 7); fl = 200 + 320 * th(bid + 13); u = (X * np.cos(an) + Z * np.sin(an)) / fw; iu = np.floor(u); w = (Z * np.cos(an) - X * np.sin(an)) / fl + th(iu, bid) ; iw = np.floor(w); crop = th(iu, iw, bid); e = np.minimum(np.minimum(u - iu, 1 - u + iu) * fw, np.minimum(w - iw, 1 - w + iw) * fl)
+    pal = np.array([(184, 164, 102), (162, 142, 88), (92, 118, 58), (74, 100, 48), (124, 102, 74), (108, 128, 68), (142, 136, 80), (196, 184, 92)], np.float32); pal = pal * .62 + np.array([116, 122, 74]) * .38; fc = pal[np.minimum((crop * 7.25).astype(int), 7)] * (.93 + .14 * th(iw, iu)[..., None]); fc = fc + (np.sin((X * np.cos(an) + Z * np.sin(an)) * .32) * 3)[..., None]
+    fm = sm(.1, .055, s) * sm(230, 130, h) * sm(120, 260, ds) * sm(40, 90, dl) * (1 - sm(.1, .5, urb)) * sm(-.55, -.25, f4 + .3 - north * .75) * (keep < .35); fm = (fm > .5).astype(np.float32); hedge = sm(9, 4, e) * fm * (th(iu, bid) > .3)
+    forest = sm(.12, .5, tn(X, Z, 260, 1, 7) + f3 * .45 + f5 * .2 + sm(.07, .22, s) * 1.1 + north * .15 - .45) * sm(1150, 850, h + f3 * 60) * sm(.85, .6, s) * sm(40, 90, ds) * sm(5, 25, dl) * (1 - sm(.05, .3, urb)) * (keep < .25) * (1 - fm)
+    c = mix(c, fc, fm); c = mix(c, C(52, 68, 36), hedge * .8); fcx = mix(C(50, 66, 34) + 0 * f1[..., None], C(38, 56, 38), north); c = mix(c, fcx + (f1 * 7 + f2 * 5)[..., None], forest)
+    al = sm(700, 1300, h + f3 * 80); c = mix(c, C(134, 128, 104), al * .8 * (1 - forest)); rock = sm(.42, .72, s + f2 * .05 + f1 * .02 + al * .12); c = mix(c, C(122, 114, 104) + (f1 * 9 + f2 * 9)[..., None], rock); snow = sm(1350, 1650, h + f3 * 110 + f2 * 40) * sm(1.15, .75, s); c = mix(c, C(236, 240, 246), snow * .95)
+    c = mix(c, C(196, 180, 142), sm(75, 25, ds + f2 * 12) * sm(.3, .12, s) * (1 - rock) * .95); c = mix(c, C(118, 118, 98) + (f1 * 10 + f2 * 8)[..., None], sm(.15, .8, urb) * .6); c = mix(c, C(108, 120, 66), sm(.4, 1., keep) * .8)
+    # roads and streets, drawn at double size for clean edges
+    im = Image.new('L', (M, n)); d = ImageDraw.Draw(im); q = lambda p: ((p[0] + S / 2) / PX, (p[1] + S / 2) / PX - k * n); a = 0; r2 = Image.new('L', (M, n)); d2 = ImageDraw.Draw(r2)
+    for a_, b_ in Lz['st']: p1, p2 = q(a_), q(b_); (min(p1[1], p2[1]) < n and max(p1[1], p2[1]) >= 0) and d2.line([p1, p2], 255, 1)
+    for L in Lz['roads']: d.line([q(p) for p in Lz['rp'][a:a + L]], 255, 2); a += L
+    dry = (ds > 8) & (dl > 4) & (rv < .8); c = mix(c, C(84, 84, 84), np.array(r2) / 255. * .85 * dry); c = mix(c, C(150, 144, 130), np.array(im) / 255. * .85 * (keep < .9) * (ds > 0))
+    c = c * (1 + f1 * .035 + f2 * .03 + f4 * .02)[..., None]; river = sm(.25, .6, rv + f2 * .04) * (ds > 0); c = mix(c, C(44, 70, 66), river); c = mix(c, C(26, 58, 72), sm(3, -6, dl))
+    deep = sm(0, -900, ds + f3 * 90); wc = mix(C(66, 132, 128) + 0 * f1[..., None], C(14, 50, 74), deep ** .55); c = mix(c, wc, sm(4, -8, ds)); np.save(f'/tmp/w/c{k}.npy', np.clip(c, 0, 255).astype(np.uint8))
+    m = np.stack([np.maximum(sm(4, -4, ds), np.maximum(sm(3, -3, dl), river * (s < .12) * sm(.35, .6, rv))), np.clip(forest * .95 + hedge * .5, 0, 1) * dry, np.clip(urb * 1.2, 0, 1) * dry], 2); np.save(f'/tmp/w/m{k}.npy', (m.reshape(n // 2, 2, M // 2, 2, 3).mean((1, 3)) * 255).astype(np.uint8))
+def paint():
+    from multiprocessing import Pool
+    tilenoise()
+    with Pool(4) as p: p.map(strip, range(8), chunksize=1)
+def _save(j): L, x, y = j; a = np.load(f'/tmp/w/lv{L}.npy', mmap_mode='r'); Image.fromarray(np.array(a[y * 1024:y * 1024 + 1024, x * 1024:x * 1024 + 1024])).save(f'{OUT}/img/{L}_{x}_{y}.webp', quality=[84, 82, 78, 70][L], method=4)
+def tiles():
+    from multiprocessing import Pool
+    a = np.concatenate([np.load(f'/tmp/w/c{k}.npy') for k in range(8)]); Image.fromarray(np.concatenate([np.load(f'/tmp/w/m{k}.npy') for k in range(8)])).save(OUT + '/mask.webp', quality=86, method=4)
+    for L in (3, 2, 1, 0):
+        np.save(f'/tmp/w/lv{L}.npy', a); n = len(a) // 2; a = a.reshape(n, 2, n, 2, 3).astype(np.uint16).sum((1, 3)); a = (a // 4).astype(np.uint8)
+    with Pool(4) as p: p.map(_save, [(L, x, y) for L in range(4) for x in range(1 << L) for y in range(1 << L)])
+if __name__ == '__main__':
+    for step in (sys.argv[2:] or ['terrain', 'layout', 'paint', 'tiles']): globals()[step]()
