@@ -19,6 +19,12 @@ The menu has five sections, and the aircraft stands in a 3D hangar behind them.
 
 The figures come from the flight model. Country, first flight, crew and engine names are commonly quoted facts that were not checked one by one.
 
+## Airfields and carrier
+
+- Every airfield has hangars, a tower, parked aircraft, vehicles, signs, windsocks, holding points and floodlights. On the San Francisco Bay map the runways, aprons and building outlines are real, but the towers, fuel tanks and parked aircraft are placed by the program
+- **Parked start**: green lights lead from the stand to the chosen runway
+- **Aircraft carrier**: 11 aircraft can use it. The ship lies still with its bow into the wind. The catapult fires at full power, and four wires stop you on landing. The hook is simplified: it is down whenever the gear is
+
 ## Combat
 
 Pick a military aircraft and the Tarrow Isles, then a mission: a full battle, a dogfight or a ground attack. You have three aircraft. Computer pilots fly the same physics as you do, and come in three skill levels.
@@ -106,6 +112,7 @@ Gamepads, joysticks and touch screens also work. The full list is under Controls
 - `js/effects.js`: contrails, vapour, dust, spray and lightning; `js/cameras.js`: every view; `js/replay.js`: the replay; `js/aero.js`: handling worked out from each aircraft's shape
 - `js/shock.js`: vapour cone, Mach cone and sonic boom; `js/units.js`: units for every readout
 - `js/menu.js`: the menu sections; `js/hangar.js`: the 3D hangar; `js/props.js`: vehicles and equipment; `js/specs.js`: facts and figures for the aircraft cards; `js/loadout.js`: configuration and the weapons under the wings
+- `js/airfield.js`: buildings, parked aircraft, signs and taxi routes; `js/carrier.js`: the carrier, its catapult and wires
 - `js/thumbs.js` and `assets/hangar/`: the aircraft pictures in the menu. After changing an aircraft's shape, redraw them with `tools/thumbs.mjs`
 - `js/main.js`: menu, input, cameras, callouts and the approach logic
 - `test/loadout.test.mjs`: cards and weapon loads of every aircraft; `test/flight.test.mjs`: takeoff, handling and automatic landing in every aircraft; `test/handling.test.mjs`: turns, stalls, failures and runway state; `test/performance.test.mjs`: climb, top speed, ceiling and stall against the published figures in `test/reference.mjs`. Run `npm install`, then `npm test`
