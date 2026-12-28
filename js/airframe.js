@@ -31,7 +31,7 @@ function mark(g, k, x, y, R) { // national markings
     case 'bal': for (const [a, f] of [[R * .52, '#e4e4de'], [R * .3, '#15171a']]) { g.fillStyle = f; const l = R * (f[1] === 'e' ? 1 : .98); g.fillRect(x - l, y - a / 2, l * 2, a); g.fillRect(x - a / 2, y - l, a, l * 2); } break;
   }
 }
-const tex = c => { const t = new T.CanvasTexture(c); t.flipY = false; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
+const tex = c => { const t = new T.CanvasTexture(c); t.flipY = false; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 16; return t; };
 
 // Canvas wrapped round the fuselage. Drawing works in metres from the nose and in height, -1 at the belly to 1 on top.
 function skin(s, r, info) {

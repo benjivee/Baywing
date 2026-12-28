@@ -79,6 +79,8 @@ gl_FragColor=vec4(pow(clamp(1.-o/float(AON)*1.15,0.,1.),1.3));}` }); this.aoS = 
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 vec3 stars(vec3 d){if(d.y<0.)return vec3(0);vec3 a=abs(d);vec2 u=a.y>a.x&&a.y>a.z?d.xz/a.y:a.x>a.z?d.yz/a.x+7.:d.xy/a.z+13.;u*=170.;vec2 c=floor(u);float h=h21(c);if(h<.985)return vec3(0);vec2 o=vec2(h21(c+1.),h21(c+2.));float r=length(fract(u)-.2-.6*o);return vec3(.8,.88,1.)*smoothstep(.22,.0,r)*pow(h21(c+3.),4.)*1.3*smoothstep(0.,.25,d.y);}
 void main(){vec3 rd=ray(vUv);vec4 s=texture2D(tC,vUv);float z=texture2D(tD,vUv).r,t=1e6;vec3 c=s.rgb;
+// Along the skyline a pixel can hold some land and still count as sky. That land needs its haze too, or the ridge turns into steps.
+if(z>=1.&&s.a>.003){vec2 e=1./vec2(textureSize(tD,0));for(int y=-1;y<2;y++)for(int x=-1;x<2;x++)z=min(z,texture2D(tD,vUv+e*vec2(x,y)).r);}
 if(z<1.){t=ldist(z)/max(dot(rd,ray(vec2(.5))),.05);if(uAo>.5&&t<420.){vec2 a=1./vec2(textureSize(tAo,0));float o=(texture2D(tAo,vUv+a*vec2(-1.,-1.)).r+texture2D(tAo,vUv+a*vec2(1.,-1.)).r+texture2D(tAo,vUv+a*vec2(-1.,1.)).r+texture2D(tAo,vUv+a).r)*.15+(texture2D(tAo,vUv+a*vec2(2.3,.7)).r+texture2D(tAo,vUv+a*vec2(-.7,2.3)).r+texture2D(tAo,vUv+a*vec2(-2.3,-.7)).r+texture2D(tAo,vUv+a*vec2(.7,-2.3)).r)*.1;c*=mix(1.,o,smoothstep(420.,200.,t));}
 vec3 tr,air=fogC(rd)+uNight*vec3(.0018,.0022,.004);
 // On the outline of something near, a pixel holds a share of the far scene. That share gets the haze of its own distance.
@@ -97,13 +99,27 @@ float w=6.28319*D/n,dx=abs(fract(u)-.5-(r1-.72)*.9)*w,dy=abs(fract(v)-.5)*L,dd=D
 c+=sum*(uAmb+uSunC*.012+.012*uNight)*(uSnow*.75+uRain*.5)*(1.-.45*smoothstep(60.,200.,sp));}
 gl_FragColor=vec4(min(c,vec3(200.)),1.);}` }); this.compS = quad(this.compMat);
     // The last pass runs at the size of the screen: smooth edges, sharpen, glow, film curve
-    this.finU = { tS: { value: null }, tBl: { value: null }, uExp: this.expU = { value: 1 }, uGrey: { value: 0 }, uSeed: { value: 0 }, uWarm: { value: 0 }, uSunP: { value: new T.Vector4(0, 0, 0, 1.8) }, uDrop: { value: new T.Vector3() } }; this.compU.uExp = this.expU; this.compU.uGrey = this.finU.uGrey;
+    this.finU = { tS: { value: null }, tBl: { value: null }, uExp: this.expU = { value: 1 }, uGrey: { value: 0 }, uSeed: { value: 0 }, uWarm: { value: 0 }, uSunP: { value: new T.Vector4(0, 0, 0, 1.8) }, uDrop: { value: new T.Vector3() }, uOut: { value: new T.Vector2(1, 1) } }; this.compU.uExp = this.expU; this.compU.uGrey = this.finU.uGrey;
     this.finMat = new T.ShaderMaterial({ depthTest: false, depthWrite: false, vertexShader: VS, uniforms: this.finU, fragmentShader: `varying vec2 vUv;uniform sampler2D tS,tBl;uniform float uExp,uGrey,uSeed,uWarm;uniform vec4 uSunP;uniform vec3 uDrop;
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 ${FILM}
-vec3 S(vec2 u){return texture2D(tS,u).rgb;}float B(vec3 c){return sqrt(min(dot(c,vec3(.3,.6,.1))*uExp,1.5));}
-vec3 clean(vec2 uv){vec2 px=1./vec2(textureSize(tS,0));vec3 m=S(uv),A=S(uv+vec2(-.75,-.75)*px),C=S(uv+vec2(.75,-.75)*px),D=S(uv+vec2(-.75,.75)*px),E=S(uv+vec2(.75,.75)*px);float a=B(A),b=B(C),c=B(D),d=B(E),e=B(m),lo=min(e,min(min(a,b),min(c,d))),hi=max(e,max(max(a,b),max(c,d)));
-vec3 mn=min(m,min(min(A,C),min(D,E))),mx=max(m,max(max(A,C),max(D,E)));float edge=smoothstep(max(.04,hi*.12),max(.09,hi*.26),hi-lo);vec3 sharp=clamp(m+(m-(A+C+D+E)*.25)*.85,mn,mx);if(edge<=0.)return sharp;
+uniform vec2 uOut;
+#ifdef OVER
+// More was drawn than is shown: average all of it, with very bright points held back so that they do not make steps on an edge
+vec3 S(vec2 u){vec2 o=.25/uOut;vec3 s=vec3(0.);float w=0.;for(int i=0;i<4;i++){vec3 c=texture2D(tS,u+o*vec2(i<2?-1.:1.,i%2==0?-1.:1.)).rgb;float k=1./(1.+max(c.r,max(c.g,c.b))*uExp);s+=c*k;w+=k;}return s/w;}
+#else
+vec3 S(vec2 u){return texture2D(tS,u).rgb;}
+#endif
+float B(vec3 c){return sqrt(min(dot(c,vec3(.3,.6,.1))*uExp,1.5));}
+vec3 clean(vec2 uv){vec2 px=max(1./vec2(textureSize(tS,0)),1./uOut);vec3 m=S(uv),A=S(uv+vec2(-.75,-.75)*px),C=S(uv+vec2(.75,-.75)*px),D=S(uv+vec2(-.75,.75)*px),E=S(uv+vec2(.75,.75)*px);float a=B(A),b=B(C),c=B(D),d=B(E),e=B(m),lo=min(e,min(min(a,b),min(c,d))),hi=max(e,max(max(a,b),max(c,d)));
+vec3 mn=min(m,min(min(A,C),min(D,E))),mx=max(m,max(max(A,C),max(D,E)));float edge=smoothstep(max(.04,hi*.12),max(.09,hi*.26),hi-lo);
+#ifdef STEADY
+// The frames before have smoothed the edges already. Sharpen texture, but leave outlines soft.
+vec3 sharp=clamp(m+(m-(A+C+D+E)*.25)*(1.1-.95*edge),mn,mx);edge*=.6;
+#else
+vec3 sharp=clamp(m+(m-(A+C+D+E)*.25)*.85,mn,mx);
+#endif
+if(edge<=0.)return sharp;
 vec2 dir=vec2(c+d-a-b,a+c-b-d);dir=clamp(dir/(min(abs(dir.x),abs(dir.y))+max((a+b+c+d)*.03,.008)),-6.,6.)*px;vec3 n=.5*(S(uv-dir/6.)+S(uv+dir/6.)),f=n*.5+.25*(S(uv-dir*.5)+S(uv+dir*.5));float q=B(f);return mix(sharp,q<lo||q>hi?n:f,edge);}
 // Rain on the canopy: beads that creep up and back with the airflow and bend the view behind them
 vec2 bead(vec2 u,float n,float sp){u.x*=uSunP.w;u*=n;u.y-=uDrop.y*sp;vec2 i=floor(u),f=fract(u)-.5;float r=h21(i+n);if(r>uDrop.x)return vec2(0.);vec2 o=(vec2(h21(i+3.),h21(i+7.))-.5)*.6;vec2 d=f-o;d.y*=mix(1.,.45,uDrop.z);float R=.10+.2*fract(r*37.),l=length(d);return l<R?d/R*sqrt(max(0.,1.-l/R))*.9:vec2(0.);}
@@ -122,17 +138,32 @@ float h(vec2 v){return fract(sin(dot(v,vec2(12.9,78.2)))*43758.5);}float n(vec2 
 void main(){vec2 uv=vUv,A=vec2(uAsp,1.);float z=texture2D(tD,uv).r,t=ldist(z);
 for(int i=0;i<2;i++){if(uHk[i].x<=0.||t<uHk[i].z)continue;vec2 b=(uH[i].zw-uH[i].xy)*A,a=(vUv-uH[i].xy)*A;float k=clamp(dot(a,b)/max(dot(b,b),1e-8),0.,1.),d=length(a-b*k)/(uHk[i].y*(1.+1.8*k));if(d>=1.)continue;float s=26./max(uHk[i].y*60.,.6);vec2 q=a*s*2.2/max(uHk[i].y*8.,.05)*.12;q-=normalize(b+1e-6)*uTime*7.;uv+=(vec2(n(q),n(q+19.))-.5)*uHk[i].x*(1.-d)*(1.-k)*min(uHk[i].y*.35,.012);}
 if(uMb+uDof<=0.){gl_FragColor=texture2D(tS,uv);return;}
-z=texture2D(tD,uv).r;t=ldist(z);vec3 P=wp(uv,min(z,.9999999));if(distance(P,uFoc.xyz)<uFoc.w){gl_FragColor=texture2D(tS,uv);return;}
+z=texture2D(tD,uv).r;t=ldist(z);vec3 P=wp(uv,min(z,.9999999));bool on=distance(P,uFoc.xyz)<uFoc.w;vec2 e=1./vec2(textureSize(tD,0));for(int i=0;i<8&&!on;i++){vec2 q=uv+e*(i<4?vec2(i==0?1.:i==1?-1.:0.,i==2?1.:i==3?-1.:0.):vec2(i%2==0?1.:-1.,i<6?1.:-1.));on=distance(wp(q,min(texture2D(tD,q).r,.9999999)),uFoc.xyz)<uFoc.w;}if(on){gl_FragColor=texture2D(tS,uv);return;}
 vec4 c=uPv*vec4(P,1.);vec2 v=c.w>0.?(uv-(c.xy/c.w*.5+.5))*uMb:vec2(0.);float l=length(v);v*=min(1.,.035/max(l,1e-6));float f=distance(uFoc.xyz,uCam),C=uDof*min(abs(t-f)/t,1.)*.0055;
 if(length(v)*900.<.8&&C*900.<.5){gl_FragColor=texture2D(tS,uv);return;}
 float j=fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))),w=0.;vec3 s=vec3(0.);
 for(int i=0;i<N;i++){float k=(float(i)+j)/float(N),a=float(i)*2.39996+j*6.28;vec2 u=uv+v*(k-.5)+vec2(cos(a),sin(a))*sqrt(k)*C/A;float q=texture2D(tD,u).r,g=ldist(q)<min(t*.6,f+uFoc.w)&&t>f+uFoc.w?.02:1.;s+=min(texture2D(tS,u).rgb,vec3(30.))*g;w+=g;}
 gl_FragColor=vec4(s/w,1.);}` }); this.cinS = quad(this.cinMat);
+    // Each frame is drawn from a point shifted by a part of a pixel and added to the frames before it. Thin and distant things get many more samples that way.
+    // Two motions are followed: the world past the camera, and the aircraft being flown (a sphere around it, uAc).
+    this.taaU = { tS: { value: null }, tH: { value: null }, tD: D.tD, uNF: D.uNF, uRay: { value: new T.Matrix4() }, uNow: { value: new T.Matrix4() }, uWas: { value: new T.Matrix4() }, uWasA: { value: new T.Matrix4() }, uAc: { value: new T.Vector4() }, uKeepT: { value: 0 }, uExp: this.expU };
+    this.taaS = quad(new T.ShaderMaterial({ depthTest: false, depthWrite: false, vertexShader: VS, uniforms: this.taaU, fragmentShader: `varying vec2 vUv;uniform sampler2D tS,tH,tD;uniform mat4 uRay,uNow,uWas,uWasA;uniform vec4 uAc;uniform float uKeepT,uExp;
+vec3 pk(vec3 c){c=max(c,0.)*uExp;c/=1.+max(c.r,max(c.g,c.b));return vec3(dot(c,vec3(.25,.5,.25)),c.r-c.b,dot(c,vec3(-.25,.5,-.25)));}
+vec3 up(vec3 y){float t=y.x-y.z;vec3 c=max(vec3(t+y.y*.5,y.x+y.z,t-y.y*.5),0.);return c/max(1.-max(c.r,max(c.g,c.b)),.004)/uExp;}
+vec3 his(vec2 u,vec2 n){vec2 p=u*n,c=floor(p-.5)+.5,f=p-c,a=f*(-.5+f*(1.-.5*f)),b=1.+f*f*(-2.5+1.5*f),d=f*(.5+f*(2.-1.5*f)),e=f*f*(-.5+.5*f),m=b+d;vec2 A=(c-1.)/n,M=(c+d/m)/n,E=(c+2.)/n;
+float w0=m.x*a.y,w1=a.x*m.y,w2=m.x*m.y,w3=e.x*m.y,w4=m.x*e.y;return max((texture2D(tH,vec2(M.x,A.y)).rgb*w0+texture2D(tH,vec2(A.x,M.y)).rgb*w1+texture2D(tH,M).rgb*w2+texture2D(tH,vec2(E.x,M.y)).rgb*w3+texture2D(tH,vec2(M.x,E.y)).rgb*w4)/(w0+w1+w2+w3+w4),0.);}
+void main(){vec2 n=vec2(textureSize(tS,0)),px=1./n;vec3 c=pk(texture2D(tS,vUv).rgb);if(uKeepT<=0.){gl_FragColor=vec4(texture2D(tS,vUv).rgb,1.);return;}
+vec3 m=vec3(0.),q=vec3(0.),lo=vec3(9.),hi=vec3(-9.);float z=1.;vec2 zu=vUv;for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec2 u=vUv+vec2(x,y)*px;vec3 v=pk(texture2D(tS,u).rgb);m+=v;q+=v*v;lo=min(lo,v);hi=max(hi,v);float k=texture2D(tD,u).r;if(k<z){z=k;zu=u;}}
+m/=9.;vec3 sd=sqrt(max(q/9.-m*m,0.));vec4 h=uRay*vec4(zu*2.-1.,min(z,.9999999)*2.-1.,1.);vec3 P=h.xyz/h.w;bool own=distance(P,uAc.xyz)<uAc.w;vec4 a=uNow*vec4(P,1.),b=(own?uWasA:uWas)*vec4(P,1.);vec2 mv=(a.xy/a.w-b.xy/b.w)*.5,u=vUv-mv;
+if(b.w<=0.||any(lessThan(u,vec2(0.)))||any(greaterThan(u,vec2(1.)))){gl_FragColor=vec4(texture2D(tS,vUv).rgb,1.);return;}
+vec3 H=pk(his(u,n)),e=max(sd*1.25,vec3(1e-4)),A=max(lo,m-e),B=min(hi,m+e),o=.5*(A+B),r=max(.5*(B-A),vec3(1e-5)),d=H-o,s=abs(d)/r;H=o+d/max(1.,max(s.x,max(s.y,s.z)));
+float K=uKeepT*mix(1.,.9,smoothstep(2.,30.,length(mv*n)));gl_FragColor=vec4(up(mix(c,H,K)),1.);}` }));
     // Glow in five sizes: shrink step by step, then add each back onto the next larger
     this.blU = { t: { value: null }, uUp: { value: 0 } }; const bl = (blend) => quad(new T.ShaderMaterial({ depthTest: false, depthWrite: false, vertexShader: VS, uniforms: this.blU, ...(blend ? { blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor } : {}), fragmentShader: `varying vec2 vUv;uniform sampler2D t;uniform int uUp;void main(){vec2 p=1./vec2(textureSize(t,0));vec3 c=vec3(0.);if(uUp==0){c=min(texture2D(t,vUv).rgb,vec3(60.))*.2;for(int i=0;i<4;i++)c+=min(texture2D(t,vUv+(vec2(float(i&1),float(i>>1))*2.-1.)*p).rgb,vec3(60.))*.2;}else{for(int y=-1;y<2;y++)for(int x=-1;x<2;x++)c+=texture2D(t,vUv+vec2(x,y)*p).rgb*float((2-abs(x))*(2-abs(y)))/16.;c*=.62;}gl_FragColor=vec4(c,1.);}` })); this.blS = bl(false); this.upS = bl(true);
   }
   // What the lens sees: F is the flight that the camera follows, ac its model. Called just before render.
   lens(F, ac, cam, view, dt) {
+    this.own = F; this.shot = view;
     const u = this.cinU, q = this.q; this.cineOn = false; if (!q.cine || !F) return; const inside = view === 'cockpit', R = F.s.size * .62 + 1, d = cam.position.distanceTo(F.pos), film = /cinema|flyby|tower|orbit/.test(view);
     u.uFoc.value.set(F.pos.x, F.pos.y, F.pos.z, inside ? 0 : R); u.uMb.value = q.cine > 1 && dt > .001 ? .45 * Math.min(1, .0167 / dt) * (inside ? .6 : 1) : 0; u.uDof.value = q.cine > 1 && film && d < R * 9 ? (view === 'orbit' ? .22 : .8) * Math.min(1, Math.max(0, 1.6 - d / (R * 6))) : 0; u.uAsp.value = cam.aspect;
     const a = this.hv1 ||= new T.Vector3(), b = this.hv2 ||= new T.Vector3(), jets = ac?.burn?.length ? ac.burn : null; let any = 0; for (let i = 0; i < 2; i++) { const k = u.uHk.value[i], e = F.eng[Math.min(i, F.eng.length - 1)], y = F.s.eng.y; k.x = 0; if (inside || F.s.eng.type === 'prop' || F.fuel <= 0 || e.fail || d > 700 || i >= (jets ? jets.length : y.length)) continue; const r = jets ? .55 : F.s.size * .02 + .35; if (jets) a.copy(jets[i].position); else a.set(y[i], -.4, F.s.geo ? F.s.L * .12 : 5); b.copy(a); b.z += 10 + 16 * e.ab + r * 6; a.applyQuaternion(F.q).add(F.pos); b.applyQuaternion(F.q).add(F.pos); const near = a.distanceTo(cam.position), front = a.clone().sub(cam.position).dot(cam.getWorldDirection(this.sv2 ||= new T.Vector3())) > 1 && b.clone().sub(cam.position).dot(this.sv2) > 1; if (!front) continue; a.project(cam); b.project(cam); u.uH.value[i].set(a.x * .5 + .5, a.y * .5 + .5, b.x * .5 + .5, b.y * .5 + .5); k.set((.35 + .65 * Math.max(e.ab, Math.max(0, e.n1 - 25) / 75 * .7)) * 2.2, r * 1.5 / (2 * near * Math.tan(cam.fov * Math.PI / 360)), near * .92); any = 1; }
@@ -144,9 +175,11 @@ gl_FragColor=vec4(s/w,1.);}` }); this.cinS = quad(this.cinMat);
     for (let z = 0; z < 64; z++) for (let y = 0; y < 64; y++) { const s = (((z >> 3) * 64 + y) * 512 + (z & 7) * 64) * 4; o.set(d.subarray(s, s + 256), (z * 4096 + y * 64) * 4); }
     const t = new T.Data3DTexture(o, 64, 64, 64); t.format = T.RGBAFormat; t.minFilter = t.magFilter = T.LinearFilter; t.wrapS = t.wrapT = t.wrapR = T.RepeatWrapping; t.unpackAlignment = 1; t.needsUpdate = true; this.D.tVol.value = t; return t;
   }
-  resize(w, h) {
-    const key = [w, h, this.q.msaa, this.q.cloudScale, this.q.ao, this.q.cine].join(); if (key === this.key) return; this.key = key; for (const t of this.rts || []) t.dispose(); const L = this.rts = [], rt = (W, H, o) => { const t = new T.WebGLRenderTarget(Math.max(2, W | 0), Math.max(2, H | 0), { type: T.HalfFloatType, depthBuffer: false, ...o }); L.push(t); return t; };
-    const dt = new T.DepthTexture(w, h, T.UnsignedIntType); dt.minFilter = dt.magFilter = T.NearestFilter; this.main = rt(w, h, { samples: Math.min(this.q.msaa, this.r.capabilities.maxSamples), depthBuffer: true, depthTexture: dt }); const small = this.r.extensions.has('EXT_color_buffer_float') ? { format: T.RGBFormat, type: T.UnsignedInt101111Type } : {}; this.scn = rt(w, h, small); this.scn2 = this.q.cine ? rt(w, h, small) : null;
+  resize(w, h, W = w, H = h) {
+    this.finU.uOut.value.set(W, H); const over = w > W * 1.08; if (over !== !!this.finMat.defines.OVER) { if (over) this.finMat.defines.OVER = 1; else delete this.finMat.defines.OVER; this.finMat.needsUpdate = true; }
+    if (!!this.q.taa !== !!this.finMat.defines.STEADY) { if (this.q.taa) this.finMat.defines.STEADY = 1; else delete this.finMat.defines.STEADY; this.finMat.needsUpdate = true; }
+    const key = [w, h, this.q.msaa, this.q.cloudScale, this.q.ao, this.q.cine, this.q.taa].join(); if (key === this.key) return; this.key = key; for (const t of this.rts || []) t.dispose(); const L = this.rts = [], rt = (W, H, o) => { const t = new T.WebGLRenderTarget(Math.max(2, W | 0), Math.max(2, H | 0), { type: T.HalfFloatType, depthBuffer: false, ...o }); L.push(t); return t; };
+    const dt = new T.DepthTexture(w, h, T.UnsignedIntType); dt.minFilter = dt.magFilter = T.NearestFilter; this.main = rt(w, h, { samples: Math.min(this.q.msaa, this.r.capabilities.maxSamples), depthBuffer: true, depthTexture: dt }); const small = this.r.extensions.has('EXT_color_buffer_float') ? { format: T.RGBFormat, type: T.UnsignedInt101111Type } : {}; this.scn = rt(w, h, small); this.scn2 = this.q.cine ? rt(w, h, small) : null; this.old = this.q.taa ? [rt(w, h), rt(w, h)] : null; this.was = null;
     this.bl = []; for (let k = 0, a = w / 2, b = h / 2; k < 5 && Math.min(a, b) > 4; k++, a /= 2, b /= 2) this.bl.push(rt(a, b, small));
     const s = this.q.cloudScale; this.cl = rt(w * s, h * s, { count: 2 }); this.his = [rt(w * s, h * s), rt(w * s, h * s)]; this.D.uKeep.value = 0; if (this.q.ao) this.ao = rt(w / 2, h / 2, { type: T.UnsignedByteType, format: T.RedFormat });
     this.D.tD.value = dt; this.compU.tC.value = this.main.texture; this.compU.uRes.value.set(this.cl.width, this.cl.height); this.finU.tS.value = this.scn.texture; this.finU.tBl.value = this.bl[0].texture;
@@ -179,15 +212,24 @@ gl_FragColor=vec4(s/w,1.);}` }); this.cinS = quad(this.cinMat);
     const r = this.r, S = this.scene, m = cam.layers.mask, mw = S.matrixWorldAutoUpdate; frontU.tFront.value = this.main.depthTexture; frontU.uFront.value = 1; frontU.uDay.value = 1 - this.night * .985; cam.layers.set(FRONT); S.matrixWorldAutoUpdate = false; r.setRenderTarget(this.scn); r.render(S, cam);
     S.matrixWorldAutoUpdate = mw; cam.layers.mask = m; frontU.uFront.value = 0; frontU.uDay.value = 1; frontU.tFront.value = null;
   }
+  // Matrices for taaS, all measured from the camera so that they stay exact far from the middle of the map
+  follow(cam) {
+    const u = this.taaU, F = this.own, W = this.was, rot = new T.Matrix4().extractRotation(cam.matrixWorld), inv = rot.clone().transpose(), now = new T.Matrix4().multiplyMatrices(this.plain, inv), c = cam.position.clone();
+    u.uRay.value.multiplyMatrices(rot, cam.projectionMatrixInverse); u.uNow.value.copy(now); const pose = F ? { p: F.pos.clone(), q: F.q.clone() } : null, fw = new T.Vector3(0, 0, -1).applyMatrix4(rot);
+    const cut = !W || W.shot !== this.shot || W.F !== F || fw.dot(W.fw) < .8 || c.distanceTo(W.c) > 150; u.uKeepT.value = cut ? 0 : this.compU.uRain.value + this.compU.uSnow.value > 0 ? .8 : .9;
+    if (!cut) { const m = new T.Matrix4(), d = c.clone().sub(W.c); u.uWas.value.copy(W.now).multiply(m.makeTranslation(d.x, d.y, d.z)); if (pose) { const a = c.clone().sub(pose.p), b = W.pose.p.clone().sub(W.c); u.uWasA.value.copy(W.now).multiply(m.makeTranslation(b.x, b.y, b.z)).multiply(m.makeRotationFromQuaternion(W.pose.q.clone().multiply(pose.q.clone().invert()))).multiply(m.makeTranslation(a.x, a.y, a.z)); u.uAc.value.set(-a.x, -a.y, -a.z, F.s.size * .62 + 1); } else u.uAc.value.w = 0; }
+    this.was = { now, c, pose, fw, F, shot: this.shot };
+  }
   render(cam, target = null) {
+    const steady = this.old && !target; if (steady) { const n = this.jn = (this.jn || 0) % 16 + 1, hal = b => { let f = 1, v = 0, i = n; while (i) { f /= b; v += f * (i % b); i = Math.floor(i / b); } return v - .5; }; (this.plain ||= new T.Matrix4()).copy(cam.projectionMatrix); const e = cam.projectionMatrix.elements; e[8] += hal(2) * 2 / this.main.width; e[9] += hal(3) * 2 / this.main.height; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); }
     const r = this.r, D = this.D, go = (sc, to) => { r.setRenderTarget(to); r.render(sc, cam0); }, auto = r.shadowMap.autoUpdate; r.setRenderTarget(this.main); r.setClearColor(0, 0); r.clear(); r.render(this.scene, cam); r.shadowMap.autoUpdate = false;
     D.uCam.value.copy(cam.position); D.uInv.value.copy(cam.matrixWorld).multiply(cam.projectionMatrixInverse); D.uNF.value.set(cam.near, cam.far);
     D.uAo.value = this.q.ao ? 1 : 0; if (this.q.ao) { go(this.aoS, this.ao); D.tAo.value = this.ao.texture; }
     if (D.uCl.value.z > .01) { this.clouds.shadow(D, cam); go(this.cloudS, this.cl); const [a, b] = this.his; D.tCur.value = this.cl.textures[0]; D.tDp.value = this.cl.textures[1]; D.tHis.value = b.texture; go(this.accS, a); this.his = [b, a]; this.compU.tCl.value = a.texture; D.uKeep.value = .88; } else { if (D.uKeep.value !== -1) { D.uKeep.value = -1; go(this.cloudS, this.cl); } this.compU.tCl.value = this.cl.textures[0]; }
     // Where the sun stands on the screen, for glare
     { const g = this.finU.uSunP.value, v = this.sv ||= new T.Vector3(), up = this.sun.y; v.copy(this.sun).multiplyScalar(1000).add(cam.position); const front = v.sub(cam.position).dot(cam.getWorldDirection(this.sv2 ||= new T.Vector3())) > 0; v.copy(this.sun).multiplyScalar(1000).add(cam.position).project(cam); g.set(v.x * .5 + .5, v.y * .5 + .5, front && up > -.02 && Math.abs(v.x) < 1.02 && Math.abs(v.y) < 1.02 ? .9 : 0, cam.aspect); }
-    D.uPrev.value.copy(cam.projectionMatrix).multiply(cam.matrixWorldInverse); go(this.compS, this.scn); this.front(cam); let out = this.scn; if (this.cineOn && this.scn2) { this.cinU.tS.value = this.scn.texture; go(this.cinS, this.scn2); out = this.scn2; } this.cineOn = false; this.cinU.uPv.value.copy(D.uPrev.value);
+    D.uPrev.value.copy(cam.projectionMatrix).multiply(cam.matrixWorldInverse); go(this.compS, this.scn); this.front(cam); let out = this.scn; if (steady) { this.follow(cam); const [a, b] = this.old; this.taaU.tS.value = out.texture; this.taaU.tH.value = b.texture; go(this.taaS, a); this.old = [b, a]; out = a; } if (this.cineOn && this.scn2) { this.cinU.tS.value = out.texture; go(this.cinS, this.scn2); out = this.scn2; } this.cineOn = false; this.cinU.uPv.value.copy(D.uPrev.value);
     const B = this.bl, u = this.blU; u.uUp.value = 0; for (let k = 0; k < B.length; k++) { u.t.value = (k ? B[k - 1] : out).texture; go(this.blS, B[k]); } u.uUp.value = 1; for (let k = B.length - 1; k > 0; k--) { u.t.value = B[k].texture; go(this.upS, B[k - 1]); }
-    this.finU.tS.value = out.texture; this.finU.uSeed.value = D.uTime.value % 10; go(this.finS, target); r.shadowMap.autoUpdate = auto;
+    this.finU.tS.value = out.texture; this.finU.uSeed.value = D.uTime.value % 10; go(this.finS, target); r.shadowMap.autoUpdate = auto; if (steady) { cam.projectionMatrix.copy(this.plain); cam.projectionMatrixInverse.copy(this.plain).invert(); }
   }
 }
