@@ -79,7 +79,7 @@ export class Flight {
   // True airspeed over indicated. The flight model and its limits work in indicated speed; every readout shows true speed,
   // so limits, stall marks and the autothrottle target are multiplied by this before they are shown.
   get tk() { return this.ias > 15 ? this.tas / this.ias : 1 / Math.sqrt(this.at.sigma); }
-  get mass() { const c = this.body.cut; return this.s.mass.empty * (1 - .07 * (2 - c[0] - c[1])) + this.s.mass.payload + this.fuel + this.store; }
+  get mass() { const c = this.body.cut; return this.s.mass.empty * (1 - .07 * (2 - c[0] - c[1])) + this.s.mass.payload + this.fuel + (this.ext || 0) + this.store; }
   // Lift of the wing while the air still follows it. Slender wings add the pull of the vortex above them.
   attached(al, fl, pg = 1) { const A = this.s.aero; return A.CL0 + fl + A.CLa * al * pg + (A.Kv || 0) * al * Math.abs(al); }
   // Highest angle the flight computer allows now: flaps and high Mach numbers bring the stall closer.
@@ -297,7 +297,7 @@ export class Flight {
       const up = Math.max(.35, this.u.y * Math.sin(this.noz * DEG) + this.f.y * Math.cos(this.noz * DEG)), idle = this.onGround && vc <= 0, want = idle ? 0 : clamp((this.mass * (G + 1.3 * (vc - this.vs)) - (this.Fay || 0)) / up, 0, max);
       this.hT += (want - this.hT) * Math.min(1, dt * (idle ? 1.5 : 4)); T += (this.hT - T) * this.hb; yawT *= 1 - this.hb; this.eng.forEach(e => { if (!e.fail) e.n1 += (21 + 79 * Math.pow(clamp(T / Math.max(1, max), 0, 1), .556) - e.n1) * this.hb; });
     } else this.hT = T;
-    this.thr = T * (1 - this.hb); this.ff = ff; if (!this.infiniteFuel) this.fuel = Math.max(0, this.fuel - ff * dt);
+    this.thr = T * (1 - this.hb); this.ff = ff; if (!this.infiniteFuel) { if (this.ext > 0) this.ext = Math.max(0, this.ext - ff * dt); else this.fuel = Math.max(0, this.fuel - ff * dt); }
     // Aerodynamics
     const sc = this.transonic(); if (this.mach >= 1 && !this.sonic) { this.sonic = true; this.events.push('mach1'); } else if (this.mach < .96) this.sonic = false;
     if (!s.row?.rocket && !s.row?.scram) { const ov = this.ias / (this.vmo * KT) - 1.12; this.strain = clamp(this.strain + (ov > 0 ? ov * 2.5 + .02 : -.12) * dt, 0, 1); if (this.strain >= 1 && !this.torn) { this.torn = weaker(this); this.events.push('wingoff'); breakWing(this, this.torn, .22); } }

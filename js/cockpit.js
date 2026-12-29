@@ -3,6 +3,7 @@ import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { drawPFD, drawND, drawEng, drawSix, drawDials, drawPair, modes, magHdg } from './instruments.js';
 import { U } from './units.js';
+import { equip } from './equip.js';
 const V = (x, y, z) => new T.Vector3(x, y, z), clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const mat = (c, r = .8, m = 0, o = {}) => new T.MeshStandardMaterial({ color: c, roughness: r, metalness: m, ...o });
 // Cockpit surfaces: crackle paint or fabric, worn bright edges, and darker towards the floor and under the coaming
@@ -57,7 +58,10 @@ export class Cockpit {
 
   fighter() {
     const id = this.s.id, old = this.s.steam, prop = this.s.eng.type === 'prop', a10 = id === 'a10' || old || id === 'su25', rx = -.2, z = -.66; this.add('panel', box(.72, .42, .04, 0, -.47, z - .03, rx)); const hood = new T.CylinderGeometry(.37, .39, .3, 32, 1, false, -Math.PI / 2, Math.PI).rotateX(-Math.PI / 2).scale(1, .27, 1).translate(0, -.292, z - .02); this.add('dark', hood); this.add('dark', box(.13, .07, .16, 0, -.2, z + .02));
-    const S = .165; if (old) { this.screen(drawSix, .345, .23, -.045, -.44, z, rx, 0, 768, 512); this.screen(drawDials, .17, .17, .235, -.44, z, rx, -.1); this.screen(prop ? drawPower : drawMap, .1, .1, -.29, -.42, z, rx, .1, 512, 512, .006); } else if (/f22|f35|su57|j20|x59|raf|gripen/.test(id)) { this.screen(drawEng, .2, .2, 0, -.47, z, rx); this.screen(drawPFD, S, S, -.215, -.43, z, rx, .12); this.screen((g, w, h, f, W) => drawND(g, w, h, f, W, f.pos.y > 3000 ? 40 : 20), S, S, .215, -.43, z, rx, -.12); } else { this.screen(drawPFD, S, S, -.215, -.43, z, rx, .1); this.screen((g, w, h, f, W) => drawND(g, w, h, f, W, f.pos.y > 3000 ? 40 : 20), S, S, .215, -.43, z, rx, -.1); this.screen(drawEng, .175, .175, 0, -.52, z, rx); this.tex(.17, .09, switchTex(340, 180, '#24282a', 3), 0, -.36, z - .002, rx); }
+    // The right-hand screen shows the radar picture while the radar is on, and the map when it is off
+    const nd = (g, w, h, f, W) => { const L = this.threat; if (!L?.radar) return drawND(g, w, h, f, W, f.pos.y > 3000 ? 40 : 20); g.fillStyle = '#05080a'; g.fillRect(0, 0, w, h); L.drawRadar(g, w * .1, h * .13, w * .8, this.combat?.tgt); g.fillStyle = '#9fb3a8'; g.font = '600 22px "B612 Mono",monospace'; g.textAlign = 'left'; g.fillText(L.radar[0], 14, h - 14); };
+    if (equip(id).rwr) this.screen((g, w, h) => { g.fillStyle = '#05080a'; g.fillRect(0, 0, w, h); this.threat?.drawRWR(g, w * .06, h * .08, w * .88); }, .046, .046, .138, -.25, z + .135, -.1, 0, 192, 192, .005);
+    const S = .165; if (old) { this.screen(drawSix, .345, .23, -.045, -.44, z, rx, 0, 768, 512); this.screen(drawDials, .17, .17, .235, -.44, z, rx, -.1); this.screen(prop ? drawPower : drawMap, .1, .1, -.29, -.42, z, rx, .1, 512, 512, .006); } else if (/f22|f35|su57|j20|x59|raf|gripen/.test(id)) { this.screen(drawEng, .2, .2, 0, -.47, z, rx); this.screen(drawPFD, S, S, -.215, -.43, z, rx, .12); this.screen(nd, S, S, .215, -.43, z, rx, -.12); } else { this.screen(drawPFD, S, S, -.215, -.43, z, rx, .1); this.screen(nd, S, S, .215, -.43, z, rx, -.1); this.screen(drawEng, .175, .175, 0, -.52, z, rx); this.tex(.17, .09, switchTex(340, 180, '#24282a', 3), 0, -.36, z - .002, rx); }
     this.lamps(.2, .04, 0, -.25, z + .135, -.1, 3); this.screen(drawClock, .06, .06, -.3, -.6, z - .005, rx, 0, 128, 128, .006); this.screen(drawMCP, .15, .02, 0, -.268, z + .045, rx, 0, 1024, 136, .004);
     if (old && prop) { this.add('black', box(.05, .05, .06, 0, -.165, z + .02)); const gs = new T.Mesh(new T.PlaneGeometry(.075, .085), new T.MeshPhysicalMaterial({ color: 0xbfe8c8, transparent: true, opacity: .1, roughness: .02, side: T.DoubleSide, depthWrite: false })); gs.position.set(0, -.1, z + .02); gs.rotation.x = -.6; this.scene.add(gs); }
     // HUD combiner

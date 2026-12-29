@@ -7,6 +7,7 @@ import { shapeOf, section, angleAt, roundTip } from './shapes.js';
 import { buildGear } from './undercarriage.js';
 import { buildBrakes } from './airbrakes.js';
 import { Builder, canopy, V, D, lerp, loft, panel, outward, st, lathe, cyl, rr, M, paint, common, pilot, missile } from './models.js';
+import { lidOf, HOOK } from './equip.js';
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), smooth = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 
 // ---- Paint schemes ----
@@ -104,8 +105,10 @@ export function buildAircraft(id, coat, clean) {
   if (X.mask) { const n = info.nl; info.panes = [[[n * .25, 0], [n * .262, 50], [n * .36, 63], [n * .56, 62], [n * .6, 52], [n * .5, 36], [n * .46, 0]]]; } // A350: black surround on the cockpit windows
   if (X.can) {
     const S = X.can, a = S[0][0], e = S[S.length - 1][0], at = (m, k) => { const [y, u, v] = section(S.map(q => [...q, 2]), m); return [z0 + m, y, u * k + .006, v * k + .006]; };
-    parts.push([loft(S.map(([m, ...q]) => [z0 + m, ...q]), { rings: 34, seg: 30 }), 'glass']);
-    const n = X.bows, B = n ? [...Array(n)].map((_, i) => lerp(a, e, (i + 1) / (n + 1))) : X.pilot?.length > 2 ? [lerp(a, e, .27), lerp(a, e, .56)] : [lerp(a, e, .3)]; for (const m of B) parts.push([loft([at(m, 1.012), at(m + (war || n ? .035 : .055), 1.012)], { rings: 2, seg: 30, cap: false }), 'frame']);
+    const n = X.bows, B = n ? [...Array(n)].map((_, i) => lerp(a, e, (i + 1) / (n + 1))) : X.pilot?.length > 2 ? [lerp(a, e, .27), lerp(a, e, .56)] : [lerp(a, e, .3)], kind = lidOf(id), cut = kind && (/^(f16|f35|f22)$/.test(id) ? a : n ? B[Math.max(0, B.findLastIndex(m => m < X.pilot[1] - .45))] : B[0]), all = S.map(q => [...q, 2].slice(0, 5)), run = (m0, m1) => [[m0, ...section(all, m0).slice(0, 3)], ...S.filter(q => q[0] > m0 + .01 && q[0] < m1 - .01).map(q => q.slice(0, 4)), [m1, ...section(all, m1).slice(0, 3)]].map(([m, ...q]) => [z0 + m, ...q]);
+    if (!kind || clean) parts.push([loft(S.map(([m, ...q]) => [z0 + m, ...q]), { rings: 34, seg: 30 }), 'glass']);
+    else { if (cut > a + .05) parts.push([loft(run(a, cut), { rings: 14, seg: 30, cap: false }), 'glass']); info.lid = { kind, a: cut, e, glass: loft(run(cut, e), { rings: 26, seg: 30, cap: false }), bows: [] }; }
+    for (const m of B) (info.lid && m >= cut - .01 ? info.lid.bows : parts).push([loft([at(m, 1.012), at(m + (war || n ? .035 : .055), 1.012)], { rings: 2, seg: 30, cap: false }), 'frame']);
   }
   if (X.razor) parts.push([loft(X.razor.map(([m, ...q]) => [z0 + m, ...q]), { rings: 18, seg: 22 }), 'body2']);
   for (const o of X.lo) for (const q of o.one ? [1] : [1, -1]) {
@@ -124,6 +127,10 @@ export function buildAircraft(id, coat, clean) {
   const b = new Builder({ ...common(), body: paint(skinCol, alu ? .24 : ro, alu ? .8 : me, { map: P ? skin(s, r, info) : null }, opt), body2: paint(mil ? C[0] : lv ? '#f4f5f4' : pn[0] === 'ga' ? pn[3] || '#f3f3ef' : second, ro, me, {}, opt), wing: paint(wingC, alu ? .24 : mil ? ro : .36, wingM, {}, { ...opt, wing: 1, sweep: s.geo ? s.geo.tanS * .8 : .4, wear: r.stealth || s.uav ? 0 : war ? .55 : mil && r.c === 'his' ? .4 : mil ? .14 : 0, edge: lv || biz || pn[0] === 'frt' ? .9 : 0 }), fin: paint(finC, alu ? .24 : ro, alu ? .8 : me, {}, { ...opt, wing: 2, sweep: kd === 'fighter' && !war || big ? .75 : .4, wear: war ? .3 : 0 }), nac: paint(nacC, alu ? .24 : ro, alu ? .8 : me, {}, opt), tip: M(lv ? lv[2] : biz ? biz[1] : mil ? hue(C[0], 1.04) : finC, .35), msl: M('#d4d6d3', .5), cowl: M('#26292b', .5, .3), glassd: M(0x0d1319, .08, .3), frame: M(mil ? hue(C[0], .8) : '#d8dad8', .5), ...(r.stealth ? { glass: canopy(1) } : {}), ...(hasMark ? { decal: new T.MeshStandardMaterial({ map: decal(mk), transparent: true, roughness: .55, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, envMapIntensity: .5 }) } : {}) });
   if (r.c === 'his' || ga) b.m.spinner = M(s.id === 'bf109' || s.id === 'fw190' ? '#23281f' : ga ? pn[1] : s.id === 'p51' ? '#b3202a' : '#2a2c2c', .4, .1);
   if (P) b.add(loft(P, { rings: L > 40 ? 110 : 84, seg: L > 30 ? 48 : 40 })); for (const p of parts) b.add(p[0], p[1]);
+  // The part of the canopy that opens, on its hinge or its rails
+  if (info.lid) { const q = info.lid, k = q.kind, m = k === 'front' ? q.a : k === 'back' ? q.e - .25 : (q.a + q.e) / 2, [y, u] = section(X.can.map(c => [...c, 2]), clamp(m, X.can[0][0], X.can.at(-1)[0])), sd = k === 'left' ? -1 : 1, side = k === 'left' || k === 'right', big = section(X.can.map(c => [...c, 2]), X.pilot[1]), hx = side ? sd * big[1] * .9 : 0, sb = b.sub(hx, y, z0 + m, (g, f, t, dt) => { const v = g.lid = (f.lidPos || 0) * (3 - 2 * (f.lidPos || 0)) * (f.lidPos || 0); g.visible = !f.lidGone; g.rotation.set(k === 'back' ? 42 * D * v : k === 'front' ? -38 * D * v : 0, 0, side ? -sd * 72 * D * v : 0); if (k === 'slide') g.position.set(0, y + .05 * v, z0 + m + (q.e - q.a) * .52 * v); }); void u; sb.add(q.glass, 'glass'); for (const p of q.bows) sb.add(p[0], p[1]); }
+  // Tailhook, flat under the tail until it is lowered
+  if (HOOK.has(id) && !clean) { const m = L * (id === 'e2' ? .74 : id === 'x47b' ? .72 : .8), P0 = info.P, y = P0 ? (([a, , v]) => a - v)(section(P0.map(q => q.length < 5 ? [...q, 2] : q), m)) : -hh, n = clamp(L * .13, 1.1, 2.4), sb = b.sub(0, y + .04, z0 + m, (g, f) => { g.rotation.x = Math.min(48 * D, f.onGround ? Math.asin(clamp((y - s.gear.y - .02) / (n + .1), .05, .74)) : 9) * (f.hookPos || 0); }); sb.add(cyl(.035, .045, n, 10).rotateX(Math.PI / 2).translate(0, y + .02, z0 + m + n / 2), 'white').add(new T.BoxGeometry(.2, .09, .2).translate(0, y - .01, z0 + m + n), 'dark'); }
   if (X.pilot) { const [y, ...M] = X.pilot; for (const m of M) for (const x of X.side ? [X.side, -X.side] : [0]) pilot(b, x, y, z0 + m); }
   for (const [x, y, m, R, len, fl] of X.noz || []) for (const q of x ? [1, -1] : [1]) b.nozzle(q * x, y, z0 + m, R, len, fl || (s.eng.ab ? R * 9 : 0));
 
