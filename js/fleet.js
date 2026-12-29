@@ -5,6 +5,7 @@ import { AIRCRAFT } from './aircraft.js';
 import { isa, maxDry, powerLeft, waveCD, G, KT, FT } from './physics.js';
 import { characterise, indK } from './aero.js';
 import { groundData } from './gear.js';
+import { fitSystems } from './systems.js';
 const D = Math.PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
 export const CATEGORIES = [['ga', 'Small propeller planes'], ['biz', 'Private and business jets'], ['air', 'Passenger planes'], ['fgt', 'Fighter jets'], ['bmb', 'Bombers and attack aircraft'], ['crg', 'Cargo and transport planes'], ['his', 'Historical aircraft'], ['spc', 'Special and unusual aircraft'], ['exp', 'Experimental and futuristic aircraft']];
@@ -197,7 +198,7 @@ function build(id, r) {
   eng.y = yE; eng.arm = armY;
   const s = {
     id, name: r.n, short: r.s, cat: r.c, role: r.c === 'fgt' || r.c === 'bmb' ? 'Military' : 'Passenger', kind, law, blurb: r.t, mass: m, S, b, c: mac, L, w, h, I, eng, aero: A, flaps, flapVmo: vf, est: !!r.est, supersonic: sup, stiff: r.hvy && .6125 * (r.hvy / 3.6) ** 2, k: heavy ? 1.6 : big ? 2.2 : kind === 'light' ? 3.2 : 4.5, vsL: kind === 'light' ? 4 : war ? 12 : undefined,
-    gearVmo: r.fix ? 999 : Math.round(clamp(ref * 1.75 + (big ? 20 : 10), 95, 300)), gearCD: r.fix || r.nogear ? 0 : clamp(.35 * A.CD0 + .009, .012, .024), spoilerCD: r.c === 'ga' || war || r.steam && prop ? 0 : rk ? .09 : big ? .045 : .055, spoilerCL: big ? -.3 : 0, autoFlap: kind === 'fighter' && !war,
+    gearVmo: r.fix ? 999 : Math.round(clamp(ref * 1.75 + (big ? 20 : 10), 95, 300)), gearCD: r.fix || r.nogear ? 0 : clamp(.35 * A.CD0 + .009, .012, .024), spoilerCD: 0, spoilerCL: 0, autoFlap: kind === 'fighter' && !war,
     limits: { nz: [big ? -.5 : kind === 'light' ? -1.5 : -3, gzz], alpha: alphaL, bank: kind === 'light' ? 60 * D : big ? (law === 'fbw' ? 60 : 45) * D : 9, q: (heavy ? 3.2 : big ? 5 : kind === 'light' ? 18 : 28) * D, p: (r.roll || (big ? clamp(900 / b, 11, 45) : kind === 'light' ? (b > 20 ? 25 : 60) : war ? 100 : r.gz <= 5 ? 90 : 220)) * D, Vmo: r.v[1], Mmo: r.v[2], ceiling: r.v[3], eas: !!r.eas, slow: !!r.prop && r.v[2] <= .5 || !!r.rocket || !!r.scram },
     v: { r: Math.round(ref * (delta && big ? 1.12 : 1.03) + (big ? 2 : 1)), ref, climb: Math.round(clamp(ref * (big ? 1.8 : kind === 'light' ? 1.32 : 1.9), ref + 12, r.v[1] * .8)), cruise: Math.round(Math.min(r.v[1] * .82, ref * (kind === 'fighter' && !war ? 3 : 2.2))) }, mref: land, toFlap: nF ? Math.min(nF, big ? 2 : 1) : 0, ldFlap: nF,
     gear: { y: gy, noseY, travel: kind === 'light' ? .18 : big ? clamp(gh * .13, .25, .7) : .32, nose, mains, steer: (big ? 65 : 34) * D, vsMax: kind === 'light' ? 5.5 : big ? 5.5 : 6.5, brake: r.tw ? .3 : big ? .37 : .42, fixed: !!r.fix, none: !!r.nogear, rest, wr },
@@ -205,6 +206,7 @@ function build(id, r) {
     geo: { z0, z1, yw, zr, cr0, tr, tanS, di, mac, trk }, row: r,
   };
   if (r.vt) s.vtol = r.vt; if (r.drop) s.drop = r.drop; if (r.sea) { const y = -h * .5; s.sea = { draft: h * .5 - .55, pts: [[0, y, z0 * .62, .8], [0, y, L * .06, 1.6], [0, y * .8, z1 * .45, .5], [-b * .4, -h * .32, 0, .16], [b * .4, -h * .32, 0, .16]] }; }
+  fitSystems(s);
   if (r.glide) { const V = r.glide[0] * KT, q = .5 * 1.0 * V * V * S, cl = land * G / q, tan = (A.CD0 + A.K * cl * cl + .5 * s.spoilerCD) / cl, v2 = ref * KT; s.glide = { v: r.glide[0], angle: clamp(Math.atan(tan) / D, 6, 24), inner: 0 }; let v = V * 1.02, x = 0; while (v > v2 * 1.06) { const Q = .6125 * v * v * S, c = land * G / Q, dc = (Q * (A.CD0 + A.K * c * c + s.gearCD) / land - .026 * G) * .05; v -= Math.max(.02, dc); x += v * .05; } s.glide.inner = x * .72 + 150; }
   s.eye = eyeOf(s, r); return s;
 }
@@ -213,6 +215,6 @@ function engineY(r, eng, o) { const E = r.E || [], n = eng.n, pair = a => a.flat
 function eyeOf(s, r) { const { z0 } = s.geo, L = s.L, h = s.h; if (s.uav) return [0, h * .1, z0 + .3]; if (r.body === 'bwb') return [-.5, h * .33, z0 + L * .13]; if (r.body === 'sst') return [-.5, h * .28, z0 + L * .1]; if (s.kind === 'light' && r.c === 'ga') return [r.tw && s.w < .9 ? 0 : -s.w * .22, h * .22, z0 + L * (r.tw && s.w < .9 ? .33 : .33)]; if (s.kind === 'fighter' && s.eng.type === 'prop' && s.eng.n === 1) return [0, h * .55, z0 + L * .46]; if (s.kind === 'fighter' || r.body === 'jet' || /^x/.test(r.body || '')) return [0, h * .5, z0 + L * (r.body === 'x59' ? .47 : .24)]; if (r.body === 'pod' || r.body === 'prot') return [0, h * .2, z0 + L * .2]; return [-s.w * .14, r.hump || r.decks === 2 ? h * (r.hump ? .42 : .12) : h * .2, z0 + h * .75]; }
 
 const MINE = { b738: ['air', 39.5, 3.76, 4], a320: ['air', 37.6, 3.95, 4.14], b744: ['air', 70.6, 6.5, 7.8], f16: ['fgt', 15.06, 1.5, 1.6], f22: ['fgt', 18.9, 3.5, 1.7], a10: ['bmb', 16.26, 1.25, 1.8] };
-export const FLEET = {}; for (const id in R) { const r = R[id]; if (r) FLEET[id] = build(id, r); else { const s = AIRCRAFT[id], [cat, L, w, h] = MINE[id]; FLEET[id] = Object.assign(s, { id, cat, L, w, h, size: s.b, hud: s.kind === 'fighter' }); } }
+export const FLEET = {}; for (const id in R) { const r = R[id]; if (r) FLEET[id] = build(id, r); else { const s = AIRCRAFT[id], [cat, L, w, h] = MINE[id]; FLEET[id] = Object.assign(s, { id, cat, L, w, h, size: s.b, hud: s.kind === 'fighter' }); fitSystems(s); } }
 for (const id in TOP) FLEET[id].eng.hi = TOP[id]; FLEET.f16.aero.wave = .84; FLEET.xb70.eng.rMx *= 1.38; // the XB-70 needs it over the whole range, or it stops at Mach 2.4
 for (const id in SPEED) matchSpeed(FLEET[id], SPEED[id]); for (const id in CLIMB) matchClimb(FLEET[id], CLIMB[id]); for (const id in CRUISE) matchBurn(FLEET[id], CRUISE[id]); for (const id in FLEET) { characterise(FLEET[id]); groundData(FLEET[id]); }

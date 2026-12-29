@@ -5,6 +5,7 @@ import { FLEET } from './fleet.js';
 import { LOOK, lookOf } from './looks.js';
 import { shapeOf, section, angleAt, roundTip } from './shapes.js';
 import { buildGear } from './undercarriage.js';
+import { buildBrakes } from './airbrakes.js';
 import { Builder, canopy, V, D, lerp, loft, panel, outward, st, lathe, cyl, rr, M, paint, common, pilot, missile } from './models.js';
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), smooth = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 
@@ -128,9 +129,6 @@ export function buildAircraft(id, coat) {
   if (r.nozzle2d) b.both(q => { const x = q * .86, zn = z0 + 16.75, L2 = 1.55; for (const u of [1, -1]) { const g = new T.BufferGeometry(), w0 = .6, P = [], I = []; for (let i = 0; i <= 8; i++) { const t = i / 8, y = u * (-.09 * t * t), h = .07 * (1 - t) + .012, e = i === 8 ? 0 : L2 * t, c = t > .72 ? (t - .72) / .28 : 0; for (const sx of [-1, 1]) for (const k of [0, 1]) P.push(sx * w0 * (1 - c * .28), y + u * k * h, e || L2); } for (let i = 0; i < 8; i++) { const a = i * 4, n = a + 4; for (const [p, o] of [[0, 1], [1, 3], [3, 2], [2, 0]]) I.push(a + p, a + o, n + p, a + o, n + o, n + p); } g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(new Float32Array(P.length / 3 * 2), 2)); g.setIndex(I); outward(g, V(0, u * .02, L2 / 2)); const me = new T.Mesh(g, b.m.hot); me.position.set(x, u * .38, zn); me.castShadow = true; b.root.add(me); b.anim.push({ me, ax: V(1, 0, 0), kind: 'petal2d', side: u }); }
     for (const e of [-1, 1]) b.add(new T.BoxGeometry(.06, .8, 1.15).translate(x + e * .63, 0, zn + .5), 'hot'); b.add(new T.PlaneGeometry(1.2, .74).translate(x, 0, zn + .08), 'dark'); b.flame(x, 0, zn + 1.1, .56, 6.4, .5); });
 
-  // Airbrake doors on the flanks, for jets that have one
-  if (kd === 'fighter' && !war && s.spoilerCD && X.body && !r.stealth && !s.uav && body !== 'shuttle') { const m = L * .66, [y, u, v] = section(X.body.map(q => [...q, 2]), m), len = L * .075, hg = v * .95; for (const q of [1, -1]) { const me = new T.Mesh(new T.BoxGeometry(.05, hg, len, 1, 1, 1).translate(0, 0, len / 2), b.m.body2); me.position.set(q * (u * .97), y + v * .25, z0 + m); me.castShadow = true; b.root.add(me); b.anim.push({ me, ax: V(0, q, 0), kind: 'brake', side: q }); } }
-
   // ---- Wing ----
   const line = S => S.map(([x, y, m, c, t], i) => { const a = S[Math.max(0, i - 1)], e = S[Math.min(S.length - 1, i + 1)], dx = e[0] - a[0], dy = e[1] - a[1], n = Math.hypot(dx, dy) || 1; return st(x, y, z0 + m, c, t ?? (kd === 'fighter' && !war ? .045 : .1), [-dy / n, dx / n, 0]); }); // stations to 3D, square to the panel
   const W0 = X.swing?.S || X.wing || null, near = x => { let k = 0; while (k < W0.length - 2 && x > W0[k + 1][0]) k++; const a = W0[k], e = W0[k + 1], t = (x - a[0]) / (e[0] - a[0] || 1); return j => lerp(a[j], e[j], Math.max(-1, t)); };
@@ -141,12 +139,11 @@ export function buildAircraft(id, coat) {
     let S = X.wing;
     if (!S && W0 === null) S = [[hw * .5, yw, g0.zr - z0, ch(0), .13], [hb, yw + Math.tan(di * D) * hb, le(hb) - z0, ch(hb), .1]];
     if (X.swing) { // outer panels turn back at speed; a fixed glove holds the pivots
-      const { p: [px, pm], ang, S: O } = X.swing; WS = line(O); for (const q of [1, -1]) { const sb = b.sub(px * q, O[0][1], z0 + pm, (g, f) => { const m = big ? smooth(.65, 1.05, f.mach) : smooth(.55, 1.15, f.mach); g.rotation.y = -q * ang * D * m; }); sb.surface(line(roundTip(O.map((o, i) => i ? [o[0] - .15, ...o.slice(1)] : o), .15)).map(o => ({ ...o, p: V(o.p.x * q, o.p.y, o.p.z), n: V(0, 1, 0) })), [[.14, .8, .78, 'flap']], 'wing', false); for (const a of sb.anim) a.side = q; }
+      const { p: [px, pm], ang, S: O } = X.swing; WS = line(O); for (const q of [1, -1]) { const sb = b.sub(px * q, O[0][1], z0 + pm, (g, f) => { const m = big ? smooth(.65, 1.05, f.mach) : smooth(.55, 1.15, f.mach); g.rotation.y = -q * ang * D * m; }); (b.wings ||= []).push(sb); sb.surface(line(roundTip(O.map((o, i) => i ? [o[0] - .15, ...o.slice(1)] : o), .15)).map(o => ({ ...o, p: V(o.p.x * q, o.p.y, o.p.z), n: V(0, 1, 0) })), [[.14, .8, .78, 'flap']], 'wing', false); for (const a of sb.anim) a.side = q; }
     } else if (S) {
       if (X.wr) { const e = S[S.length - 1]; S = X.wspan ? roundTip(S, X.wr, X.wspan) : roundTip([...S.slice(0, -1), [e[0] - X.wr, ...e.slice(1)]], X.wr); }
       WS = line(S); if (r.wtip) { const f = .645, x = hb * f, B = [x, wingY(x), le(x) - z0, ch(x), .022], K = S.filter(q => q[0] > x + .1), A = S.filter(q => q[0] < x - .1); b.surface(line([...A, B]), [[.3, .98, .9, 'flaperon']]); for (const q of [1, -1]) { const sb = b.sub(x * q, wingY(x), 0, (g, fl) => { g.rotation.z = -q * 62 * D * smooth(1.2, 1.8, fl.mach); }); sb.surface(line([B, ...K]).map(o => ({ ...o, p: V(o.p.x * q, o.p.y, o.p.z), n: V(0, 1, 0) })), [], 'wing', false); } }
       else b.surface(WS, X.ell ? [[.06, .5, .8, 'flap'], [.55, .9, .8, 'ail']] : X.wr ? [[.06, .52, .76, 'flap'], [.56, .9, .76, 'ail'], ...(id === 'bf109' ? [[.55, .9, .13, 'slat']] : ctl.filter(c => c[3] === 'slat'))] : ctl); if (id === 'bf109') b.anim.forEach(a => { if (a.kind === 'slat') a.auto = true; });
-      if (big && !s.supersonic && !r.up && r.c !== 'his' && !r.vt && X.H) { const i = WS.length > 2 ? 1 : 0; b.spoilers(.08, .55, [WS[i], WS[i + 1]], .6); }
     }
     const T1 = WS[WS.length - 1], tx = T1.p.x, ty = T1.p.y, tz = T1.p.z, c = T1.c, k = X.wl;
     if (r.wl === 'fence') b.surface([st(tx, ty - 1.2, tz + 1.4, c * .5, .06, [1, 0, 0]), st(tx, ty, tz, c * 1.02, .06, [1, 0, 0]), st(tx, ty + 1.2, tz + 1.5, c * .5, .06, [1, 0, 0])], [], 'tip');
@@ -226,6 +223,7 @@ export function buildAircraft(id, coat) {
   // ---- Landing gear and airbrakes: cut into the finished skin ----
   { const ax = Math.abs(s.gear.mains?.[0][0] || 0), R = s.gear.wr; if (ax > hw * 1.02 && wy >= .6 && !X.sp && !s.gear.fixed && !s.gear.none && id !== 'cl415' && E[0] !== 'wprop' && !r.bike && !r.bikeH && !r.bikeU) { const zm = s.gear.mains[0][1], y = Math.max(-hh * .5, s.gear.y + R * 2.4), k = kd === 'fighter' ? .62 : 1.3; b.both(q => b.add(loft([[-R * 5, y + R * .2, hw * .3, .05], [-R * 2.4, y, ax - hw * .45, R * k, 2.6], [R * 3.4, y, ax - hw * .45, R * k, 2.6], [R * 6, y + R * .3, hw * .3, .05]], { rings: 18, seg: 20 }).translate(q * hw * .5, 0, zm), 'body2')); } } // fairings beside the body for high-wing aircraft whose wheels need a home
   buildGear(b, s, { big, war, ga, hw, hh, wy, wingY, le, ch, X, z0, L, WS });
+  buildBrakes(b, s, { WS, z0, hb });
 
   // ---- Lights ----
   const t = WS?.[WS.length - 1] || st(hb, 0, 0, 1), k = Math.min(1, .35 + s.b / 60); b.both(q => { b.light(t.p.x * q, t.p.y, t.p.z + t.c * .15, q > 0 ? [.05, 1, .25] : [1, .06, .04], 'nav', .8); if (r.c !== 'his') b.light(t.p.x * q, t.p.y, t.p.z + t.c * .4, [1, 1, 1], 'strobe', k); b.light(q * (tube || r.c === 'biz' ? hw * 1.2 : .5), tube ? yw : -hh * .6, P ? Math.min(le(hw), 0) : z(.3), [1, .96, .85], 'land', k); }); if (P && r.c !== 'his' && !s.gear.none) b.light(0, hh * 1.03, z(.45), [1, .1, .06], 'strobe', .6);

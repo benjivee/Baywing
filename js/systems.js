@@ -5,7 +5,7 @@ const GEAR_T = { be35: 4, b738: 9, b38m: 9, p8: 9, a320: 10, a21x: 10, a223: 9, 
 export const gearTime = s => GEAR_T[s.id] || (s.kind === 'airliner' ? 9 : 5);
 
 // Airbrakes. cd: drag of the open brake, on the wing area   cl: lift lost   t: seconds to open fully   q: air pressure in kPa above which the air pushes it part of the way shut
-//   n: what it is, for the player   surf: no airbrake panels, the flight computer spreads the control surfaces instead
+//   n: what it is, for the player   surf: no airbrake panels, the flight computer spreads the control surfaces instead (2: only the rudders)
 // Drag comes from the size of the panels and about 1.1 times their frontal area. Pressures and times are estimates.
 const SP = (cd, cl = -.3, t = 1.2, q = 15) => ({ cd, cl, t, q, n: 'Wing spoilers' });
 const BRAKE = {
@@ -13,12 +13,12 @@ const BRAKE = {
   mig29: { cd: .04, t: 1.6, q: 30, n: 'Airbrakes above and below the tail' }, mig31: { cd: .03, t: 1.8, q: 30, n: 'Airbrakes under the intakes' }, m2000: { cd: .03, t: 1.2, q: 38, n: 'Airbrakes above and below the wing' }, su25: { cd: .055, t: 1.6, q: 24, n: 'Split wingtip pods' }, a10: { cd: .11, cl: -.06, t: 1.6, q: 17, n: 'Split ailerons' }, av8b: { cd: .032, t: 1.5, q: 28, n: 'Airbrake under the fuselage' },
   tor: { cd: .055, t: 1.6, q: 32, n: 'Airbrakes beside the fin' }, f111: { cd: .05, t: 2.2, q: 24, n: 'Airbrake under the fuselage' }, a1: { cd: .085, t: 2.2, q: 16, n: 'Dive brakes on the rear fuselage' },
   b2: { cd: .03, t: 1.8, q: 18, n: 'Split drag rudders' }, b21: { cd: .03, t: 1.8, q: 18, n: 'Split drag rudders' }, x47b: { cd: .034, t: 1.3, q: 28, n: 'Upper and lower wing panels' }, b52: SP(.038, -.28, 1.6, 14), b1b: SP(.03, -.2, 1.4, 22), u2: { cd: .035, cl: -.1, t: 2, q: 8, n: 'Airbrakes on the rear fuselage' },
-  f22: { cd: .03, t: 1, q: 30, surf: 1, n: 'Spread control surfaces' }, f35: { cd: .032, t: 1, q: 30, surf: 1, n: 'Spread control surfaces' }, su57: { cd: .03, t: 1, q: 30, surf: 1, n: 'Spread control surfaces' }, su35: { cd: .032, t: 1, q: 30, surf: 1, n: 'Spread rudders' }, j20: { cd: .03, t: 1, q: 30, surf: 1, n: 'Spread control surfaces' }, f18: { cd: .036, t: 1, q: 28, surf: 1, n: 'Spread rudders and small spoilers' },
+  f22: { cd: .03, t: 1, q: 30, surf: 1, n: 'Spread control surfaces' }, f35: { cd: .032, t: 1, q: 30, surf: 1, n: 'Spread control surfaces' }, su57: { cd: .03, t: 1, q: 30, surf: 1, n: 'Spread control surfaces' }, su35: { cd: .032, t: 1, q: 30, surf: 2, n: 'Spread rudders' }, j20: { cd: .03, t: 1, q: 30, surf: 1, n: 'Spread control surfaces' }, f18: { cd: .036, t: 1, q: 28, surf: 2, n: 'Spread rudders and small spoilers' },
   b738: SP(.05, -.35), a320: SP(.048, -.35), b744: SP(.042), c17: SP(.05, -.35, 1.1), c5: SP(.045), a400: SP(.04, -.25), a124: SP(.045), a225: SP(.042), hdjt: { cd: .035, t: 1.5, q: 18, n: 'Split tailcone' },
   x15: { cd: .09, t: 1.6, q: 60, n: 'Split fins' }, x37b: { cd: .09, t: 1.8, q: 20, n: 'Dorsal airbrake' },
 };
 // These have none: the Rafale lost its airbrakes before production, and the others never had any or steer their descent with propellers, drag or a glide
-const NONE = new Set(['raf', 'c130', 'c23', 'e2', 'v22', 'v280', 'joby', 'cl415', 'do31', 'sr71', 'conc', 'xb70', 'x1', 'x43', 'x59', 'prot']);
-export const brakeOf = s => { const r = s.row || {}; if (BRAKE[s.id]) return BRAKE[s.id]; if (NONE.has(s.id) || s.cat === 'ga' || s.cat === 'his' || s.kind !== 'airliner' || s.eng.type === 'prop') return null; void r; return s.cat === 'biz' ? SP(.042, -.28, 1.1, 16) : SP(.045); };
+const NONE = new Set(['raf', 'c130', 'c23', 'e2', 'v22', 'v280', 'joby', 'cl415', 'do31', 'sr71', 'conc', 'xb70', 'x1', 'x43', 'x59', 'prot', 'ovt']);
+export const brakeOf = s => { if (BRAKE[s.id]) return BRAKE[s.id]; if (NONE.has(s.id) || s.cat === 'ga' || s.cat === 'his' || s.kind !== 'airliner' || s.eng.type === 'prop') return null; return s.cat === 'biz' ? SP(.042, -.28, 1.1, 16) : SP(.045); };
 // Puts the figures on an aircraft
 export function fitSystems(s) { s.gear.time = gearTime(s); const b = s.brake = brakeOf(s); s.spoilerCD = b?.cd || 0; s.spoilerCL = b?.cl || 0; return s; }
