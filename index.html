@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Contrail flight simulator</title>
-<meta name="claude:search" content="Contrail is a 3D flight simulator and air combat game that runs in the browser. Dogfight computer pilots, bomb ships and tanks, and dodge missiles over a fictional map, the Tarrow Isles, with War Thunder style mouse aim. Fly 101 aircraft: fighters, bombers, warbirds, airliners, private jets and rocket planes. It also has San Francisco Bay with real terrain, working cockpits, an autopilot with automatic landing, weather and time of day. Also called a plane game, flight sim or flying game.">
+<meta name="claude:search" content="Contrail is a 3D flight simulator and air combat game that runs in the browser. Dogfight computer pilots, bomb ships and tanks, and dodge missiles over a fictional map, the Tarrow Isles, with War Thunder style mouse aim. Fly 101 aircraft: fighters, bombers, warbirds, airliners, private jets and rocket planes. Test flights in ten environments: countryside, winter, desert, mountains, jungle, coasts, islands, Arctic. Working cockpits, an autopilot with automatic landing, weather and time of day. Also called a plane game, flight sim or flying game.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=B612+Mono&family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
@@ -41,33 +41,55 @@
 
     <section class="pane" id="p-config" aria-label="Configure the aircraft"><h2>Configuration</h2><div id="cfg"></div></section>
 
-    <section class="pane" id="p-test" aria-label="Flight setup">
-      <div id="mode" class="picks" role="radiogroup" aria-label="Mission"></div><p id="modenote" class="note"></p>
-      <h3>Where</h3>
-      <div id="map" class="maps" role="radiogroup" aria-label="Map"></div>
-      <label class="line">Start<select id="start"></select></label>
-      <label class="line" id="emerrow">Emergency<select id="emer"></select></label>
-      <div id="airrows"><label class="line">Altitude<select id="alt"></select></label>
+    <section class="pane prep" id="p-test" aria-label="Flight preparation">
+      <div id="parts" role="group" aria-label="What to prepare"></div>
+      <div id="partbody">
+        <div class="part" data-part="aircraft"><h2>Aircraft</h2>
+          <div id="ppic"></div><p id="pabout"></p><div class="pair"><button type="button" data-go="aircraft">Choose another aircraft</button><button type="button" data-go="hangar">Inspect it</button></div>
+        </div>
+        <div class="part" data-part="map"><h2>Environment</h2>
+          <div id="map" class="maps" role="radiogroup" aria-label="Environment"></div>
+        </div>
+        <div class="part" data-part="spawn"><h2>Spawn location</h2>
+          <label class="line">Start<select id="start"></select></label>
+          <label class="line" id="emerrow">Emergency<select id="emer"></select></label>
+          <label class="line" id="rwyrow">Runway<select id="runway"></select></label>
+          <div id="airrows"><label class="line">Altitude<select id="alt"></select></label>
       <label class="line">Speed<select id="aspd"></select></label>
       <label class="line">Heading<select id="ahdg"></select></label>
       <div id="posbox"><canvas id="posmap" tabindex="0" role="application" aria-label="Start position. Click the map, or use the arrow keys."></canvas><p class="note"><span id="postext"></span> <button type="button" id="posreset" class="link">Use the usual place</button></p></div></div>
-      <label class="line" id="rwyrow">Runway<select id="runway"></select></label>
-      <h3>Conditions</h3>
-      <label class="line">Weather<select id="weather"></select></label>
+        </div>
+        <div class="part" data-part="cond"><h2>Flight conditions</h2>
+          <label class="line">Weather<select id="weather"></select></label>
       <div id="wx" hidden></div>
       <label class="line">In flight<select id="change"></select></label>
       <div id="tod" class="seg small" role="radiogroup" aria-label="Time of day"></div>
       <label class="line">Time<span class="range"><input id="time" type="range" min="5" max="22" step="0.25"><output id="timeout"></output></span></label>
-      <div id="tgbox"><h3>Targets</h3>
+        </div>
+        <div class="part" data-part="fuel"><h2>Fuel</h2>
+          <label class="line">Fuel<span class="range"><input id="fuel" type="range" min="10" max="100" step="5"><output id="fuelout"></output></span></label><p class="note" id="fuelnote"></p>
+          <label class="check"><input type="checkbox" id="ufuel"><span>Unlimited fuel</span></label>
+        </div>
+        <div class="part" data-part="arms"><h2>Weapons</h2>
+          <label class="line" id="loadrow">Loadout<select id="load"></select></label><ul id="carried"></ul>
+          <label class="check" id="uammorow"><input type="checkbox" id="uammo"><span>Unlimited ammunition</span></label><button type="button" data-go="config" id="toconfig">Set up every pylon</button>
+        </div>
+        <div class="part" data-part="targets"><h2>Targets</h2>
+          <div id="tgbox">
         <label class="check"><input type="checkbox" id="tput"><span>Put targets out in this test flight</span></label>
         <div id="tgset" hidden><label class="line">Opponents<select id="rank"></select></label><div id="tg"></div></div></div>
-      <h3>Aircraft and rules</h3>
-      <label class="line">Fuel<span class="range"><input id="fuel" type="range" min="10" max="100" step="5"><output id="fuelout"></output></span></label>
-      <label class="line" id="loadrow">Loadout<select id="load"></select></label>
-      <div class="line" id="skillrow"><span>Enemy pilots</span><div id="skill" class="seg" role="radiogroup" aria-label="Enemy pilots"></div></div>
-      <label class="line">Flight help<select id="assist2"><option value="1">Assisted</option><option value="0">Full realism</option></select></label>
-      <label class="check"><input type="checkbox" id="ufuel"><span>Unlimited fuel</span></label>
-      <label class="check" id="uammorow"><input type="checkbox" id="uammo"><span>Unlimited ammunition</span></label>
+          <p class="note" id="tgnone" hidden>A battle brings its own opponents. Choose the mission Test flight to put out your own targets.</p>
+        </div>
+        <div class="part" data-part="rules"><h2>Mission and difficulty</h2>
+          <div id="mode" class="picks" role="radiogroup" aria-label="Mission"></div><p id="modenote" class="note"></p>
+          <h3>Difficulty</h3>
+          <div class="line" id="skillrow"><span>Enemy pilots</span><div id="skill" class="seg" role="radiogroup" aria-label="Enemy pilots"></div></div>
+          <label class="line">Flight help<select id="assist2"><option value="1">Assisted</option><option value="0">Full realism</option></select></label>
+        </div>
+        <div class="part" data-part="drill"><h2>Training exercise</h2>
+          <p id="drillnow"></p><p class="note" id="drilltext"></p><div class="pair"><button type="button" data-go="train">Choose an exercise</button><button type="button" id="drillgo">Start this exercise</button></div>
+        </div>
+      </div>
     </section>
 
     <section class="pane" id="p-train" aria-label="Training activities"><h2>Training</h2><div id="trainbody"><div id="acts" class="picks" role="group" aria-label="Activity"></div><p class="note" id="trainnote"></p><p class="note" id="trainnone" hidden>This aircraft cannot fly any of these exercises. Choose another aircraft or change its weapons.</p>

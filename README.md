@@ -2,10 +2,11 @@
 
 A flight simulator with air combat that runs in the browser. Fly 101 aircraft, and fight in 36 of them.
 
-There are two maps:
+There are ten environments. San Francisco Bay is a real place, the other nine are fictional and made by the scripts in `tools/`:
 
-- **Tarrow Isles**: a fictional battlefield. Two rival coasts face each other across a strait, with seven airfields, mountains, towns, ships and ground targets.
-- **San Francisco Bay**: a real place, built from satellite imagery, elevation, runways and 1.7 million building footprints. Test flights with weapons, but no battles.
+- **Tarrow Isles**: two rival coasts face each other across a strait, with seven airfields, mountains, towns, ships and ground targets. Battles, dogfights and ground attack missions take place here
+- **San Francisco Bay**: built from satellite imagery, elevation, runways and 1.7 million building footprints
+- **Lowmark** (Western European countryside), **Veresk Plain** (Eastern European winter), **Qasr Basin** (desert), **Karwald Alps** (high mountains), **Rio Tarumã** (jungle), **Calanera Coast** (Mediterranean), **Maluhi Islands** (tropical islands) and **Skarnes** (Arctic). Each is 65 by 65 km, with five airfields, towns, its own plants and houses, sun height and climate. Snow lies all year in the winter and Arctic maps, and rain falls there as snow
 
 ## Hangar and test flight
 
@@ -14,19 +15,24 @@ The menu has five sections, and the aircraft stands in a 3D hangar behind them.
 - **Hangar**: walk around the aircraft, look closely at the wings, engines, landing gear, tail and cockpit, and move its controls
 - **Aircraft**: all 101, with search, category, country and class filters
 - **Configuration**: fuel, weapons, gun belts and convergence, flares and paint. It shows only what the aircraft can carry and is saved for each aircraft
-- **Test Flight**: map, start, altitude, weather, time, unlimited fuel and ammunition. The missions are here too
+- **Test Flight**: the preparation screen. Nine parts, each with its present choice: aircraft, environment, spawn location, flight conditions, fuel, weapons, targets, mission and difficulty, training exercise
+  - Spawn: runway, parking stand, water, final approach, in the air at any height, speed and heading, cruising, high and fast, on or behind the carrier, over a zone with air defences, or in an emergency. Click the map to choose the place
+  - Conditions: 13 kinds of weather or your own (wind, turbulence, clouds, visibility, rain, snow, temperature), weather that changes during the flight, and any time of day
+  - Targets: your own set of drones, fighters, bombers, helicopters, vehicles, launchers, buildings and ships
 - **Settings**: controls, units and graphics
 
 The figures come from the flight model. Country, first flight, crew and engine names are commonly quoted facts that were not checked one by one.
 
+**F2** opens the quick menu in flight: repair, rearm, refuel, weather, time, systems, targets, ground crew, rules, and a new start in the air.
+
 ## Training
 
-26 optional exercises, in the Training section or during any test flight (press 0, or the Training button). A test flight without one has no objectives.
+46 optional exercises, grouped into activities such as dogfight training, bombing range, carrier training and emergencies, in the Training section or during any test flight (press 0, or the Training button). A test flight without one has no objectives.
 
-- Air to air: balloons, drones, enemy fighters, guns-only dogfight, bomber formation, interception.
-- Ground attack: parked vehicles, moving convoy, tanks, installations, a defended base, a bombing circle and an air defence range.
-- Naval attack: ships at anchor, ships under way, naval bombing, a defended convoy.
-- Flying lessons: takeoff, landing, carrier landing, formation, aerobatics, low-level course, climb, speed run, navigation.
+- Air to air: balloons, drones, enemy fighters, guns-only dogfight, patrols, bombers, transports, helicopters, interception, missile training.
+- Ground attack: parked vehicles, moving convoy, tanks, installations, a factory district, an enemy airfield, a defended base, radar hunting, rockets, guided missiles, a bombing circle and an air defence range.
+- Naval attack: ships at anchor, ships under way, naval bombing, a defended convoy, a carrier group.
+- Flying lessons: takeoff, landing, carrier landing, formation, aerobatics, low-level course, climb, speed runs, navigation, carrier takeoff, precision landing, engine failure, emergency landing, stall recovery, high-G turns, missile evasion.
 
 Rules can be changed: difficulty, markers, new targets for destroyed ones, and whether enemy fire does damage (off by default, so hits are only counted). Best results are kept for each aircraft. Exercises that an aircraft or its load cannot do say why.
 
@@ -36,7 +42,9 @@ Rules can be changed: difficulty, markers, new targets for destroyed ones, and w
 - **Cruising start**: every aircraft that takes off by itself can begin at its own normal cruising height and speed, from 1,200 m in the Joby to 20,400 m in the U-2
 - **High and fast start**: supersonic aircraft can begin at the height of their top speed, already near it. The SR-71 starts at Mach 3.0 and 24,400 m, which otherwise takes a climb of 8 to 13 minutes
 - **Parked start**: green lights lead from the stand to the chosen runway
-- **Aircraft carrier**: 11 aircraft can use it. The ship lies still with its bow into the wind. The catapult fires at full power, and four wires stop you on landing. The hook is simplified: it is down whenever the gear is
+- **Aircraft carrier**: 11 aircraft can use it. The ship lies at anchor or sails into the wind at 12 m/s, and turns round before it meets land. The catapult fires at full power, four wires stop you if the hook is down, and the deck crew directs you
+- **Ground crew**: stop on an airfield or on the deck and they drive up to refuel, rearm and repair. That takes time, and moving stops the work
+- **Cold start**: from a parking stand you can start the aircraft step by step (**F6** does the next step), in the order that its type needs. **F7** gets you out to walk round it and look at the damage
 
 ## Combat
 
@@ -45,6 +53,9 @@ Pick a military aircraft and the Tarrow Isles, then a mission: a full battle, a 
 - Guns, heat-seeking and radar missiles, ground-attack missiles, rockets, bombs and flares, depending on the aircraft
 - Damage to wings, tail, engine and fuselage changes how the aircraft flies
 - Anti-aircraft guns, missile launchers, tanks, depots and ships
+- Search radar, radar warning receiver, missile warning and chaff, only on aircraft that carry them. Names and fits are published ones; ranges are round figures
+- Launchers and guns search, track, fire and reload, and can be blinded by destroying their radar
+- Drop tanks, torpedoes and rockets where the aircraft had them
 - Stop at a friendly airfield to repair and rearm
 
 Weapon loads and damage are simplified for the game.
@@ -91,6 +102,10 @@ A small diagram and at most four warnings appear once something is damaged. **Ta
 - Cockpits have a panel of warning lamps for stall, speed, terrain, engine, fuel and gear.
 - Engine sound is generated from each aircraft's engine type, cylinders and speed. It changes with direction, distance and closing speed, and is muffled in the cockpit. No recordings are used.
 
+## Flight recorder and replay
+
+The recorder writes down every flight once a second. **Y** replays the last five minutes with a timeline, speeds, and outside, cockpit and landing cameras. The report under Pause has charts of altitude, speed and load, a list of what happened with a button to watch each moment, a logbook, and a CSV file to save.
+
 ## Aircraft
 
 | Type | Aircraft |
@@ -136,7 +151,11 @@ The default is mouse aim in the style of War Thunder: move the mouse to place th
 | T, middle mouse | Next target |
 | 9 | Follow the last weapon you fired |
 | V, C, Z | Change view, look around (hold), zoom (hold). Views: chase, cockpit, orbit, free, fly-by, cinematic, tower, gun camera |
-| Y | Replay the last 45 seconds |
+| Y | Replay the last five minutes |
+| F2 | Quick menu |
+| F3, F4 | Radar range or off, open or close the canopy |
+| F6, F7 | Next step of the engine start, walk round the aircraft |
+| B | Tailhook |
 | Tab, key left of 1 | Condition report, fire extinguisher |
 | , . | Swing nozzles or rotors forward / down |
 | Space, X, K | On the ground: brakes, reverse thrust, parking brake |
@@ -154,7 +173,7 @@ Gamepads, joysticks and touch screens also work. The full list is under Controls
 - `js/fleet.js`: the hangar, one compact row of data per aircraft; `js/aircraft.js`: six hand-tuned aircraft
 - `js/shapes.js`: the outline of each aircraft in metres (fuselage, wing, tail, intakes, canopy); `js/airframe.js`: turns it into a 3D model; `js/models.js`: shapes, paint and the six detailed models; `js/cockpit.js` and `js/instruments.js`: cockpits, displays and HUD
 - `js/combat.js`: battles, computer pilots, weapons, damage and the combat display; `js/arms.js`: what each aircraft carries; `js/ground.js`: ground targets and ships; `js/fx.js`: smoke, fire and tracers
-- `js/world.js`: both maps, terrain, airports, buildings, bridges, lights; `js/sky.js`: atmosphere, clouds and rain; `js/weather.js`: the 13 kinds of weather and the wind, gusts, temperature and runway state they bring
+- `js/maps.js`: every environment: starting places, plants, houses, sun and climate; `js/world.js`: draws the maps: terrain, airports, buildings, bridges, lights; `js/sky.js`: atmosphere, clouds and rain; `js/weather.js`: the 13 kinds of weather and the wind, gusts, temperature and runway state they bring
 - `js/gfx.js`: ground materials, mountain shadows, the wide shadow map, leaves and grass, drawn the way FRACTURE does it
 - `js/effects.js`: contrails, vapour, dust, spray and lightning; `js/cameras.js`: every view; `js/replay.js`: the replay; `js/aero.js`: handling worked out from each aircraft's shape
 - `js/shock.js`: vapour cone, Mach cone and sonic boom; `js/units.js`: units for every readout
@@ -164,13 +183,15 @@ Gamepads, joysticks and touch screens also work. The full list is under Controls
 - `js/thumbs.js` and `assets/hangar/`: the aircraft pictures in the menu. After changing an aircraft's shape, redraw them with `tools/thumbs.mjs`
 - `js/hud.js`: the flight display outside the cockpit; `js/audio.js`: all sound
 - `js/main.js`: menu, input, cameras, callouts and the approach logic
+- `js/conditions.js`: own and changing weather, climates, emergencies; `js/quick.js`: the quick menu; `js/equip.js` and `js/threat.js`: radar and warning equipment per aircraft and what it sees; `js/lessons.js` and `js/modes.js`: more exercises and the activities; `js/service.js`: ground crew, engine start and walk round; `js/crew.js`: people; `js/recorder.js`: the flight recorder
+- `test/testflight.test.mjs`: maps and their starting places, weather, emergencies and engine start in every aircraft, recorder, replay and exercise lists
 - `test/gear.test.mjs`: gear and airbrakes of every aircraft, moved through their whole travel, and the drag they make
 - `test/loadout.test.mjs`: cards and weapon loads of every aircraft; `test/flight.test.mjs`: takeoff, handling and automatic landing in every aircraft; `test/landing.test.mjs`: landings, crashes and ditchings in every aircraft; `test/damage.test.mjs`: hits, fires, lost parts and repairs in every aircraft; `test/limits.test.mjs`: overspeed warnings, supersonic top speeds held in level flight, fuel for the climb and the SR-71's climb; `test/handling.test.mjs`: turns, stalls, failures and runway state; `test/performance.test.mjs`: climb, top speed, ceiling and stall against the published figures in `test/reference.mjs`. Run `npm install`, then `npm test`
-- `tools/isles.py`: generates the Tarrow Isles. The other scripts in `tools/` made the San Francisco Bay files. They download public Sentinel-2, Overture Maps, Terrain Tiles and OurAirports data
+- `tools/isles.py`: generates the Tarrow Isles; `tools/lands.py`: the other eight fictional environments with the same steps. The other scripts in `tools/` made the San Francisco Bay files. They download public Sentinel-2, Overture Maps, Terrain Tiles and OurAirports data
 
 ## Data credits
 
-These apply to the San Francisco Bay map. The Tarrow Isles are generated.
+These apply to the San Francisco Bay map. The other environments are generated.
 
 - Imagery: contains modified Copernicus Sentinel data 2025
 - Buildings and airport layouts: Overture Maps Foundation, © OpenStreetMap contributors, ODbL

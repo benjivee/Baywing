@@ -113,7 +113,11 @@ export class Flight {
   // How far the struts give under the weight of the parked aircraft
   sag() { const L = this.s.legs?.[1]; if (!L) return .33 * this.s.gear.travel; let d = 0; const W = L.share * this.mass * G; for (let i = 0; i < 30; i++) d += (W - strut(L, d)) / (L.k * 2.5); return d; }
   // Makes everything whole again
-  repair() { this.body = whole(this.s); this.fx = null; freshEngines(this); this.contacts.forEach((c, n) => Object.assign(c, { ...newWheel(), d: c.d, on: c.on })); for (const e of this.eng) if (e.broken || e.cut) e.fail = e.broken = e.cut = false; this.torn = 0; this.flapLost = false; this.strain = 0; }
+  // An aircraft that lies on its belly or on a broken leg is lifted first and put back on its wheels
+  repair() {
+    const lift = this.onGround && !this.onWater && this.gs < 2 && !this.s.gear.none && (this.gearPos < .9 || this.contacts.some(c => c.gone)); this.body = whole(this.s); this.fx = null; freshEngines(this); this.contacts.forEach((c, n) => Object.assign(c, { ...newWheel(), d: c.d, on: c.on })); for (const e of this.eng) if (e.broken || e.cut) e.fail = e.broken = e.cut = false; this.torn = 0; this.flapLost = false; this.strain = 0;
+    if (lift) { const th = this.in.throttle, n1 = this.eng.map(e => e.n1); this.gearDown = true; this.contacts.forEach(c => { c.d = 0; }); this.place({ x: this.pos.x, z: this.pos.z, hdg: this.hdg, ground: true }); this.in.throttle = th; this.eng.forEach((e, i) => { e.n1 = n1[i]; }); }
+  }
   toTrim() { return this.s.toTrim ?? (this.s.kind === 'airliner' ? .06 : .05); }
   flapData(p) { const f = this.s.flaps, i = Math.min(Math.floor(p), f.length - 1), j = Math.min(i + 1, f.length - 1), k = p - i; return [1, 2, 3].map(n => f[i][n] + (f[j][n] - f[i][n]) * k); }
   maxDry(at, M) { return maxDry(this.s.eng, at, M); }

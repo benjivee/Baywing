@@ -46,7 +46,7 @@ Object.assign(PROPS, {
 // Which aircraft stand where
 const LINE = { blue: { fighter: ['f16', 'f15', 'f18'], heavy: ['c130', 'c17', 'b52', 'e3'], small: ['a10', 'f16', 'tor'] }, red: { fighter: ['su35', 'mig29', 'mig31'], heavy: ['a124', 'be200', 'a124', 'be200'], small: ['su25', 'mig29', 'su35'] } };
 const CIVIL = { big: ['b77w', 'a333', 'b789', 'a359'], mid: ['b738', 'a320', 'a223'], biz: ['g650', 'cj4', 'e55p'], ga: ['c172', 'pa28', 'sr22', 'be35'] };
-const MILITARY = /Air Base|Ashmoor|Dravik|Isterhold/;
+const MILITARY = /Air Base|Ashmoor|Dravik|Isterhold/, isMil = a => a.mil === undefined ? MILITARY.test(a.name) : !!a.mil;
 
 // An aircraft in two still meshes: one with its painted skin, one with everything else as plain colours
 const stillCache = new Map();
@@ -72,7 +72,7 @@ function wearTex() { const N = 1024, c = document.createElement('canvas'); c.wid
 
 // Concrete beside the aprons of the generated map: shelter pads, a vehicle park and the way to the fuel tanks
 export function addPads(W) {
-  for (const P of W.apron.slice()) { const L = hyp(P[2] - P[0], P[3] - P[1]), B = hyp(P[6] - P[0], P[7] - P[1]), u = [(P[2] - P[0]) / L, (P[3] - P[1]) / L], v = [(P[6] - P[0]) / B, (P[7] - P[1]) / B], big = L > 500, pad = (s0, t0, s1, t1) => W.apron.push([[s0, t0], [s1, t0], [s1, t1], [s0, t1]].flatMap(([s, t]) => [P[0] + u[0] * s + v[0] * t, P[1] + u[1] * s + v[1] * t])); let a = null; for (const k in W.airports) { const q = W.airports[k]; if (!a || hyp(q.x - P[0], q.z - P[1]) < hyp(a.x - P[0], a.z - P[1])) a = q; } const mil = MILITARY.test(a.name);
+  for (const P of W.apron.slice()) { const L = hyp(P[2] - P[0], P[3] - P[1]), B = hyp(P[6] - P[0], P[7] - P[1]), u = [(P[2] - P[0]) / L, (P[3] - P[1]) / L], v = [(P[6] - P[0]) / B, (P[7] - P[1]) / B], big = L > 500, pad = (s0, t0, s1, t1) => W.apron.push([[s0, t0], [s1, t0], [s1, t1], [s0, t1]].flatMap(([s, t]) => [P[0] + u[0] * s + v[0] * t, P[1] + u[1] * s + v[1] * t])); let a = null; for (const k in W.airports) { const q = W.airports[k]; if (!a || hyp(q.x - P[0], q.z - P[1]) < hyp(a.x - P[0], a.z - P[1])) a = q; } const mil = isMil(a);
     if (big) { pad(L, 84, L + 112, 124); pad(L + 84, 118, L + 118, 143); pad(-134, 176, 0, 194); if (mil) { pad(-216, 52, 0, 73); for (let i = 0; i < 4; i++) pad(-75 - i * 46, 73, -49 - i * 46, 136); } } else { pad(L, 22, L + 48, 44); pad(-88, B - 8, 0, B + 8); if (mil) { pad(-112, 20, 0, 37); for (let i = 0; i < 2; i++) pad(-60 - i * 46, 37, -36 - i * 46, 90); } } P.main = 1; }
 }
 
@@ -80,7 +80,7 @@ export class Airfields {
   constructor(world) {
     const W = world.data; this.w = world; this.root = new T.Group(); this.root.name = 'airfields'; world.group.add(this.root); this.list = []; this.socks = []; this.lamps = []; this.jobs = []; this.pools = []; this.t = 0; this.rnd = seeded(4021);
     this.ap = {}; for (const id in W.airports) this.ap[id] = { id, ...W.airports[id], stands: [], park: [], props: {}, marks: [], white: [], wear: [], signs: [], hits: 0 };
-    this.atlas(); this.graph(); if (world.map.isles) this.isles(); else this.real(); this.runways(); for (const id in this.ap) this.finish(this.ap[id]);
+    this.atlas(); this.graph(); if (world.map.gen) this.isles(); else this.real(); this.runways(); for (const id in this.ap) this.finish(this.ap[id]);
   }
   y(x, z) { return this.w.height(x, z); }
   put(a, name, x, z, h = 0, s = 1, dy = 0) { (a.props[name] ||= []).push([x, this.y(x, z) + dy, z, h, s]); }
@@ -122,7 +122,7 @@ export class Airfields {
   isles() {
     const W = this.w.data, near = (x, z) => Object.values(this.ap).reduce((b, a) => hyp(a.x - x, a.z - z) < hyp(b.x - x, b.z - z) ? a : b);
     for (const P of W.apron) {
-      if (!P.main) continue; const L = hyp(P[2] - P[0], P[3] - P[1]), B = hyp(P[6] - P[0], P[7] - P[1]), u = [(P[2] - P[0]) / L, (P[3] - P[1]) / L], v = [(P[6] - P[0]) / B, (P[7] - P[1]) / B], at = (s, t) => [P[0] + u[0] * s + v[0] * t, P[1] + u[1] * s + v[1] * t], a = near(...at(L / 2, B / 2)), big = L > 500, mil = MILITARY.test(a.name), side = a.side === 'red' ? 'red' : 'blue', out = hdgOf(-v[0], -v[1]), along = hdgOf(u[0], u[1]), rnd = this.rnd; a.mil = mil;
+      if (!P.main) continue; const L = hyp(P[2] - P[0], P[3] - P[1]), B = hyp(P[6] - P[0], P[7] - P[1]), u = [(P[2] - P[0]) / L, (P[3] - P[1]) / L], v = [(P[6] - P[0]) / B, (P[7] - P[1]) / B], at = (s, t) => [P[0] + u[0] * s + v[0] * t, P[1] + u[1] * s + v[1] * t], a = near(...at(L / 2, B / 2)), big = L > 500, mil = isMil(a), side = (this.w.map.line || a.side) === 'red' ? 'red' : 'blue', out = hdgOf(-v[0], -v[1]), along = hdgOf(u[0], u[1]), rnd = this.rnd; a.mil = mil;
       const put = (n, s, t, h = 0, k = 1) => this.put(a, n, ...at(s, t), out + h, k), stand = (id, s, t, h = 0) => { const p = at(s, t); a.stands.push({ id, x: p[0], z: p[1], h: out + h }); }, mark = (s0, t0, s1, t1, w = .3, l = a.marks) => this.line(l, ...at(s0, t0), ...at(s1, t1), w);
       // Buildings of the generated map get real shapes on the same footprint
       for (const e of W.ex) { let x = 0, z = 0; for (let i = 1; i < 9; i += 2) { x += e[i] / 4; z += e[i + 1] / 4; } if (near(x, z) !== a) continue; if (hyp(e[3] - e[1], e[4] - e[2]) < 10) { this.put(a, 'tower', x, z, out, big ? 1.45 : 1); this.lamps.push([x, this.y(x, z) + 28 * (big ? 1.45 : 1), z, 'r']); this.hit(x, z, 7, 28); } else if (e[0] === 7) this.put(a, mil ? 'ops' : 'terminal', ...(mil || big ? [x, z] : [x, z]), out, mil ? 1 : .42); else { this.put(a, (big ? mil ? 'hangarL' : 'hangarC' : mil ? 'hangarS' : 'hangarP'), x, z, out, big ? 1 : hyp(e[3] - e[1], e[4] - e[2]) / 30); const w = hyp(e[3] - e[1], e[4] - e[2]) * .36, [hx, hz] = [x, z]; this.lamps.push([hx + v[0] * -28 * (big ? 1 : .5), this.y(hx, hz) + (big ? 11 : 7), hz + v[1] * -28 * (big ? 1 : .5), 'w']); } }
