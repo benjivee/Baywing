@@ -85,6 +85,7 @@ A small diagram and at most four warnings appear once something is damaged. **Ta
 
 ## Display, cameras and sound
 
+- Landing gear and airbrakes move in 3D: doors open, legs fold into cut-out bays, doors close. Each aircraft has its own layout. Aircraft without airbrakes in real life have none, and high air pressure stops an airbrake from opening fully
 - Outside the cockpit, a flight display shows heading, speed, Mach, G, throttle with afterburner, altitude, climb, fuel left, and only the gear, flap, airbrake and weapon readouts that matter at the time. Warnings flash above it.
 - The gun camera view exists for aircraft with guns. Key `9` follows the last bomb, rocket or missile you fired.
 - Cockpits have a panel of warning lamps for stall, speed, terrain, engine, fuel and gear.
@@ -146,6 +147,7 @@ Gamepads, joysticks and touch screens also work. The full list is under Controls
 
 ## Code
 
+- `js/undercarriage.js`: the 3D landing gear of every aircraft (doors, legs, wheels, bays); `js/airbrakes.js`: the 3D airbrakes and spoilers; `js/mech.js`: cuts doors, panels and bays out of an aircraft's skin; `js/systems.js`: gear times and airbrake drag, limits and speeds per aircraft. `tools/gear.mjs` draws contact sheets of both
 - `js/gear.js`: landing gear and airframe strength of every aircraft; `js/contact.js`: tyres, struts, impacts, water and damage; `js/landing.js`: judges a landing; `js/wreck.js`: loose parts, sparks, dust and marks
 - `js/damage.js`: condition of every part, engine and system, and what it does to the flight; `js/damageview.js`: diagram, warnings and condition report; `js/scars.js`: holes, soot, bent metal, smoke and leaks; `js/looks.js`: which shape each aircraft uses
 - `js/physics.js`: six-degree-of-freedom flight model, engines, landing gear, control laws and autopilot
@@ -162,6 +164,7 @@ Gamepads, joysticks and touch screens also work. The full list is under Controls
 - `js/thumbs.js` and `assets/hangar/`: the aircraft pictures in the menu. After changing an aircraft's shape, redraw them with `tools/thumbs.mjs`
 - `js/hud.js`: the flight display outside the cockpit; `js/audio.js`: all sound
 - `js/main.js`: menu, input, cameras, callouts and the approach logic
+- `test/gear.test.mjs`: gear and airbrakes of every aircraft, moved through their whole travel, and the drag they make
 - `test/loadout.test.mjs`: cards and weapon loads of every aircraft; `test/flight.test.mjs`: takeoff, handling and automatic landing in every aircraft; `test/landing.test.mjs`: landings, crashes and ditchings in every aircraft; `test/damage.test.mjs`: hits, fires, lost parts and repairs in every aircraft; `test/limits.test.mjs`: overspeed warnings, supersonic top speeds held in level flight, fuel for the climb and the SR-71's climb; `test/handling.test.mjs`: turns, stalls, failures and runway state; `test/performance.test.mjs`: climb, top speed, ceiling and stall against the published figures in `test/reference.mjs`. Run `npm install`, then `npm test`
 - `tools/isles.py`: generates the Tarrow Isles. The other scripts in `tools/` made the San Francisco Bay files. They download public Sentinel-2, Overture Maps, Terrain Tiles and OurAirports data
 
