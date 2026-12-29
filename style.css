@@ -164,3 +164,4 @@ body.replay #dmg{display:none}
 @media(max-width:1240px) and (min-width:1021px){#fmap{grid-template-columns:320px minmax(0,1fr)}}
 @media(max-width:1020px),(max-height:619px){[data-tab=world] #stage{height:52vh}#place{order:2;margin:0;border-radius:0;max-height:none;align-self:stretch;background:var(--solid)}#fmap{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 42vh}#m-side{order:2;background:var(--solid)}}
 @media(max-width:760px),(pointer:coarse){#navbox{width:190px;padding:6px 9px;top:56px}#navbox dl div:nth-child(n+7),#navbox p{display:none}#navbox dd,#navbox dt{font-size:12px}}
+#w-kindof{display:grid;grid-template-columns:1fr 1fr;gap:3px;margin-bottom:6px}#w-kindof button{min-height:38px;padding:0 6px;background:var(--field);color:var(--ink);font-size:17px}#w-kindof button:hover{background:rgba(255,255,255,.2)}#w-kindof .on{background:#f4f6f7;color:#15181b}

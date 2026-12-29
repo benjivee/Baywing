@@ -14,7 +14,8 @@ import { liveWeather } from './weather.js';
 const { min, max, abs, hypot, sin, cos, atan2, PI, round, floor } = Math, clamp = (x, a, b) => min(b, max(a, x)), smooth = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 export const hm = s => { s = max(0, round(s / 60)); return s >= 60 ? `${floor(s / 60)} h ${String(s % 60).padStart(2, '0')} min` : `${s} min`; };
 export const clock = d => `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
-export const short = a => { const n = a.name.replace(/ (International Airport|Airport|International|Airfield|Air Base)$/i, ''), c = typeof a.city === 'string' ? a.city.replace(/ *[(,/].*/, '') : ''; return a.type === 'L' && c && !n.toLowerCase().includes(c.toLowerCase()) && c.length < 16 ? `${c} ${n}` : n; };
+const bare = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+export const short = a => { const n = a.name.replace(/ (International Airport|Airport|International|Airfield|Air Base)$/i, ''), c = typeof a.city === 'string' ? a.city.replace(/ *[(,/].*/, '') : ''; return a.type === 'L' && c && !bare(n).includes(bare(c)) && c.length < 16 ? `${c} ${n}` : n; };
 // Normal cruise of an aircraft: height, true speed, fuel per second and about how far it gets (with a reserve of a tenth)
 export function cruiseOf(s, dry = 1) { const c = CRUISE[s.id], y = (c ? c[0] : min(36000, s.limits.ceiling * .75)) * FT, a = isa(y).a, v = c ? c[1] < 5 ? c[1] * a : c[1] * KT : (s.eng.type === 'prop' ? s.v.climb * 1.4 * KT : .8 * a), kgs = c?.[2] ? c[2] / 3600 : 0; return { y, v, kgs, range: kgs ? s.mass.fuel * dry * .9 / kgs * v : 0 }; }
 // Climate by latitude, height of the year and season: rough averages, for weather that is not live
@@ -36,10 +37,10 @@ export class EarthFlight {
   // ---- The plan ----
   // Places of the trip: airports by their id, other places as [latitude, longitude] in degrees
   static place(air, q) { return Array.isArray(q) ? { id: `P${q[0].toFixed(3)},${q[1].toFixed(3)}`, name: q[2] || place(q[0] * RAD, q[1] * RAD), lat: q[0] * RAD, lon: q[1] * RAD, free: true, rw: [] } : air?.get(q) || null; }
-  trip() { const A = this.o.air, P = this.P; return [P.from, ...(P.via || []), P.to].map(q => q && EarthFlight.place(A, q)).filter(Boolean); }
+  trip() { const A = this.o.air, P = this.P; return [P.from, ...(P.solo ? [] : [...(P.via || []), P.to])].map(q => q && EarthFlight.place(A, q)).filter(Boolean); }
   plan() { this.stops = this.trip(); this.legs = this.stops.slice(1).map((b, i) => { const a = this.stops[i]; return new Leg(a.lat, a.lon, b.lat, b.lon); }); this.i = 0; this.nav = null; this.along = 0; this.phase = 'climb'; this.gate = null; }
   // A new route from where the aircraft is now
-  replan() { const g = this.g, A = this.w.air, P = this.P, rest = [...(P.via || []), P.to].map(q => q && EarthFlight.place(A, q)).filter(Boolean), via = this.i; const here = { id: `here${performance.now() | 0}`, name: 'Here', lat: g[0], lon: g[1], free: true, rw: [] }; void via; this.stops = [here, ...rest]; this.legs = rest.map((b, i) => { const a = this.stops[i]; return new Leg(a.lat, a.lon, b.lat, b.lon); }); this.i = 0; this.nav = null; this.w.ahead([this.w.air.get(P.from), this.last]); this.track(); if (!this.nav) this.follow = false; }
+  replan() { const g = this.g, A = this.w.air, P = this.P, rest = (P.solo ? [] : [...(P.via || []), P.to]).map(q => q && EarthFlight.place(A, q)).filter(Boolean), via = this.i; const here = { id: `here${performance.now() | 0}`, name: 'Here', lat: g[0], lon: g[1], free: true, rw: [] }; void via; this.stops = [here, ...rest]; this.legs = rest.map((b, i) => { const a = this.stops[i]; return new Leg(a.lat, a.lon, b.lat, b.lon); }); this.i = 0; this.nav = null; this.w.ahead([this.w.air.get(P.from), this.last]); this.track(); if (!this.nav) this.follow = false; }
   // Ways to begin that this aircraft can use here
   starts(s) { return s.drop ? (s.gear.none ? ['drop'] : ['drop', 'final']) : ['takeoff', ...(s.gear.none ? [] : ['park', 'hangar']), ...(s.sea ? ['water'] : []), 'final', 'air', 'emer', 'cruise', ...(s.limits.Mmo > 1.1 ? ['fast'] : [])]; }
   // In the menu: the airport of departure stands ready without its scenery

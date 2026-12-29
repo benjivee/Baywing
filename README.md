@@ -12,7 +12,7 @@ There are also ten smaller environments for battles, training and test flights. 
 
 ## The real Earth
 
-- **World** section of the menu: turn and zoom the globe, search 45,592 airports, cities and countries by name or code, filter them, read what is known about an airport, and choose where to start, stop and land
+- **World** section of the menu: turn and zoom the globe, search 45,592 airports, cities and countries by name or code, filter them, read what is known about an airport, and choose where to start, stop and land. **Free flight** needs only an airport: pick one and start there, without a destination
 - **Starts**: runway, parking stand, beside a hangar, final approach, in the air at any height, cruising, high and fast, or on open water in a seaplane
 - **No borders**: positions are latitude, longitude and height on the WGS84 ellipsoid. The scene is a local, level piece of it that moves along with the aircraft, so the physics keeps its precision anywhere, and the ground curves away as it should
 - **Navigation**: the box in the corner shows position, next point, distance, bearing and arrival. **F8** opens the map of the world during the flight, where you can change the route. **F9** lets the autopilot follow it, down to an automatic landing. On the map you can also jump ahead over a long stretch: time passes and fuel burns as if you had flown it. **T** speeds time up to 16 times in cruise
