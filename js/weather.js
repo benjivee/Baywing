@@ -38,7 +38,7 @@ export class Air {
   wind(agl, y, x = 0, z = 0) {
     const w = this.sky.w, o = this._w, a = Math.max(0, agl), t = this.t, el = this.sky.sun.y;
     // Friction slows the wind near the ground and turns it a little; it blows harder high up
-    let k = w.wind * (.55 + .45 * Math.pow(Math.min(1, a / 400), .35)) * (1 + Math.min(1.6, Math.max(0, y) / 6500)), dir = (w.dir + 180 + 14 * smooth(0, 1200, a) - 8) * DEG;
+    let k = w.wind * (.55 + .45 * Math.pow(Math.min(1, a / 400), .35)) * (1 + Math.min(1.6, Math.max(0, y) / 6500)), dir = (w.dir + 180 + 14 * smooth(0, 1200, a) - 8) * DEG + (this.world().north || 0);
     if (w.gust) { const u = x / 340 - t * .23, v = z / 340 + t * .13, g = (noise(u, v) + noise(u * 2.7 + 9, v * 2.7) * .6 - .8) * 2; k *= 1 + w.gust * g * (1 - .6 * smooth(500, 3000, a)); dir += w.gust * .35 * (noise(v + 40, u) - .5); }
     o[0] = Math.sin(dir) * k; o[2] = -Math.cos(dir) * k; let up = 0;
     if (a < 1800 && w.wind > 3) { const u = x / 160, v = z / 160, i = Math.floor(u), j = Math.floor(v), p = u - i, q = v - j, A = this.grad(i, j), B = this.grad(i + 1, j), C = this.grad(i, j + 1), D = this.grad(i + 1, j + 1), gx = (A[0] * (1 - p) + B[0] * p) * (1 - q) + (C[0] * (1 - p) + D[0] * p) * q, gz = (A[1] * (1 - p) + B[1] * p) * (1 - q) + (C[1] * (1 - p) + D[1] * p) * q; up += clamp(o[0] * gx + o[2] * gz, -7, 7) * .8 * Math.exp(-a / 420) * smooth(0, 25, a); }

@@ -13,6 +13,7 @@
 <body>
 <canvas id="view" tabindex="0" aria-label="Flight view"></canvas>
 <canvas id="hud"></canvas>
+<canvas id="marks" hidden></canvas>
 
 <main id="menu">
   <div id="loading" role="status"><div class="brand"><svg viewBox="0 0 40 28" aria-hidden="true"><path d="M1 26.5 25 10.2M7 27.5 28 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".55"/><path d="M39 1 21.5 7.2l6 2.9 2 6.4z" fill="currentColor"/></svg>Contrail</div><span id="loadtext">Loading terrain and imagery</span><div class="track"><i id="bar"></i></div></div>
@@ -24,6 +25,7 @@
     </header>
     <div id="stage" title="Drag to look around, scroll to zoom"></div>
 
+    <section class="pane" id="p-world" aria-label="Choose where to fly" hidden></section>
     <section class="pane" id="p-hangar" aria-label="Inspect the aircraft">
       <h2>Inspect</h2>
       <div id="spot" class="picks" role="radiogroup" aria-label="Look at"></div>
@@ -110,6 +112,7 @@
       <p id="armsnote"></p>
     </section>
 
+    <section id="place" aria-label="Selected airport" hidden></section>
     <section id="reelbox" aria-label="Aircraft of the same type">
       <button type="button" id="prev" aria-label="Scroll back">‹</button><div class="planes" id="planes" role="radiogroup" aria-label="Aircraft"></div><button type="button" id="next" aria-label="Scroll forward">›</button>
     </section>
@@ -121,6 +124,7 @@
   <div id="strip" aria-hidden="true"></div>
   <div id="msg" role="status" aria-live="polite"></div>
   <nav id="tools"><button id="b-view">View</button><button id="b-ap">Autopilot</button><button id="b-quick">Quick menu</button><button id="b-dmg">Condition</button><button id="b-train">Training</button><button id="b-pause">Pause</button><button id="b-help">Controls</button><button id="b-menu">Menu</button></nav>
+  <div id="navbox" hidden></div>
   <div id="tbox" hidden></div>
   <div id="gbox" hidden></div>
   <div id="rbar" hidden role="group" aria-label="Replay"><div id="r-data"></div><div class="track"><div id="r-marks"></div><input type="range" id="r-time" min="0" max="10" value="0" aria-label="Place in the recording"></div><div class="row"><button type="button" id="r-play">Pause</button><button type="button" id="r-back">Back 5 s</button><button type="button" id="r-on">On 5 s</button><span class="rate"><button type="button" id="r-slow">Slower</button><output id="r-rate">1×</output><button type="button" id="r-fast">Faster</button></span><label>Camera<select id="r-view"></select></label><button type="button" id="r-end">Back to the flight</button></div></div>
@@ -144,6 +148,7 @@
   </section>
   <section id="landing" class="result" role="status" aria-label="Landing results" hidden></section>
   <div id="pbox" hidden><section aria-label="Paused"><h2>Paused</h2><button id="p-go" class="main">Resume</button><button id="p-again">Restart flight</button><button id="p-quick">Quick menu: weather, targets, repair</button><button id="p-dmg">Aircraft condition</button><button id="p-train">Training</button><button id="p-rep">Watch replay</button><button id="p-rec">Flight record</button><button id="p-set">Settings</button><button id="p-help">Controls</button><button id="p-menu">Back to the hangar</button></section></div>
+  <section id="fmap" hidden aria-label="Map of the world"><div id="m-side"><dl id="m-info"></dl><button type="button" id="m-follow">Autopilot follows the route (F9)</button><div id="m-jump"><label class="line">Fly ahead<select id="m-far"></select></label><button type="button" class="plain" id="m-skip">Jump ahead</button></div></div><div id="m-stage" tabindex="0" role="application" aria-label="Globe. Drag to turn it, scroll to zoom, click an airport."></div><nav><button type="button" class="plain" id="m-plane">Show my aircraft</button><button type="button" id="m-close">Back to the flight (F8)</button></nav></section>
   <div id="touch" hidden>
     <div id="pad"><i></i></div><div id="thr"><i></i><b>Throttle</b></div>
     <div id="tw" hidden><button data-w="guns">Guns</button><button data-w="sec">Missile</button><button data-w="bomb">Bombs</button><button data-w="flare">Flares</button><button data-w="next">Target</button></div>

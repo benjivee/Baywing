@@ -213,6 +213,8 @@ float K=uKeepT*mix(1.,.9,smoothstep(2.,30.,length(mv*n)));gl_FragColor=vec4(up(m
     const r = this.r, S = this.scene, m = cam.layers.mask, mw = S.matrixWorldAutoUpdate; frontU.tFront.value = this.main.depthTexture; frontU.uFront.value = 1; frontU.uDay.value = 1 - this.night * .985; cam.layers.set(FRONT); S.matrixWorldAutoUpdate = false; r.setRenderTarget(this.scn); r.render(S, cam);
     S.matrixWorldAutoUpdate = mw; cam.layers.mask = m; frontU.uFront.value = 0; frontU.uDay.value = 1; frontU.tFront.value = null;
   }
+  // The whole scene has moved by (-x, -z): clouds, their shadows and the last picture go with it
+  shift(x, z) { this.drift.x += x; this.drift.y += z; const D = this.D, S = this.clouds.su.uCS.value, m = new T.Matrix4().makeTranslation(x, 0, z), W = this.was; S.x -= x; S.y -= z; D.uPrev.value.multiply(m); this.cinU?.uPv?.value.multiply(m); if (W) { W.c.x -= x; W.c.z -= z; if (W.pose) { W.pose.p.x -= x; W.pose.p.z -= z; } } }
   // Matrices for taaS, all measured from the camera so that they stay exact far from the middle of the map
   follow(cam) {
     const u = this.taaU, F = this.own, W = this.was, rot = new T.Matrix4().extractRotation(cam.matrixWorld), inv = rot.clone().transpose(), now = new T.Matrix4().multiplyMatrices(this.plain, inv), c = cam.position.clone();

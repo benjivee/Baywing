@@ -8,6 +8,8 @@ export class Replay {
   clear() { this.L = []; this.pre = []; this.ev = []; this.acc = 0; this.on = false; this.after = null; }
   // Everything that broke or hit something, so that the recording can show it again
   note(e, f) { this.ev.push({ e, p: f.pos.toArray(), q: f.q.toArray(), v: f.vel.toArray() }); }
+  // The scene has moved by (-x, -z)
+  shift(x, z) { const v = p => { if (p) { p[0] -= x; p[2] -= z; } }; for (const n of this.L) { v(n.p); for (const q of n.x) { v(q.p); if (q.e?.x !== undefined) { q.e.x -= x; q.e.z -= z; } } for (const q of n.w || []) v(q[2]); for (const o of n.o || []) v(o[1]); } for (const q of this.ev) v(q.p); }
   get length() { return this.L.length * STEP; }
   // the time of the flight recorder at the start of what is kept
   // more: weapons in the air as [length, radius, position, direction] and the place of the ship

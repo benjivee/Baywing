@@ -19,6 +19,8 @@ export const HOUSES = {
   beach: 'vec3 wall=h2<.35?vec3(.84,.82,.76):h2<.55?vec3(.50,.66,.66):h2<.75?vec3(.80,.66,.44):vec3(.50,.35,.22);vec3 rf=h1<.45?vec3(.34,.26,.16):h1<.7?vec3(.46,.47,.47):vec3(.36,.14,.09);',
   north: 'vec3 wall=h2<.45?vec3(.40,.085,.06):h2<.65?vec3(.64,.44,.14):h2<.85?vec3(.76,.75,.72):vec3(.16,.24,.34);vec3 rf=h1<.6?vec3(.10,.10,.105):h1<.8?vec3(.22,.10,.08):vec3(.15,.19,.17);' };
 
+// The real Earth (js/earth). Its places are worked out when an airport is chosen.
+export const EARTH = { kind: 'The real Earth', name: 'Earth', text: 'Every country, sea and mountain, with tens of thousands of real airports. Needs an internet connection', dir: 'earth/', earth: true, gen: false, first: '', air: [0, 0, 0], high: [0, 0, 0], drop: [0, 0, 0], range: null, ship: null, land: [0, 0], look: { trees: ['oak', 'con', 'palm'], snow: [1e6, 2e6], hi: 1e6, mix: 0, size: [1, 1], tint: [[1, 1, 1], [1, 1, 1]], leaf: [[.058, .084, .032], [.034, .058, .030]] } };
 export const MAPS = {
   isles: { kind: 'Battle islands', name: 'Tarrow Isles', text: 'Two sides with bases, towns and targets. The only place for battles', dir: 'isles/', gen: true, isles: true, first: 'TMRN 08', sea: { x: -2000, z: 9500, hdg: 0 }, land: [-12700, 12500], range: [-800, 9700], ship: [14000, 9500], air: [-9500, 11500, 38], high: [-14000, 26000, 25], drop: [-20000, 52000, 25] },
   bay: { kind: 'California coast', name: 'San Francisco Bay', text: 'Real terrain and nine real airports', dir: '', first: 'KSFO 28R', sea: { x: 2300, z: 3000, hdg: 0 }, land: [28000, -37600], range: [-19000, -8500], ship: [-26000, 9000], air: [-15500, -9500, 118], high: [-20000, 26000, 25], drop: [-20000, 30000, 25] },

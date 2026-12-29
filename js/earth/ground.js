@@ -1,0 +1,70 @@
+// The surface of the Earth as one tree of map tiles. Near tiles are split into four finer ones, far ones are joined again.
+// Every tile is placed from its true position on the globe with a matrix worked out in double precision, so nothing trembles.
+import * as T from 'three';
+import { toEcef, unX, unY, mercX, mercY, A as RE, LATM, fromEcef } from './geo.js';
+import { ELEV } from './sources.js';
+const N = 32, W = N + 3, V = W * W, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), CIRC = 2 * Math.PI * RE;
+let idx = null, uv = null; const shared = () => { if (idx) return; const q = []; for (let b = 0; b < W - 1; b++) for (let a = 0; a < W - 1; a++) { const k = b * W + a; q.push(k, k + W, k + 1, k + 1, k + W, k + W + 1); } idx = new T.BufferAttribute(new Uint16Array(q), 1); const u = new Float32Array(V * 2); for (let b = 0, k = 0; b < W; b++) for (let a = 0; a < W; a++) { u[k++] = clamp(a - 1, 0, N) / N; u[k++] = clamp(b - 1, 0, N) / N; } uv = new T.BufferAttribute(u, 2); };
+const H = new Float64Array((N + 3) * (N + 3)), HP = new Float64Array((N / 2 + 1) ** 2);
+
+export class Ground {
+  // material(): makes the material of one tile. Its userData.own holds the uniforms listed in place()
+  constructor(store, parent, material, { max = 16, cap = true } = {}) { shared(); this.s = store; this.group = new T.Group(); this.group.matrixAutoUpdate = false; parent.add(this.group); this.mat = material; this.max = max; this.tiles = new Map(); this.pool = []; this.frame = 0; this.F = new T.Matrix4(); this.shown = []; this.base = null; if (cap) this.caps(); }
+  dispose() { this.group.removeFromParent(); for (const t of [...this.tiles.values(), ...this.pool]) { (t.mesh || t).geometry.dispose(); (t.mesh || t).material.dispose(); } this.cap?.forEach(m => { m.geometry.dispose(); m.material.dispose(); }); this.tiles.clear(); this.pool = []; }
+  key(z, x, y) { return (z * 131072 + y) * 131072 + x; }
+  // Zoom of the heights a tile is made of, and how many of its points lie between two of the tile
+  static from(z) { const ez = clamp(z - 3, 0, ELEV.max); return [ez, z < 3 ? 2 ** (3 - z) : 1]; }
+  // Heights that a tile needs before it can be made. True when they are all here
+  ready(z, x, y, pr) {
+    const [e, st] = Ground.from(z), n = 2 ** e, i0 = x * N * st, j0 = y * N * st, a = (i0 - st - 1) >> 8, b = (i0 + (N + 1) * st) >> 8, c = Math.max(0, (j0 - st - 1) >> 8), d = Math.min(n - 1, (j0 + (N + 1) * st) >> 8); let ok = true; for (let q = c; q <= d; q++) for (let p = a; p <= b; p++) { const t = this.s.height(e, p, q, pr); if (t && !t.d && !t.bad) ok = false; } return ok;
+  }
+  // Points of the tile: height at every corner of its grid, and its place relative to the middle of the tile
+  build(z, x, y) {
+    const [e, st] = Ground.from(z), i0 = x * N * st, j0 = y * N * st, S = this.s, n = 2 ** z, jm = 2 ** e * 256; for (let b = 0, k = 0; b < W; b++) for (let a = 0; a < W; a++, k++) { let h = S.node(e, i0 + (a - 1) * st, clamp(j0 + (b - 1) * st, 0, jm)); if (h !== h) h = S.at((x + (a - 1) / N) / n, clamp((y + (b - 1) / N) / n, 0, 1)); H[k] = h; }
+    // Heights of the next coarser tile at every second corner
+    const M = N / 2 + 1; let par = false; if (z > 3) { par = true; for (let b = 0, k = 0; b < M; b++) for (let a = 0; a < M; a++, k++) { const h = S.node(e - 1, (i0 >> 1) + a, (j0 >> 1) + b); if (h !== h) { par = false; break; } HP[k] = h; } } if (!par) for (let b = 0, k = 0; b < M; b++) for (let a = 0; a < M; a++, k++) HP[k] = H[(b * 2 + 1) * W + a * 2 + 1];
+    let m = this.pool.pop(); if (!m) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(V * 3), 3)); g.setAttribute('normal', new T.BufferAttribute(new Int16Array(V * 3), 3, true)); g.setAttribute('aH', new T.BufferAttribute(new Float32Array(V * 2), 2)); g.setAttribute('uv', uv); g.setIndex(idx); g.boundingSphere = new T.Sphere(); m = new T.Mesh(g, this.mat()); m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false; m.receiveShadow = true; }
+    const g = m.geometry, P = g.attributes.position.array, Q = g.attributes.normal.array, A = g.attributes.aH.array, cx = (x + .5) / n, cy = (y + .5) / n, lat0 = unY(cy), lon0 = unX(cx), hm = H[(W * W) >> 1], C = toEcef(lat0, lon0, hm), p = [0, 0, 0], cell = CIRC / n / N; let lo = 1e9, hi = -1e9, R = 0;
+    const cl = [], sl = []; for (let a = 0; a < W; a++) { const l = unX((x + clamp(a - 1, 0, N) / N) / n); cl.push(Math.cos(l)); sl.push(Math.sin(l)); }
+    for (let b = 0, k = 0; b < W; b++) { const B = clamp(b - 1, 0, N), lat = unY((y + B / N) / n), s = Math.sin(lat), c = Math.cos(lat), Nn = RE / Math.sqrt(1 - .00669437999014 * s * s), w = 2 * cell * c, skirt = cell * c * .7 + 6;
+      for (let a = 0; a < W; a++, k++) { const A_ = clamp(a - 1, 0, N), q = (B + 1) * W + A_ + 1, edge = a === 0 || b === 0 || a === W - 1 || b === W - 1; let h = H[q]; if (h < lo) lo = h; if (h > hi) hi = h;
+        // height in the coarser tile, along its own triangles
+        const ia = A_ >> 1, ib = B >> 1, i = A_ & 1, j = B & 1, u = ib * M + ia, hp = !i && !j ? HP[u] : i && j ? (HP[u + 1] + HP[u + M]) / 2 : i ? (HP[u] + HP[u + 1]) / 2 : (HP[u] + HP[u + M]) / 2; const ne = -(H[q + 1] - H[q - 1]) / w, nn = (H[q + W] - H[q - W]) / w, l = 32767 / Math.hypot(ne, nn, 1); // slope to the east and to the north
+        Q[k * 3] = (-sl[a] * ne - s * cl[a] * nn + c * cl[a]) * l; Q[k * 3 + 1] = (cl[a] * ne - s * sl[a] * nn + c * sl[a]) * l; Q[k * 3 + 2] = (c * nn + s) * l; A[k * 2] = h; A[k * 2 + 1] = hp; if (edge) h -= skirt; const r = (Nn + h) * c; p[0] = r * cl[a] - C[0]; p[1] = r * sl[a] - C[1]; p[2] = (Nn * (1 - .00669437999014) + h) * s - C[2]; P[k * 3] = p[0]; P[k * 3 + 1] = p[1]; P[k * 3 + 2] = p[2]; const d = p[0] * p[0] + p[1] * p[1] + p[2] * p[2]; if (d > R) R = d; } }
+    for (const o of ['position', 'normal', 'aH']) g.attributes[o].needsUpdate = true; g.boundingSphere.radius = Math.sqrt(R) + 160; const size = CIRC / n * Math.cos(lat0), t = { z, x, y, mesh: m, C, size, lo, hi, used: this.frame, born: performance.now(), stale: true, src: null, r: g.boundingSphere.radius }; const o = m.material.userData.own; o.uUp.value.set(Math.cos(lat0) * Math.cos(lon0), Math.cos(lat0) * Math.sin(lon0), Math.sin(lat0)); o.uMo.value = z > 0 ? 2 * size : 0; o.uAge.value = 0; o.uF.value = 1; o.uTile.value.set(x, y, 1 / n, size); m.visible = false; this.group.add(m); return t;
+  }
+  drop(k, t) { this.group.remove(t.mesh); this.tiles.delete(k); t.gone = true; if (this.pool.length < 80) this.pool.push(t.mesh); else { t.mesh.geometry.dispose(); t.mesh.material.dispose(); } }
+  // Picture of a tile, or the part of a coarser one that covers it. Changes are faded
+  paint(t, pr) {
+    const S = this.s, mz = Math.min(t.z, S.imagery?.max ?? 0), o = t.mesh.material.userData.own, want = t.z - mz; let e = S.image(mz, t.x >> want, t.y >> want, pr), z = mz; if (!e?.tex) { e = null; for (z = mz - 1; z >= 1; z--) { const q = S.hasImage(z, t.x >> (t.z - z), t.y >> (t.z - z)); if (q) { e = q; break; } } if (!e) z = 0; }
+    const tex = e?.tex || this.base; if (t.tex !== tex || t.tz !== z) { const s = 2 ** -(t.z - z), ox = t.x * s - Math.floor(t.x * s), oy = t.y * s - Math.floor(t.y * s); const now = performance.now(), fresh = now - t.born < 60 || !t.tex; if (fresh) { o.map0.value = tex; o.uUv0.value.set(s, s, ox, oy); o.uF.value = 1; } else { o.map0.value = o.map1.value; o.uUv0.value.copy(o.uUv1.value); o.uF.value = 0; } o.map1.value = tex; o.uUv1.value.set(s, s, ox, oy); t.tex = tex; t.tz = z; t.eoff = !e; o.uBase.value.set(+(o.map0.value === this.base), +(tex === this.base)); } if (e) e.used = S.frame; t.stale = z !== mz; t.keep = e;
+  }
+  // cam: eye in the Earth's frame. F: matrix from there to the scene. planes: what the camera sees (scene). lod: detail
+  update(cam, F, planes, lod, dt, { warm = false, hg = 0, budget = 5, horizon = true } = {}) {
+    this.frame++; const S = this.s, fr = this.frame, cl = fromEcef(...cam), mx = mercX(cl[1]), my = mercY(cl[0]), up = Math.max(1, cl[2] - hg), R = 6371000, far = horizon ? Math.sqrt(2 * R * Math.max(2, cl[2])) + Math.sqrt(2 * R * 6500) : 1e9, sp = this.sp ||= new T.Sphere(), v = this.v ||= new T.Vector3(), q = [0, 0, 0], shown = this.shown = []; let made = 0, wait = 0; this.F.copy(F); if (warm) budget = 60; const t0 = performance.now(), spent = () => !warm && performance.now() - t0 > 5;
+    if (S.changed.length) { for (const e of S.changed.splice(0)) for (const [k, t] of this.tiles) { const [ez] = Ground.from(t.z); if (ez === e.z && t.old !== fr) { const s = 2 ** (t.z - ez); if (Math.floor(t.x / s) === e.x && Math.floor(t.y / s) === e.y && t.bumped !== e) { t.redo = true; } } } }
+    const get = (z, x, y, pr) => { const k = this.key(z, x, y); let t = this.tiles.get(k); if (t && t.redo && made < budget && !spent()) { made++; const m = this.build(z, x, y); m.born = t.born - 5000; m.tex = null; t.redo = false; const a = t.mesh.material.userData.own.uAge.value; this.drop(k, t); m.mesh.material.userData.own.uAge.value = a; this.tiles.set(k, m); this.paint(m, pr); t = m; } if (!t) { if (!this.ready(z, x, y, pr)) { wait++; return null; } if (made >= budget || spent()) { wait++; return null; } made++; t = this.build(z, x, y); this.tiles.set(k, t); this.paint(t, pr); } t.used = fr; return t; };
+    const visit = (z, x, y, t) => {
+      const n = 2 ** z; const mid = (x + .5) / n, dx = clamp(mx - Math.round(mx - mid), x / n, (x + 1) / n); const la = unY(clamp(my, y / n, (y + 1) / n)); toEcef(la, unX(dx), clamp(cl[2], t ? t.lo : 0, t ? t.hi : 0), q); let d = Math.hypot(q[0] - cam[0], q[1] - cam[1], q[2] - cam[2]); const size = CIRC / n * Math.max(.09, Math.cos(la)); if (z > 2 && d > far + (t ? t.r * .2 : 0)) return true; t && (t.d = d);
+      let see = true; if (t) { sp.center.copy(v.set(...t.C).applyMatrix4(F)); sp.radius = t.r * (this.scale || 1); see = !planes || planes.intersectsSphere(sp); } if (horizon && cl[2] < 0) d = Math.max(0, d); const pr = d / size + (see ? 0 : 6);
+      if (z < this.max && d < size * lod * (see ? 1 : .6)) { const K = []; let ok = true; for (let i = 0; i < 4; i++) { const c = get(z + 1, x * 2 + (i & 1), y * 2 + (i >> 1), pr * .5 + z * .02); if (!c) ok = false; K.push(c); } if (ok) { for (let i = 0; i < 4; i++) visit(z + 1, x * 2 + (i & 1), y * 2 + (i >> 1), K[i]); return true; } }
+      if (t && see) { shown.push(t); if (t.stale || t.redo) this.paint(t, pr); else if (t.keep) t.keep.used = S.frame; } return true;
+    };
+    const root = get(0, 0, 0, 0); if (root) visit(0, 0, 0, root); this.waiting = wait; for (const t of this.last || []) t.mesh.visible = false; const M = F.elements;
+    for (const t of shown) { const e = t.mesh.matrixWorld.elements, c = t.C; for (let i = 0; i < 12; i++) e[i] = M[i]; for (let i = 0; i < 3; i++) e[12 + i] = M[i] * c[0] + M[4 + i] * c[1] + M[8 + i] * c[2] + M[12 + i]; e[15] = 1; t.mesh.visible = true; const o = t.mesh.material.userData.own; o.uAge.value = warm ? 1 : Math.min(1, o.uAge.value + dt * 1.8); if (o.uF.value < 1) o.uF.value = warm ? 1 : Math.min(1, o.uF.value + dt * 2.2); this.onTile?.(t, o); } this.last = shown;
+    if (fr % 45 === 0) { const max = 900; for (const [k, t] of this.tiles) if (t.z > 2 && fr - t.used > (this.tiles.size > max ? 60 : 500)) this.drop(k, t); }
+    this.cap?.forEach(c => { c.visible = Math.abs(cl[0]) > 1.05 && Math.sign(cl[0]) === c.userData.s || this.whole; const e = c.matrixWorld.elements, C = c.userData.C; for (let i = 0; i < 12; i++) e[i] = M[i]; for (let i = 0; i < 3; i++) e[12 + i] = M[8 + i] * C + M[12 + i]; e[15] = 1; }); return shown;
+  }
+  // Nothing more is on its way for what the camera sees
+  get settled() { return !this.waiting && this.shown.every(t => !t.stale || !this.s.imagery || t.eoff && this.s.src >= 1); }
+  // The two caps beyond 85 degrees, where the web map ends: sea ice in the north, the high ice of Antarctica in the south
+  static capHeight(store, lat, lon) { if (lat > 0) return 0; const t = clamp((-lat - LATM) / (Math.PI / 2 - LATM), 0, 1); return store.at(mercX(lon), .99995, 5) * (1 - t) + 2835 * t; }
+  caps() {
+    this.cap = [1, -1].map(s => { const nA = 128, nR = 24, P = [], Q = [], A = [], I = [], C = s * 6356752, U = []; for (let r = 0; r <= nR; r++) for (let a = 0; a <= nA; a++) { const lat = s * (LATM - .002 + (Math.PI / 2 - LATM + .002) * r / nR), lon = a / nA * 2 * Math.PI - Math.PI, h = 0, p = toEcef(lat, lon, h); P.push(p[0], p[1], p[2] - C); Q.push(Math.cos(lat) * Math.cos(lon), Math.cos(lat) * Math.sin(lon), Math.sin(lat)); A.push(h, h); U.push(a / nA, r / nR); if (r < nR && a < nA) { const k = r * (nA + 1) + a; s > 0 ? I.push(k, k + 1, k + nA + 1, k + 1, k + nA + 2, k + nA + 1) : I.push(k, k + nA + 1, k + 1, k + 1, k + nA + 1, k + nA + 2); } }
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(Q, 3)); g.setAttribute('aH', new T.Float32BufferAttribute(A, 2)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setIndex(I); const m = new T.Mesh(g, this.mat()); m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false; m.frustumCulled = false; m.receiveShadow = true; m.userData = { s, C }; const o = m.material.userData.own; o.uUp.value.set(0, 0, s); o.uMo.value = 0; o.uAge.value = o.uF.value = 1; o.uIce.value = 1; m.visible = false; this.group.add(m); return m; });
+  }
+  // The southern cap gets its height once the first tile is here
+  capUp() { const m = this.cap?.[1]; if (!m || m.userData.up || !this.s.peek(0, 0, 0)) return; m.userData.up = true; const p = m.geometry.attributes.position, a = m.geometry.attributes.aH, u = m.geometry.attributes.uv, C = m.userData.C; for (let i = 0; i < p.count; i++) { const lon = (u.getX(i) - .5) * 2 * Math.PI, lat = -(LATM - .002 + (Math.PI / 2 - LATM + .002) * u.getY(i)), h = Ground.capHeight(this.s, lat, lon), q = toEcef(lat, lon, h); p.setXYZ(i, q[0], q[1], q[2] - C); a.setXY(i, h, h); } p.needsUpdate = a.needsUpdate = true; }
+  hold(on) { this.group.visible = on; }
+}
+export const TILE_N = N;
