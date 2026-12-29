@@ -81,7 +81,8 @@ function decal(k) { const c = document.createElement('canvas'); c.width = 512; c
 export const rowOf = id => FLEET[id].row || LOOK[id]?.r;
 
 const lows = (S, m) => { let k = 0; while (k < S.length - 2 && m > S[k + 1][0]) k++; const t = clamp((m - S[k][0]) / (S[k + 1][0] - S[k][0]), 0, 1); return [1, 2, 3, 4].map(j => lerp(S[k][j], S[k + 1][j], t)); };
-export function buildAircraft(id, coat) {
+// clean: a copy that never lowers its gear or opens anything, such as another aircraft in the air
+export function buildAircraft(id, coat, clean) {
   const s = lookOf(FLEET[id]), r = coat ? { ...s.row, paint: coat } : s.row; if (coat) s.row === FLEET[id].row || (s.row = r);
   const { z0, z1, yw, di } = s.geo, L = s.L, w = s.w, h = s.h, hw = w / 2, hh = h / 2, hb = s.b / 2, prop = s.eng.type === 'prop', kd = s.kind, body = r.body || '', E = r.E || [], big = kd === 'airliner', ga = r.c === 'ga', war = kd === 'fighter' && prop && s.eng.n === 1, tube = big && !/sst|bwb|pod/.test(body) || body === 'tube', gy = s.gear.y, wy = r.wy ?? (kd === 'fighter' && !war ? .1 : war ? -.8 : -1);
   const pn = r.paint || ['biz'], mil = pn[0] === 'mil', C = mil ? CAMO[pn[1]] : null, X = shapeOf(s), info = { nl: X.nl ?? (r.c === 'his' && tube ? h * 1.1 : L * .2), tl: X.tl ?? L * .3 };
@@ -222,8 +223,8 @@ export function buildAircraft(id, coat) {
 
   // ---- Landing gear and airbrakes: cut into the finished skin ----
   { const ax = Math.abs(s.gear.mains?.[0][0] || 0), R = s.gear.wr; if (ax > hw * 1.02 && wy >= .6 && !X.sp && !s.gear.fixed && !s.gear.none && id !== 'cl415' && E[0] !== 'wprop' && !r.bike && !r.bikeH && !r.bikeU) { const zm = s.gear.mains[0][1], y = Math.max(-hh * .5, s.gear.y + R * 2.4), k = kd === 'fighter' ? .62 : 1.3; b.both(q => b.add(loft([[-R * 5, y + R * .2, hw * .3, .05], [-R * 2.4, y, ax - hw * .45, R * k, 2.6], [R * 3.4, y, ax - hw * .45, R * k, 2.6], [R * 6, y + R * .3, hw * .3, .05]], { rings: 18, seg: 20 }).translate(q * hw * .5, 0, zm), 'body2')); } } // fairings beside the body for high-wing aircraft whose wheels need a home
-  buildGear(b, s, { big, war, ga, hw, hh, wy, wingY, le, ch, X, z0, L, WS });
-  buildBrakes(b, s, { WS, z0, hb });
+  b.clean = clean; buildGear(b, s, { big, war, ga, hw, hh, wy, wingY, le, ch, X, z0, L, WS });
+  if (!clean) buildBrakes(b, s, { WS, z0, hb });
 
   // ---- Lights ----
   const t = WS?.[WS.length - 1] || st(hb, 0, 0, 1), k = Math.min(1, .35 + s.b / 60); b.both(q => { b.light(t.p.x * q, t.p.y, t.p.z + t.c * .15, q > 0 ? [.05, 1, .25] : [1, .06, .04], 'nav', .8); if (r.c !== 'his') b.light(t.p.x * q, t.p.y, t.p.z + t.c * .4, [1, 1, 1], 'strobe', k); b.light(q * (tube || r.c === 'biz' ? hw * 1.2 : .5), tube ? yw : -hh * .6, P ? Math.min(le(hw), 0) : z(.3), [1, .96, .85], 'land', k); }); if (P && r.c !== 'his' && !s.gear.none) b.light(0, hh * 1.03, z(.45), [1, .1, .06], 'strobe', .6);

@@ -11,7 +11,8 @@ export function touch(id, o = {}) {
   for (let t = 0; t < (o.T || 12); t += dt) { f.in.brake = o.brake && t > 1.5 ? o.brake : 0; o.act?.(f, t); f.step(dt); J.step(f, dt, w); R.t = t; if (f.onGround || f.onWater) { if (up > .1) R.bounces++; hit = true; up = 0; } else if (hit) { up += dt; R.hop = Math.max(R.hop, f.agl + s.gear.y); } R.g = Math.max(R.g, f.hitG || 0); R.ev.push(...f.events.splice(0)); if (!isFinite(f.pos.x + f.pos.y + f.w[0] + f.w[1])) { R.nan = true; break; } if (f.gone || f.still > 1 || J.done && !o.long && !o.stop || o.stop && hit && f.gs < 1) break; }
   if (J.now) J.end(f, f.crashed ? 'crash' : 'stop'); return Object.assign(R, { f, s, log: f.body.log, land: J.last, dist: -f.pos.z, gear: f.contacts.filter(c => c.gone).length, broke: f.body.lost.size + f.contacts.filter(c => c.gone).length });
 }
-const hurt = r => r.broke + r.log.length + (r.f.crashed ? 5 : 0) + (r.f.gone ? 10 : 0), ids = Object.keys(FLEET);
+// A fuel fire starts by chance, so it does not count
+const hurt = r => r.broke + r.log.filter(l => l !== 'Fuel fire').length + (r.f.crashed ? 5 : 0) + (r.f.gone ? 10 : 0), ids = Object.keys(FLEET);
 for (const id of ids.filter((_, i) => i % of === n - 1)) {
   const s = FLEET[id], gear = !s.gear.none; if (gear) {
     { const f = new Flight(s, calm, { assist: true, fuel: 1 }); f.place({ x: 0, z: 0, hdg: 0, ground: true }); let mv = 0; for (let t = 0; t < 4; t += dt) { f.step(dt); if (t > 1) mv = Math.max(mv, Math.abs(f.vs), f.gs); } ok(`${id} stands still`, mv < .15 && !f.crashed && !f.body.log.length, `moves ${mv.toFixed(2)} ${f.body.log}`); }

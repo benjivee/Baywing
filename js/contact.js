@@ -73,6 +73,8 @@ export function contact(f, dt, arm, pt) {
       const all = Math.hypot(N, 1.3 * ft, .9 * fl), weak = .45 + .55 * C.hp, x = (all / weak - L.lim) / (L.ult - L.lim); if (all < L.lim * .6) C.px = 0; if (x > C.px) { C.hp -= (x - C.px) * .8; C.px = x; if (C.hp < .85 && !C.bent) { C.bent = true; note(f, `${wheelName(s, L.n)} damaged`); f.events.push({ strained: L.n, name: wheelName(s, L.n) }); } if (x >= 1 || C.hp <= 0) { breakLeg(f, L.n); f.shake = 1; } }
     }
   } else f.contacts.forEach(c => { c.on = false; c.d = 0; c.N = 0; });
+  // Wheels that are still on their way down are not locked: they give way as soon as weight comes on them
+  if (f.gearPos > .25 && f.gearPos <= .85 && s.legs && !g.fixed) for (const L of s.legs) { const C = f.contacts[L.n]; if (C.gone) continue; const e = clamp((f.gearPos - .17) / .62, 0, 1), o = pt(L.x, L.y * (.35 + .65 * e), L.z), h = env.height(o.x, o.z), d = h - o.y; if (d <= 0 || env.surface(o.x, o.z) === 'water') continue; const N = Math.min(.3 * L.share * m * G, 4 * d * L.share * m * G); arm(L.x, L.y, L.z, -Math.sign(o.vx) * N * .3, N, -Math.sign(o.vz) * N * .3); if (d > .18) breakLeg(f, L.n); }
   if (s.sea && f.gearPos < .15 && B.flood < .5) wow += float(f, dt, arm, pt, wow);
   let slide = 0, wetN = 0; const top = Math.max(f.ground + 5, f.ground + (Math.abs(gx) + Math.abs(gz)) * f.reach), pts = s.body;
   for (let n = 0; n < pts.length; n++) {

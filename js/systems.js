@@ -2,7 +2,7 @@
 
 // Seconds from locked up to locked down, doors included. Estimates from type and size.
 const GEAR_T = { be35: 4, b738: 9, b38m: 9, p8: 9, a320: 10, a21x: 10, a223: 9, b744: 13, b748: 13, b77w: 13, b779: 13, b77f: 13, b789: 12, b76f: 11, a333: 12, a339: 12, a332f: 12, a359: 12, a35k: 13, a388: 15, conc: 12, ovt: 11, f16: 5, f15: 5, f22: 5, f35: 5.5, f18: 5.5, f14: 6, ef2k: 5, raf: 5, gripen: 5, su57: 5.5, su35: 5.5, mig29: 5, mig31: 7, j20: 5.5, m2000: 5, b2: 10, b21: 10, b1b: 10, x47b: 6, a10: 6, su25: 6, tor: 6, f111: 7, a1: 7, av8b: 6, b52: 10, c130: 12, c17: 12, c5: 18, a400: 11, a124: 14, a225: 14, c23: 7, spit: 8, bf109: 8, p51: 9, a6m: 9, fw190: 8, hurri: 9, dc3: 12, b17: 13, lanc: 13, moss: 11, sr71: 8, u2: 8, e3: 10, e2: 7, v22: 7, v280: 7, be200: 9, cl415: 9, do31: 9, x15: 3, x1: 4, x37b: 5, x59: 5, xb70: 12, prot: 8, joby: 6 };
-export const gearTime = s => GEAR_T[s.id] || (s.kind === 'airliner' ? 9 : 5);
+export const gearTime = s => GEAR_T[s.id] || (s.cat === 'biz' ? 6 : s.kind === 'airliner' ? 9 : 5);
 
 // Airbrakes. cd: drag of the open brake, on the wing area   cl: lift lost   t: seconds to open fully   q: air pressure in kPa above which the air pushes it part of the way shut
 //   n: what it is, for the player   surf: no airbrake panels, the flight computer spreads the control surfaces instead (2: only the rudders)

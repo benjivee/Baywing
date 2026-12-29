@@ -143,6 +143,14 @@ export class Flight {
     this.gamma = this.tas > 5 ? Math.atan2(this.vel.y, Math.max(1, this.gs)) : 0;
   }
 
+  // Airbrakes move like something heavy on a ram: they gather speed, run, and slow down before the stop. Strong airflow holds them part of the way shut.
+  airbrake(dt, pres) {
+    const s = this.s, b = s.brake; if (!b) { this.spoilerPos = this.sbV = 0; return; } const top = this.onGround && s.kind === 'airliner' && b.cl < -.2 ? 1.4 : 1;
+    this.sbMax = clamp(b.q * 1000 / Math.max(1, this.qbar), .3, 1); const want = Math.min(this.sb !== null && !this.onGround ? this.sb : this.spoiler ? top : 0, this.sbMax * top), d = want - this.spoilerPos, vm = 1.25 / b.t * (d > 0 ? pres : 1), ac = vm * 5 / b.t, v = clamp(Math.sign(d) * Math.sqrt(1.6 * ac * Math.abs(d)), -vm, vm);
+    this.sbV = (this.sbV || 0) + clamp(v - (this.sbV || 0), -ac * dt, ac * dt); this.spoilerPos = clamp(this.spoilerPos + this.sbV * dt, 0, 1.4); if (Math.abs(d) < .002 && Math.abs(this.sbV) < .05 || (want - this.spoilerPos) * d < 0) { this.spoilerPos = want; this.sbV = 0; }
+  }
+  // Drag of the airbrakes. A panel that is only a little open stays mostly in the slow air along the skin
+  brakeCD(M) { const s = this.s, p = this.spoilerPos; return p > 0 ? s.spoilerCD * (s.spoilerCL || s.glide ? p : p * (.45 + .55 * p)) * (1 + .25 * smooth(.75, 1.05, M) - .35 * smooth(1.2, 2.2, M)) : 0; }
   autopilot(dt) {
     const a = this.ap, V = Math.max(this.s.kind === 'light' ? 22 : 40, this.tas); this.apBank = null; this.apGamma = null;
     if (a.ils) {
@@ -262,8 +270,8 @@ export class Flight {
     this.I[0] = s.I[0] + df * tk.x; this.I[1] = s.I[1] + df * tk.y; this.I[2] = s.I[2] + df * (tk.x + tk.y); // fuel in the wings makes a heavy aircraft slower to roll, and lighter ones livelier as it burns off
     // Systems
     if (!sy.flapJam) this.flapPos += clamp(this.flap - this.flapPos, -dt * .22, dt * .22) * pres;
-    if (s.gear.fixed) this.gearDown = true; if (s.gear.none) this.gearDown = false; if (!sy.gearJam) this.gearPos = clamp(this.gearPos + (this.gearDown ? dt * Math.max(pres, .3) : -dt * pres) / (s.kind === 'airliner' ? 9 : 5), 0, 1); // without pressure the gear still falls down by its own weight, but cannot come up
-    if (!(this.ap.on && this.ap.gs)) this.sb = null; this.spoilerPos += clamp((this.sb !== null && !this.onGround ? this.sb : this.spoiler ? (this.onGround && s.kind === 'airliner' ? 1.4 : 1) : 0) - this.spoilerPos, -dt * 1.5, dt * 1.5 * pres);
+    if (s.gear.fixed) this.gearDown = true; if (s.gear.none) this.gearDown = false; if (!sy.gearJam) this.gearPos = clamp(this.gearPos + (this.gearDown ? dt * Math.max(pres, .3) : -dt * pres) / s.gear.time, 0, 1); // without pressure the gear still falls down by its own weight, but cannot come up
+    if (!(this.ap.on && this.ap.gs)) this.sb = null; this.airbrake(dt, pres);
     this.trim = clamp(this.trim + i.trimRate * dt * .09, -1, 1);
     this.autopilot(dt); this.control(dt);
     // Engines
@@ -309,7 +317,7 @@ export class Flight {
     const hb = Math.max(.02, (this.agl + .5) / s.b), ge = sq(16 * hb) / (1 + sq(16 * hb)); // near the ground the wingtip vortices are squashed: more lift, less drag, and the nose wants to drop
     const cl = cw * (1 + .06 * (1 - ge)) + s.spoilerCL * this.spoilerPos * (this.onGround ? 1.8 : .7) * (1 - sep), ki = indK(A, M) * cl * cl, suct = Math.max(0, cl * Math.tan(clamp(al, -.8, .8)) - ki) * (jet ? .5 : s.kind === 'airliner' ? 0 : .12) * smooth(.4, .95, Math.abs(al) / as); // past moderate angles the leading edge stops pulling forward, so hard turns cost speed
     this.cmS = clamp(pit * .5, -.12, .12) - (jet ? .02 : .3) * smooth(as, as + .4, Math.abs(al)) * Math.sign(al) - (this.onGround ? 0 : .035 * (1 - ge) * cl * (s.tail?.Vh > .1 ? 1 : 0));
-    const cd = A.CD0 + this.storeCD + waveCD(A, M, supersonic(s), cl) + suct * (1 - sep) + ki * (.45 + .55 * ge) * (1 - sep) + sd + fl[1] + s.gearCD * this.gearPos + s.spoilerCD * this.spoilerPos + .8 * be * be + dg.drag;
+    const cd = A.CD0 + this.storeCD + waveCD(A, M, supersonic(s), cl) + suct * (1 - sep) + ki * (.45 + .55 * ge) * (1 - sep) + sd + fl[1] + s.gearCD * (this.gearPos + (s.gear.fixed ? 0 : .5 * Math.sin(Math.PI * this.gearPos))) + this.brakeCD(M) + .8 * be * be + dg.drag;
     this.cl = cl; this.cd = cd; const F = this.F.set(0, -m * G, 0);
     if (this.tas > 1) F.addScaledVector(this.av, -cd * qS / this.tas);
     F.addScaledVector(this.u, Math.cos(al) * cl * qS).addScaledVector(this.f, Math.sin(al) * cl * qS).addScaledVector(this.r, A.Cyb * be * qS); this.Fay = F.y + m * G; if (vt && this.noz > 0) F.addScaledVector(this.f, T * Math.cos(this.noz * DEG)).addScaledVector(this.u, T * Math.sin(this.noz * DEG)); else F.addScaledVector(this.f, T);
@@ -320,7 +328,7 @@ export class Flight {
     const fv = s.flapVmo[Math.ceil(this.flapPos - .1)] || 999; this.flapT = this.flapPos > .15 && this.ias > fv * KT * 1.22 ? this.flapT + dt : Math.max(0, this.flapT - dt); if (this.flapT > 2 && !this.flapLost && this.air > .9) { this.flapLost = true; this.events.push('flapoff'); for (const n of SIDES) loseSurface(this, 'flap' + n, true); }
     const gv = s.gearVmo * KT * 1.5; if (this.gearPos > .3 && !s.gear.fixed && this.ias > gv && this.air > .9) { if ((this.gearT = (this.gearT || 0) + dt * (this.ias / gv) ** 4) > 4) { this.gearT = 2.5; const n = Math.random() * this.contacts.length | 0; if (!this.contacts[n].gone) breakLeg(this, n, 'air'); } } else this.gearT = 0; // wheels out far above their limit are torn off
     const hc = s.c / (2 * V), hbb = s.b / (2 * V), deep = smooth(as, as + .35, Math.abs(al)), eff = (1 - .45 * sep) * sc.ce, ea = (1 - .72 * out) * sc.ce * dg.ail, te = eff * this.wash() * dg.elev, tr = eff * this.wash() * dg.rud, fin = (1 - (jet ? .3 : .55) * deep) * dg.fin, damp = Math.max(0, fin), early = s.habit.warn * .1, Clb = this.Clb = clamp(A.Clb + A.ClbCL * cl, -.3, .05);
-    const sh = this.buffet = Math.max(sc.buf, .32 * smooth(.92 - early, 1.02, Math.abs(al) / as) * Math.min(1, this.qbar / 5000) * (this.onGround ? 0 : 1)), jig = sh * (Math.sin(this.t * 37) + Math.sin(this.t * 53.7 + 1));
+    const sh = this.buffet = Math.max(sc.buf, s.spoilerCL || s.brake?.surf ? 0 : .07 * this.spoilerPos * Math.min(1, this.qbar / 12000) * (this.onGround ? 0 : 1), .32 * smooth(.92 - early, 1.02, Math.abs(al) / as) * Math.min(1, this.qbar / 5000) * (this.onGround ? 0 : 1)), jig = sh * (Math.sin(this.t * 37) + Math.sin(this.t * 53.7 + 1));
     // Propeller: torque rolls the aircraft, the spiral slipstream and the harder-biting downgoing blade swing the nose left, and the disc is a gyroscope
     let pR = 0, pY = 0, pP = 0; if (s.eng.torque && s.eng.om) { const f = Math.max(0, T) * s.eng.dia, on = this.eng[0].dead ? 0 : 1; pR = -on * s.eng.power * Math.pow(clamp((this.eng[0].n1 - 21) / 79, 0, 1), 1.8) * Math.min(1, this.at.sigma * 1.3) / s.eng.om * (this.onGround ? .3 : .8); pY = -f * (.035 * Math.max(0, 1 - V / 90) + .12 * Math.sin(al) * (this.onGround ? .4 : 1)); const H = s.eng.gyro * clamp(this.eng[0].n1 / 100, 0, 1); pP = -r * H; pY += q * H; }
     const tab = s.eng.torque && s.eng.om ? s.rig : null; if (tab) { pR += tab.r * qS; pY += tab.y * qS; } // fixed tabs, bent on the ground so that the aircraft flies straight in a normal cruise
