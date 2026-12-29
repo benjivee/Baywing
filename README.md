@@ -16,6 +16,10 @@ There are also ten smaller environments for battles, training and test flights. 
 - **Starts**: runway, parking stand, beside a hangar, final approach, in the air at any height, cruising, high and fast, or on open water in a seaplane
 - **No borders**: positions are latitude, longitude and height on the WGS84 ellipsoid. The scene is a local, level piece of it that moves along with the aircraft, so the physics keeps its precision anywhere, and the ground curves away as it should
 - **Navigation**: the box in the corner shows position, next point, distance, bearing and arrival. **F8** opens the map of the world during the flight, where you can change the route. **F9** lets the autopilot follow it, down to an automatic landing. On the map you can also jump ahead over a long stretch: time passes and fuel burns as if you had flown it. **T** speeds time up to 16 times in cruise
+- **Route for your aircraft**: the path is worked out from the speed, bank, climb and descent of the aircraft you fly and its present weight, with the wind. It leaves along the runway, turns on arcs the aircraft can fly, climbs, cruises, starts down in time, slows, and joins the extended centreline before the glide path. A fighter, an airliner and a Cessna get different routes to the same runway
+- **Landing runway**: the real direction of each runway comes from its two measured ends. The game suggests the one with the best wind and enough length, and you can choose another under **Land on**. Runways without a known position are listed but never given a made-up direction. Runways taken from OpenStreetMap and figures that are estimated say so
+- **Changes on the way**: a new destination, runway or aircraft, a lasting change of wind, too much speed, too much height or flying off the path brings a new route from where you are. An approach that is too high, too fast or not lined up becomes a go-around, and **F9** during an automatic landing goes around too
+- **On the maps and in the view**: flown, climb, cruise, descent and approach each have a colour, the next point is marked, and gates show the glide path near the runway. **Flight plan** on the map lists course, height, speed, distance and time for every point
 - **Time and weather**: the sun stands where it really does for the date, time and place. Weather is your own choice or, if you ask for it, the live weather at the airport and along the way
 
 What is real, and what is filled in:
@@ -198,6 +202,7 @@ Gamepads, joysticks and touch screens also work. The full list is under Controls
 - `js/effects.js`: contrails, vapour, dust, spray and lightning; `js/cameras.js`: every view; `js/replay.js`: the replay; `js/aero.js`: handling worked out from each aircraft's shape
 - `js/shock.js`: vapour cone, Mach cone and sonic boom; `js/units.js`: units for every readout
 - `js/menu.js`: the menu sections; `js/hangar.js`: the 3D hangar; `js/props.js`: vehicles and equipment; `js/specs.js`: facts and figures for the aircraft cards; `js/loadout.js`: configuration and the weapons under the wings
+- `js/earth/perf.js`: turning, climb and descent of each aircraft for planning; `js/earth/plan.js`: runways and the path; `js/earth/guide.js`: follows the path with the autopilot; `js/earth/routeview.js`: draws it. `test/route.test.mjs` checks routes for every aircraft and flies 46 of them
 - `js/airfield.js`: buildings, parked aircraft, signs and taxi routes; `js/carrier.js`: the carrier, its catapult and wires
 - `js/training.js`: the exercises, their targets and scores; `js/ground.js`: vehicles, buildings and ships to shoot at
 - `js/thumbs.js` and `assets/hangar/`: the aircraft pictures in the menu. After changing an aircraft's shape, redraw them with `tools/thumbs.mjs`
