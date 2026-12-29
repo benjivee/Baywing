@@ -18,8 +18,8 @@ import { options, configOf, preset, presetsOf, PRESETS_, KIND_NAME, BELTS, RANGE
 const $ = id => document.getElementById(id), n = (v, d = 0) => v.toLocaleString('en', { maximumFractionDigits: d, minimumFractionDigits: d }), clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const icon = d => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">${d}</svg>`;
 const TABS = [
-  ['world', 'World', '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 2.700 4 5.700 4 9s-1 6.300-4 9c-3-2.700-4-5.700-4-9s1-6.300 4-9z"/>'],
   ['hangar', 'Hangar', '<path d="M2.5 20.5V11C6 5.5 18 5.5 21.5 11v9.5M6 20.5V13h12v7.5M10 13v7.5M14 13v7.5"/>'],
+  ['world', 'World', '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 2.700 4 5.700 4 9s-1 6.300-4 9c-3-2.700-4-5.700-4-9s1-6.300 4-9z"/>'],
   ['aircraft', 'Aircraft', '<path d="M12 2.5c.9 0 1.4 1.6 1.4 3.2v3.6l7.6 5v2l-7.6-2.2v4.2l2.3 1.8v1.4L12 20.6l-3.7.9v-1.4l2.3-1.8v-4.2L3 16.300v-2l7.600-5V5.700c0-1.600.5-3.200 1.400-3.200z"/>'],
   ['config', 'Configuration', '<path d="M12 2.500c1.700 1.700 2.200 3.500 2.200 5.500v8H9.800V8c0-2 .5-3.800 2.200-5.500zM9.800 9.500 6.500 12v2.500l3.300-1M14.200 9.500l3.300 2.500v2.500l-3.300-1M9.800 16l-2.300 3v2.500l2.300-1.500h4.400l2.300 1.500V19l-2.300-3"/>'],
   ['battle', 'Battle', '<path d="M4 3.500 16.500 16M20 3.500 7.500 16M4 3.500v3.200L14 17M20 3.500v3.200L10 17M5.500 13.500l5 5M18.500 13.500l-5 5M7.500 16.500 4 20.500M16.500 16.500l3.500 4"/>'],
