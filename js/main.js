@@ -55,6 +55,7 @@ const PACKED = !!document.documentElement.dataset.packed; // a copy of the game 
 const prefs = { plane: 'f16', map: 'isles', earth: { from: 'CYYZ', to: 'EGLL', via: [], now: false, live: false }, mode: 'battle', skill: 'normal', start: 'takeoff', bstart: 'air', alt: 2000, aspd: 0, ahdg: '', pos: {}, emer: 'engine', change: 'none', tg: { tank: 3, truck: 4, spaag: 1 }, rank: 'auto', tab: 'hangar', cfg: {}, ufuel: false, uammo: false, runway: 'TMRN 08', weather: 'few', time: 9.5, fuel: 45, assist: '1', quality: coarse ? 'low' : 'high', tune: 0, tmark: true, tresp: true, tdmg: false, drill: 'balloon', best: {}, units: 'metric', control: coarse ? 'keys' : 'aim', sens: 1, gfx: 0, crashcam: 'cinema', slowmo: '1' };
 try { const o = JSON.parse(localStorage.getItem('baywing') || '{}'); if (!o.control) { delete o.view; delete o.quality; } if (o.plane && !o.map && !armed(o.plane)) delete o.plane; Object.assign(prefs, o); } catch { /* storage unavailable */ }
 if (!prefs.cfg || typeof prefs.cfg !== 'object') prefs.cfg = {}; if (!prefs.fuel2) { for (const k in prefs.cfg) if (prefs.cfg[k]?.fuel === 45) delete prefs.cfg[k].fuel; prefs.fuel2 = true; } // the old usual load, saved along with other choices
+if (!prefs.globe && !PACKED) { prefs.globe = 1; prefs.map = 'earth'; prefs.tab = 'world'; } // the real Earth is the main world since it was added
 if (!FLEET[prefs.plane]) prefs.plane = 'f16'; if (!MAPS[prefs.map] && (prefs.map !== 'earth' || PACKED)) prefs.map = 'isles'; if (!MODES[prefs.mode]) prefs.mode = 'battle'; if (!LEVELS[prefs.skill]) prefs.skill = 'normal'; if (!PRESETS[prefs.weather] && prefs.weather !== OWN) prefs.weather = 'few'; if (!Q[prefs.quality]) prefs.quality = 'medium'; if (coarse) prefs.control = 'keys'; if (!UNITS[prefs.units]) prefs.units = 'metric'; setUnits(prefs.units);
 if (!prefs.tf) { prefs.tf = 1; prefs.mode = 'free'; } // the test flight is the main experience since the hangar was added
 if (prefs.gfx !== 2) { prefs.gfx = 2; prefs.tune = Math.max(0, prefs.tune - 3); } // the new renderer is faster, so give sharpness another chance
@@ -480,7 +481,7 @@ async function loadMap(id, done) {
 }
 (async () => {
   tune(prefs.tune || 0); requestAnimationFrame(frame);
-  try { await Promise.all([world.load(p => { $('bar').style.width = p * 100 + '%'; }), sky.load()]); } catch (e) { console.error(e); fail('The scenery did not load. Check your connection and reload the page.'); return; }
+  const first = () => world.load(p => { $('bar').style.width = p * 100 + '%'; }); try { await Promise.all([first().catch(e => { if (!world.earth) throw e; console.error(e); world.dispose(); prefs.map = 'isles'; prefs.tab = 'hangar'; world = combat.world = makeWorld('isles'); return first(); }), sky.load()]); } catch (e) { console.error(e); fail('The scenery did not load. Check your connection and reload the page.'); return; }
   if (world.earth) earth.home_(); begin(true); $('loading').hidden = true; $('setup').hidden = false; menu(); state = 'menu';
 })();
 // Hooks for automated tests

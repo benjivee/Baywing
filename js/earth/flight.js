@@ -14,7 +14,7 @@ import { liveWeather } from './weather.js';
 const { min, max, abs, hypot, sin, cos, atan2, PI, round, floor } = Math, clamp = (x, a, b) => min(b, max(a, x)), smooth = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 export const hm = s => { s = max(0, round(s / 60)); return s >= 60 ? `${floor(s / 60)} h ${String(s % 60).padStart(2, '0')} min` : `${s} min`; };
 export const clock = d => `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
-export const short = a => a.name.replace(/ (International Airport|Airport|International|Airfield|Air Base)$/i, '');
+export const short = a => { const n = a.name.replace(/ (International Airport|Airport|International|Airfield|Air Base)$/i, ''), c = typeof a.city === 'string' ? a.city.replace(/ *[(,/].*/, '') : ''; return a.type === 'L' && c && !n.toLowerCase().includes(c.toLowerCase()) && c.length < 16 ? `${c} ${n}` : n; };
 // Normal cruise of an aircraft: height, true speed, fuel per second and about how far it gets (with a reserve of a tenth)
 export function cruiseOf(s, dry = 1) { const c = CRUISE[s.id], y = (c ? c[0] : min(36000, s.limits.ceiling * .75)) * FT, a = isa(y).a, v = c ? c[1] < 5 ? c[1] * a : c[1] * KT : (s.eng.type === 'prop' ? s.v.climb * 1.4 * KT : .8 * a), kgs = c?.[2] ? c[2] / 3600 : 0; return { y, v, kgs, range: kgs ? s.mass.fuel * dry * .9 / kgs * v : 0 }; }
 // Climate by latitude, height of the year and season: rough averages, for weather that is not live
@@ -97,7 +97,7 @@ export class EarthFlight {
   track() {
     const o = this.o, f = o.f, g = this.g = [...this.w.ll(f.pos.x, f.pos.z)], b = this.goal; this.gsS = this.gsS ? this.gsS + (f.gs - this.gsS) * .05 : f.gs; if (!b) { this.nav = null; return; }
     const l = this.legs[this.i], to = new Leg(g[0], g[1], b.lat, b.lon), rest = this.legs.slice(this.i + 1).reduce((n, q) => n + q.length, 0), done = clamp(l.length - to.length, 0, l.length), c = l.at(done), q = [...this.w.chart.xz(c[0], c[1])], n = l.at(min(l.length, done + 500)), m = this.w.chart.xz(n[0], n[1]), h = atan2(m[0] - q[0], -(m[1] - q[1])), dx = f.pos.x - q[0], dz = f.pos.z - q[1];
-    const v = max(f.onGround ? 0 : 40, this.gsS, f.onGround ? cruiseOf(f.s).v * .85 : 0); this.nav = { to: b, d: to.length, all: to.length + rest, brg: to.start, xt: dx * cos(h) + dz * sin(h), crs: h, eta: (to.length + rest) / v, etaNext: to.length / v, done, leg: l };
+    const v = max(f.onGround ? 0 : 40, this.gsS, f.onGround ? cruiseOf(f.s).v : 0), taxi = f.onGround ? 900 : 0; this.nav = { to: b, d: to.length, all: to.length + rest, brg: to.start, xt: dx * cos(h) + dz * sin(h), crs: h, eta: (to.length + rest) / v + taxi, etaNext: to.length / v + taxi, done, leg: l };
     // Past a point on the way: on to the next one. The turn begins early enough
     const more = this.i + 1 < this.legs.length; if (more && (to.length < max(b.free ? 800 : 1500, this.gsS * 14) || done >= l.length - 1 && to.length < 20000)) { this.i++; o.say(`${short(b)} is behind you. Next: ${short(this.goal)}, ${dist(this.legs[this.i].length)}.`, 6); this.track(); }
   }
@@ -137,7 +137,7 @@ export class EarthFlight {
   // ---- What the pilot sees ----
   info() {
     const f = this.o.f, g = this.g || [0, 0], n = this.nav, W = this.w, L = []; L.push(['Position', place(g[0], g[1])]); const o = W.date; L.push(['Time', `${clock(o)} UTC, sun time ${clock(new Date(o.getTime() + g[1] / RAD / 15 * 36e5))}`]); L.push(['Ground', alt(max(0, f.ground))]);
-    if (n) { const last = this.last; if (this.i + 1 < this.legs.length) L.push(['Next', `${short(n.to)}, ${dist(n.d)}, ${hm(n.etaNext)}`]); L.push(['To', short(last)]); L.push(['Distance', dist(n.all)]); L.push(['Bearing', `${String((round((wrapPi(n.brg - this.decl)) / DEG) + 360) % 360 || 360).padStart(3, '0')}°`]); L.push(['Arrival', f.onGround ? `about ${hm(n.eta)} of flying` : `${hm(n.eta)}, ${clock(new Date(o.getTime() + n.eta * 1000))} UTC`]); if (abs(n.xt) > 2000 && !f.onGround) L.push(['Off the route', `${dist(abs(n.xt))} ${n.xt > 0 ? 'right' : 'left'}`]); } return L;
+    if (n) { const last = this.last; if (this.i + 1 < this.legs.length) L.push(['Next', `${n.to.iata || short(n.to)}, ${dist(n.d)}, ${hm(n.etaNext)}`]); L.push(['To', short(last)]); L.push(['Distance', dist(n.all)]); L.push(['Bearing', `${String((round((wrapPi(n.brg - this.decl)) / DEG) + 360) % 360 || 360).padStart(3, '0')}°`]); L.push(['Arrival', f.onGround ? `about ${hm(n.eta)} of flying` : `${hm(n.eta)}, ${clock(new Date(o.getTime() + n.eta * 1000))} UTC`]); if (abs(n.xt) > 2000 && !f.onGround) L.push(['Off the route', `${dist(abs(n.xt))} ${n.xt > 0 ? 'right' : 'left'}`]); } return L;
   }
   // Points of the route within a distance, for the displays
   line(far = 4e5) { const n = this.nav; if (!n) return []; const C = this.w.chart, out = [], a = max(0, n.done - far); for (let d = a; d <= min(n.leg.length, n.done + far); d += far / 40) out.push([...C.xz(...n.leg.at(d))]); return out; }

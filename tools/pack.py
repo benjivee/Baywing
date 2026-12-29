@@ -1,8 +1,9 @@
 """Makes a copy of the game for hosts that take only a few hundred files: every map made by tools/lands.py becomes one file.
 Usage: python3 pack.py OUT_DIR"""
 import base64, json, os, shutil, sys
-ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'); OUT = sys.argv[1]; MAPS = 'euro winter desert alps jungle med tropic arctic'.split(); TYPE = {'png': 'image/png', 'webp': 'image/webp', 'json': 'application/json'}
-for d in ('js', 'vendor', 'assets'): shutil.copytree(f'{ROOT}/{d}', f'{OUT}/{d}', dirs_exist_ok=True, ignore=lambda p, n: [x for x in n if os.path.basename(p) == 'assets' and x in MAPS])
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'); OUT = sys.argv[1]; MAPS = 'euro winter desert alps jungle med tropic arctic'.split(); SKIP = ['earth']  # the real Earth needs map servers, which such hosts block
+TYPE = {'png': 'image/png', 'webp': 'image/webp', 'json': 'application/json'}
+for d in ('js', 'vendor', 'assets'): shutil.copytree(f'{ROOT}/{d}', f'{OUT}/{d}', dirs_exist_ok=True, ignore=lambda p, n: [x for x in n if os.path.basename(p) == 'assets' and x in MAPS + SKIP])
 shutil.copy(f'{ROOT}/style.css', OUT); s = open(f'{ROOT}/index.html').read(); assert '<html lang="en">' in s; open(f'{OUT}/index.html', 'w').write(s.replace('<html lang="en">', '<html lang="en" data-packed="1">', 1))
 for m in MAPS:
     A = f'{ROOT}/assets/{m}'; L = sorted(os.path.relpath(os.path.join(r, n), A) for r, _, f in os.walk(A) for n in f); os.makedirs(f'{OUT}/assets/{m}', exist_ok=True)

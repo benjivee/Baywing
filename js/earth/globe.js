@@ -8,7 +8,7 @@ const MAT = `uniform sampler2D map0,map1,tNight;uniform vec4 uUv0,uUv1,uTile;uni
 vec3 pic(sampler2D t,vec4 u,float b){vec3 c=texture2D(t,vU*u.xy+u.zw).rgb;return mix(c*1.28+.012,pow(c,vec3(.82))*1.12,b);}
 void main(){vec3 c=mix(pic(map0,uUv0,uBase.x),pic(map1,uUv1,uBase.y),uF);if(uIce>.5)c=mix(vec3(.30,.36,.44),vec3(.70,.75,.80),smoothstep(0.,.5,vU.y));vec3 n=normalize(vN),g=normalize(vG),v=normalize(-vP);
 float relief=clamp(1.+(dot(n,uSide)-dot(g,uSide))*1.5,.45,1.5);
-float day=smoothstep(-.12,.18,dot(g,uSun)),k=mix(.20,1.,day);float lamps=uIce>.5?0.:texture2D(tNight,(uTile.xy+vU)*uTile.z).g;
+float day=smoothstep(-.12,.18,dot(g,uSun)),k=mix(.34,1.,day);float lamps=uIce>.5?0.:texture2D(tNight,(uTile.xy+vU)*uTile.z).g;
 c*=relief*k*1.35;c+=vec3(1.,.72,.38)*lamps*(1.-day)*.9;float rim=pow(1.-max(dot(g,v),0.),3.);c=mix(c,vec3(.32,.55,.86)*k,rim*.75*(1.-uNear));gl_FragColor=vec4(c,1.);
 #include <colorspace_fragment>
 }`;

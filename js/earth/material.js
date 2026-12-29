@@ -24,7 +24,9 @@ PW=vW.xz+uOff;float dist=distance(vW,cameraPosition);vec3 c=uF>=1.?pic(map1,uUv1
 vec4 co=texture2D(tCoast,(uTile.xy+vU)*uTile.z);coast_=(co.r*255.-128.)*2.;vec3 mk=vec3(0.);
 // Water: from the map of the coasts and lakes where it is here, else from the outline of the continents, the height and the colour
 float blue=smoothstep(.0,.02,c.b-max(c.r,c.g))*step(dot(c,vec3(.33)),.12),est=max(smoothstep(6.,-6.,coast_)*step(vAlt,3.),step(vAlt,.8)*smoothstep(24.,4.,coast_)*.9*blue);mk.r=est;
-if(uMkOn>.5){vec2 q=vU*uMk.xy+uMk.zw;vec4 t=texture2D(tMk,q);mk=t.rgb;mk.r=max(mk.r,smoothstep(-3.,-14.,coast_)*step(vAlt,1.));}
+if(uMkOn>.5){vec2 q=vU*uMk.xy+uMk.zw;vec4 t=texture2D(tMk,q);mk=t.rgb;mk.r=max(mk.r,smoothstep(-3.,-14.,coast_)*step(vAlt,1.));
+ // The world picture shows islands and coasts smaller than its points as sea. Where the map has land they get the colour of dry grass and earth
+ float bs=mix(uBase.x,uBase.y,uF);if(bs>0.){float sb=smoothstep(-.004,.01,c.b-max(c.r,c.g*.96))*(1.-smoothstep(.42,.58,mk.r));c=mix(c,mix(vec3(.085,.098,.046),vec3(.13,.105,.07),smoothstep(100.,900.,vAlt))*(1.-.45*mk.g),bs*sb);}}
 if(uIce>.5){c=vec3(.62,.67,.72);mk=vec3(0.);}mk_=vec4(mk,1.);bool open=vAlt<3.&&coast_<2.;
 wWater=smoothstep(.42,.58,mk.r);wGlow=vec3(0.);wN=inverseTransformDirection(normalize(vNormal),viewMatrix);
 if(wWater<.99){
@@ -58,7 +60,7 @@ if(wWater<.99){
  diffuseColor.rgb=base*max(1.+l*1.1*(1.-.6*white),.12)*(1.-.4*uWet);wN=normalize(wN+vec3(bump.x,0.,bump.y)*1.4*(1.-.5*white));
  if(uSnow>.01){float sk=smoothstep(.55,.32,1.-wN.y+(n2-.5)*.18+(1.-uSnow)*.5)*(1.-.45*wood*(1.-.5*uSnow))*(1.-.4*town)*smoothstep(-.35,.25,.3-l+uSnow*.3)*smoothstep(.45,.05,mk.r);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.74,.78,.84)*(.9+.12*l),sk);wN=normalize(mix(wN,normalize(wN+vec3(0.,1.2,0.)),sk*.5));}
  if(uNight>.01){float ub=max(mk.b,co.g*.9*(1.-uMkOn));float near_=exp(-dist/6000.);vec2 cell=floor(PW/38.),f=fract(PW/38.)-.5;float h=fract(sin(dot(cell,vec2(12.98,78.23)))*43758.5),h2=fract(h*57.3);vec2 o=(vec2(h,h2)-.5)*.5;float px=dist/900.,pt=smoothstep(.11+px*.02,.0,length(f-o))*step(.35,h),lod=exp(-dist/3500.);
- wGlow=uNight*ub*(mix(.018*(.3+1.4*step(.55,h)),pt*1.7,lod)+(.5+n3)*.008)*near_*mix(vec3(1.,.62,.28),vec3(.9,.95,1.),step(.72,h2));
+ wGlow=uNight*ub*near_*(mix(.018*(.3+1.4*step(.55,h)),pt*1.5,lod)*mix(vec3(1.,.62,.28),vec3(.9,.95,1.),step(.72,h2))+(.5+n3)*.008*vec3(1.,.66,.34));
  // From high up: the lights that satellites see, broken into grains
  float g2=texture2D(uDet,PW/2100.).r*.6+texture2D(uDet,PW/430.).r*.6;wGlow+=uNight*co.g*co.g*.55*smoothstep(.42,.80,g2)*(1.-near_)*vec3(1.,.70,.38);}
 }

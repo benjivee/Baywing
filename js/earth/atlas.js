@@ -50,11 +50,11 @@ export class Atlas {
   when() { const P = this.P, a = DB.air?.get(P.from), d = new Date(); if (P.now || !a) return d; return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) + (+this.o.prefs.time - a.lon / RAD / 15) * 36e5); }
   search() {
     const $ = this.o.$, t = $('w-find').value, L = this.found = t.trim() && DB.air ? DB.air.search(t, 14, a => fits(a, this.kind)) : []; if (this.globe) this.globe.few = false;
-    $('w-found').innerHTML = L.map((a, i) => `<button type="button" data-i="${i}"><b>${esc(a.name)}</b><small>${a.country ? 'Country' : a.city ? `${a.cap ? 'Capital' : 'City'} in ${esc(DB.air.land(a))}` : [codeOf(a) + (a.iata ? ` ${a.iata}` : ''), a.city && esc(a.city), esc(DB.air.land(a))].filter(Boolean).join(', ')}</small></button>`).join('') || (t.trim() && DB.air ? '<p class="note">Nothing found. Try a shorter word or show all airports.</p>' : '');
+    $('w-found').innerHTML = L.map((a, i) => `<button type="button" data-i="${i}"><b>${esc(a.name)}</b><small>${a.country ? 'Country' : a.city === 1 ? `${a.cap ? 'Capital' : 'City'} in ${esc(DB.air.land(a))}` : [codeOf(a) + (a.iata ? ` ${a.iata}` : ''), a.city && esc(a.city), esc(DB.air.land(a))].filter(Boolean).join(', ')}</small></button>`).join('') || (t.trim() && DB.air ? '<p class="note">Nothing found. Try a shorter word or show all airports.</p>' : '');
   }
   // An airport is selected; a city or country is shown with its airports
   choose(a, go) {
-    if (!a) return; if (a.country || a.city === 1) { const n = DB.air.near(a.lat, a.lon, a.country ? 9e5 : 9e4, q => q.type === 'L' && q.sched || !a.country && q.type === 'M')[0]?.[1]; this.globe?.look(a.lat, a.lon, a.country ? 2.8e6 : 2.2e5); if (n && a.city) { this.sel = n; if (this.globe) this.globe.sel = n; } return this.draw(); }
+    if (!a) return; if (a.country || a.city === 1) { const n = DB.air.near(a.lat, a.lon, a.country ? 9e5 : 9e4, q => q.type === 'L' && q.sched || !a.country && q.type === 'M')[0]?.[1]; this.globe?.look(a.lat, a.lon, a.country ? 2.8e6 : 2.2e5); if (n && a.city === 1) { this.sel = n; if (this.globe) this.globe.sel = n; } return this.draw(); }
     this.sel = a; if (this.globe) { this.globe.sel = a; if (go) this.globe.look(a.lat, a.lon, min(this.globe.to.h, 6e5)); } this.draw();
   }
   fuelNote(s, d, share) { const c = cruiseOf(s, share), t = d / c.v; if (c.range && d > c.range && !this.o.prefs.ufuel) return `${s.short} gets about ${dist(c.range)} on ${round(share * 100)}% fuel, not enough for this route. Take more fuel, add a stop, or switch on unlimited fuel under Test Flight.`; return c.range || t < 3 * 3600 ? '' : ''; }

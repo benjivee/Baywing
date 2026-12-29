@@ -5,8 +5,15 @@ const canvas = (w, h) => typeof OffscreenCanvas === 'undefined' ? Object.assign(
 const get = async (url, signal) => { const r = await fetch(url, { signal }); if (!r.ok) throw Object.assign(new Error(`${r.status} ${url}`), { status: r.status }); return r.blob(); };
 let ec, eg;
 // Height in metres for each of 256 x 256 points
+// The radar heights hold false peaks and pits next to still water, up to kilometres high (Tokyo Bay, Rio, Ha Long). A peak goes when
+// it is narrower than five points, rises out of low land and has a pit beside it. Real rocks such as the Sugarloaf have no pit and stay
+const W5 = 256, slide = (a, r, up) => { const t = new Float32Array(65536), o = new Float32Array(65536), f = up ? Math.max : Math.min; for (let j = 0; j < W5; j++) for (let i = 0; i < W5; i++) { let v = a[j * W5 + i]; for (let q = Math.max(0, i - r), e = Math.min(255, i + r); q <= e; q++) v = f(v, a[j * W5 + q]); t[j * W5 + i] = v; } for (let j = 0; j < W5; j++) for (let i = 0; i < W5; i++) { let v = t[j * W5 + i]; for (let q = Math.max(0, j - r), e = Math.min(255, j + r); q <= e; q++) v = f(v, t[q * W5 + i]); o[j * W5 + i] = v; } return o; };
+export function despike(h, px) {
+  let low = false; for (let i = 0; i < 65536 && !low; i++) low = h[i] < -8; if (!low) return 0; const op = slide(slide(h, 2, false), 2, true), cl = slide(slide(h, 2, true), 2, false), d = new Float32Array(65536), lim = Math.max(25, .8 * px); let any = false; for (let i = 0; i < 65536; i++) { d[i] = cl[i] - h[i]; if (h[i] - op[i] > lim && op[i] < 120) any = true; } if (!any) return 0; const pit = slide(d, 3, true); let n = 0;
+  for (let i = 0; i < 65536; i++) if (h[i] - op[i] > lim && pit[i] > 30 && op[i] < 120) { h[i] = Math.max(0, op[i]); n++; } else if (d[i] > lim && h[i] < -5 && cl[i] < 120) h[i] = Math.max(0, op[i]); return n;
+}
 export async function elevation(url, signal) {
-  const im = await createImageBitmap(await get(url, signal), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); if (!eg) { ec = canvas(256, 256); eg = ec.getContext('2d', { willReadFrequently: true }); } eg.drawImage(im, 0, 0); im.close(); const d = eg.getImageData(0, 0, 256, 256).data, o = new Float32Array(65536); for (let i = 0, k = 0; i < 65536; i++, k += 4) o[i] = d[k] * 256 + d[k + 1] + d[k + 2] / 256 - 32768; return o;
+  const im = await createImageBitmap(await get(url, signal), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); if (!eg) { ec = canvas(256, 256); eg = ec.getContext('2d', { willReadFrequently: true }); } eg.drawImage(im, 0, 0); im.close(); const d = eg.getImageData(0, 0, 256, 256).data, o = new Float32Array(65536); for (let i = 0, k = 0; i < 65536; i++, k += 4) o[i] = d[k] * 256 + d[k + 1] + d[k + 2] / 256 - 32768; const [z, , y] = url.match(/(\d+)\/(\d+)\/(\d+)\.png/).slice(1).map(Number); if (z > 6) despike(o, 156543 / 2 ** z / Math.cosh(Math.PI * (1 - 2 * (y + .5) / 2 ** z))); return o;
 }
 export const picture = async (url, signal) => createImageBitmap(await get(url, signal), { colorSpaceConversion: 'none' });
 
@@ -24,6 +31,7 @@ export async function ground(z, x, y, n) {
   // Green: woods. Blue: built up. Red (last): water
   each('land_cover', (f, p, k) => { const s = p.subtype; if (f.type === 3 && (s === 'forest' || s === 'mangrove')) paint(f, k, '#00a000'); else if (s === 'urban') paint(f, k, '#0000a8'); else if (s === 'shrub') paint(f, k, '#002800'); });
   each('land', (f, p, k) => { if (f.type === 3 && p.subtype === 'forest') paint(f, k, '#00ff00'); }); each('land_use', (f, p, k) => { if (f.type === 3 && /residential|developed/.test(p.subtype)) paint(f, k, '#000060'); });
+  g.globalCompositeOperation = 'multiply'; each('infrastructure', (f, p, k) => { if (f.type === 3 && p.subtype === 'airport' && /airport$|^airstrip$/.test(p.class)) paint(f, k, '#ffff00'); });
   g.globalCompositeOperation = 'source-over'; const poly = p => !/^(human_made|physical)$/.test(p.subtype) && !(p.level < 0) && !p.is_intermittent;
   each('water', (f, p, k) => { if (!poly(p)) return; if (f.type === 3) paint(f, k, '#ff0000'); else if (f.type === 2 && /^(river|canal)$/.test(p.class)) { shape(g, f, k); g.strokeStyle = '#ff0000'; g.lineWidth = Math.max(1.2, n / 512 * (p.class === 'river' ? 2.4 : 1.4)); g.stroke(); } });
   const s = 2 ** z; each('infrastructure', (f, p, k, E) => { if (p.subtype !== 'airport') return; const t = js(p.source_tags), G = f.loadGeometry().map(r => r.flatMap(q => [(x + q.x / E) / s, (y + q.y / E) / s])); air.push({ id: String(p.id || f.id), k: p.class, t: f.type, ref: t.ref || '', w: parseFloat(t.width) || 0, s: p.surface || t.surface || '', mil: /mil/.test(p.class) || t.military !== undefined, disp: t.runway === 'displaced_threshold', n: p['@name'] || '', g: G }); });

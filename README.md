@@ -2,15 +2,35 @@
 
 A flight simulator with air combat that runs in the browser. Fly 101 aircraft, and fight in 36 of them.
 
-There are ten environments. San Francisco Bay is a real place, the other nine are fictional and made by the scripts in `tools/`:
+The main world is the **real Earth**: one continuous globe with real heights, coasts, roads, buildings and 45,592 airports, loaded while you fly (see below).
+
+There are also ten smaller environments for battles, training and test flights. San Francisco Bay is a real place, the other nine are fictional and made by the scripts in `tools/`:
 
 - **Tarrow Isles**: two rival coasts face each other across a strait, with seven airfields, mountains, towns, ships and ground targets. Battles, dogfights and ground attack missions take place here
 - **San Francisco Bay**: built from satellite imagery, elevation, runways and 1.7 million building footprints
 - **Lowmark** (Western European countryside), **Veresk Plain** (Eastern European winter), **Qasr Basin** (desert), **Karwald Alps** (high mountains), **Rio Tarumã** (jungle), **Calanera Coast** (Mediterranean), **Maluhi Islands** (tropical islands) and **Skarnes** (Arctic). Each is 65 by 65 km, with five airfields, towns, its own plants and houses, sun height and climate. Snow lies all year in the winter and Arctic maps, and rain falls there as snow
 
+## The real Earth
+
+- **World** section of the menu: turn and zoom the globe, search 45,592 airports, cities and countries by name or code, filter them, read what is known about an airport, and choose where to start, stop and land
+- **Starts**: runway, parking stand, beside a hangar, final approach, in the air at any height, cruising, high and fast, or on open water in a seaplane
+- **No borders**: positions are latitude, longitude and height on the WGS84 ellipsoid. The scene is a local, level piece of it that moves along with the aircraft, so the physics keeps its precision anywhere, and the ground curves away as it should
+- **Navigation**: the box in the corner shows position, next point, distance, bearing and arrival. **F8** opens the map of the world during the flight, where you can change the route. **F9** lets the autopilot follow it, down to an automatic landing. On the map you can also jump ahead over a long stretch: time passes and fuel burns as if you had flown it. **T** speeds time up to 16 times in cruise
+- **Time and weather**: the sun stands where it really does for the date, time and place. Weather is your own choice or, if you ask for it, the live weather at the airport and along the way
+
+What is real, and what is filled in:
+
+- Real: heights, coasts, rivers, woods, roads, building outlines, runways (position, length, width, surface), and taxiways, aprons, terminals and hangars where OpenStreetMap has them
+- Filled in: the look of buildings, heights of buildings that the map does not give, trees within a wood, light patterns, markings and approach lights by the usual rules, parked aircraft and vehicles, windsocks and a tower where the map has none
+- An airport without known runway ends has no runway drawn. The flight then begins in the air
+- Not there: published approach procedures, airspace, traffic, gate numbers, battles, the aircraft carrier and moving grass
+- `js/earth/` needs map servers, all free and without a key: AWS (heights, Overture Maps), EOX (satellite pictures), NASA GIBS (backup pictures) and Open-Meteo (live weather only). Without them the ground stays coarse, and the flight goes on
+
+CesiumJS does the geodesy, the tile scheme and the scheduling of requests. Everything is drawn by Three.js in one scene.
+
 ## Hangar and test flight
 
-The menu has five sections, and the aircraft stands in a 3D hangar behind them.
+The menu has six sections, and the aircraft stands in a 3D hangar behind them.
 
 - **Hangar**: walk around the aircraft, look closely at the wings, engines, landing gear, tail and cockpit, and move its controls
 - **Aircraft**: all 101, with search, category, country and class filters
@@ -192,7 +212,16 @@ Gamepads, joysticks and touch screens also work. The full list is under Controls
 
 ## Data credits
 
-These apply to the San Francisco Bay map. The other environments are generated.
+The real Earth:
+
+- Imagery: [EOxCloudless 2020](https://cloudless.eox.at) by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2020), CC BY-NC-SA 4.0, so for non-commercial use only. Backup: NASA Blue Marble through GIBS
+- Heights: Terrain Tiles on AWS (Mapzen, USGS, JAXA, ArcticDEM and others)
+- Map: Overture Maps Foundation, © OpenStreetMap contributors, ODbL
+- Airports and runways: OurAirports, public domain. Cities and borders: Natural Earth, public domain
+- Live weather: [Open-Meteo](https://open-meteo.com), CC BY 4.0
+- Code: CesiumJS modules (Apache 2.0), PMTiles and vector tile readers (BSD), geomagnetism (Apache 2.0)
+
+The San Francisco Bay map (the other environments are generated):
 
 - Imagery: contains modified Copernicus Sentinel data 2025
 - Buildings and airport layouts: Overture Maps Foundation, © OpenStreetMap contributors, ODbL
