@@ -121,3 +121,10 @@ body.replay #landing{display:none}
 #d-list{columns:2;column-gap:18px}#d-list section{break-inside:avoid;margin-bottom:10px}#d-list h3{margin-top:0;color:var(--sign)}#d-list dl{margin:0}#d-list dl div{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 8px;padding:2px 0;border-bottom:1px solid var(--soft);font-size:13.5px;line-height:1.3}#d-list dt{font-size:inherit}#d-list dd{font-size:inherit;color:#d5dbdf}#d-list .fair dd{color:#ffc766}#d-list .bad dd{color:#ff7d70;font-weight:600}
 body.replay #dmg{display:none}
 @media(max-width:700px){.dgrid{grid-template-columns:minmax(0,1fr)}#d-map{height:200px}#dmg h3{margin-top:10px}}
+
+/* Test flight: start position, own weather, quick menu */
+#posbox{margin:4px 0 0}#posmap{position:static;width:100%;height:auto;aspect-ratio:1;border-radius:3px;cursor:crosshair;touch-action:none}#posbox .note{margin:6px 0 0}button.link{display:inline;min-height:0;padding:0;background:none;color:var(--ink);font:inherit;text-decoration:underline}button.link:hover{background:none;color:#fff}
+#wx .line{min-height:38px}#wx .note{margin:4px 0 8px}
+.side{position:fixed;top:56px;right:10px;z-index:2;width:min(360px,calc(100vw - 20px));max-height:calc(100% - 70px);overflow:auto;padding:14px 16px 16px;border-radius:4px;background:rgba(26,30,33,.96);scrollbar-width:thin;scrollbar-color:#69727a transparent}
+.side header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}.side header h2{margin:0;font-size:28px;line-height:1.05}.side header button{min-height:36px;font-size:16px}.side h3{margin:16px 0 6px;font:600 19px/1.1 "Barlow Condensed","Arial Narrow",sans-serif}.side>.seg{margin-bottom:12px;flex-wrap:wrap}.side .picks button{color:#fff}.side .picks [aria-pressed=true]{color:#15181b}
+.live{margin:12px 0 0}.live div{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 12px;padding:4px 0;border-bottom:1px solid var(--soft)}.live dd{font-variant-numeric:tabular-nums}

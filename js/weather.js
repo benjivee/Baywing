@@ -3,8 +3,9 @@ import { DEG } from './physics.js';
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), smooth = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 // cov, base, top, dens: cumulus or layer cloud, heights in metres. cirrus: high ice cloud. vis: visibility in km. fog: thickness of ground fog, height in metres.
 // wind in m/s from dir. cross: the wind blows straight across the runway in use. gust: share of the wind that comes and goes. turb: rough air everywhere.
+// fall: snowfall. snow: snow on the ground.
 // lift: strength of rising and sinking air in m/s. dT: degrees warmer than standard. wet, ice, snow: state of the ground. rain, bolt: rainfall and lightning.
-const P = (name, o) => ({ name, cov: 0, base: 1800, top: 2600, vis: 100, wind: 5, dir: 290, turb: .12, wet: 0, rain: 0, dens: 1, cirrus: 0, fog: 0, fogH: 100, gust: .1, lift: 0, dT: 0, ice: 0, snow: 0, bolt: 0, ...o });
+const P = (name, o) => ({ name, cov: 0, base: 1800, top: 2600, vis: 100, wind: 5, dir: 290, turb: .12, wet: 0, rain: 0, dens: 1, cirrus: 0, fog: 0, fogH: 100, gust: .1, lift: 0, dT: 0, ice: 0, snow: 0, fall: 0, bolt: 0, ...o });
 export const PRESETS = {
   clear: P('Clear', { vis: 150, cirrus: .12, lift: .5 }),
   few: P('Fair weather cumulus', { cov: .45, base: 1300, top: 2700, vis: 95, wind: 9, turb: .4, cirrus: .35, gust: .15, lift: 2 }),
@@ -15,7 +16,7 @@ export const PRESETS = {
   fog: P('Fog', { cov: 0, vis: 22, wind: 1.5, turb: .03, wet: .35, fog: .0042, fogH: 85, cirrus: .3, gust: 0, dT: -6 }),
   rain: P('Heavy rain', { cov: .84, base: 550, top: 3200, vis: 5.5, wind: 12, dir: 210, turb: .7, wet: 1, rain: 1, dens: 1.4, gust: .25, lift: 1.5, dT: -4 }),
   storm: P('Thunderstorm', { cov: .74, base: 650, top: 8600, vis: 11, wind: 15, dir: 190, turb: 1.7, wet: 1, rain: .8, dens: 1.6, gust: .38, lift: 7, dT: 3, bolt: 1 }),
-  snow: P('Snow', { cov: .8, base: 480, top: 1500, vis: 4.5, wind: 9, dir: 20, turb: .45, wet: .25, dens: 1.1, gust: .2, ice: .8, snow: 1, dT: -19 }),
+  snow: P('Snow', { cov: .8, base: 480, top: 1500, vis: 4.5, wind: 9, dir: 20, turb: .45, wet: .25, dens: 1.1, gust: .2, ice: .8, snow: 1, fall: 1, dT: -19 }),
   winter: P('Clear winter day', { cov: .3, base: 1500, top: 2200, vis: 140, wind: 6, dir: 330, turb: .2, cirrus: .4, ice: .45, snow: .85, dT: -17 }),
   cross: P('Strong crosswind', { cov: .5, base: 1000, top: 2000, vis: 60, wind: 14, turb: .9, cirrus: .4, alto: .3, gust: .35, lift: 1.5, cross: 1 }),
   hot: P('Hot and hazy', { cov: .3, base: 2400, top: 4200, vis: 18, wind: 4, dir: 240, turb: .45, cirrus: .15, lift: 4, dT: 24 }),

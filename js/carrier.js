@@ -8,7 +8,7 @@ import { makeTarget } from './ground.js';
 import { WIDE } from './gfx.js';
 const PI = Math.PI, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), H = 19.5, A = 9 * PI / 180;
 const DECK = [[-15, -166], [15, -166], [21, -95], [27, -62], [38, -42], [39, 112], [31, 150], [22, 166], [-12, 166], [-19, 140], [-31, 60], [-42, -18], [-43, -58], [-21, -78], [-19, -100]];
-const PLACE = { isles: [14000, 9500], bay: [-26000, 9000] }, RAMP = [5, 166], WIRES = [52, 64, 76, 88], CATS = [[11, -38, -.035], [-9.5, -38, .01], [-22, 14, -.13], [-31.5, 22, -.13]], STROKE = 94;
+const RAMP = [5, 166], WIRES = [52, 64, 76, 88], CATS = [[11, -38, -.035], [-9.5, -38, .01], [-22, 14, -.13], [-31.5, 22, -.13]], STROKE = 94;
 const inside = (x, z) => { let c = false; for (let i = 0, j = DECK.length - 1; i < DECK.length; j = i++) { const a = DECK[i], b = DECK[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
 
 function deckTex() {
@@ -56,7 +56,7 @@ export class Carrier {
   over(x, z) { if (Math.abs(x - this.x) > 175 || Math.abs(z - this.z) > 175) return false; const l = this.local(x, z); return inside(l[0], l[1]); }
   // Puts the ship on the current map with its bow into the wind
   place(windFrom) {
-    const w = this.w(), P = PLACE[w.map.isles ? 'isles' : 'bay']; this.h = windFrom; this.c = Math.cos(this.h); this.s = Math.sin(this.h); this.x = P[0]; this.z = P[1]; this.on = true; this.cat = this.shot = null; this.trap = null; this.last = null; this.wire = 0;
+    const w = this.w(), P = w.map.ship; this.h = windFrom; this.c = Math.cos(this.h); this.s = Math.sin(this.h); this.x = P[0]; this.z = P[1]; this.on = true; this.cat = this.shot = null; this.trap = null; this.last = null; this.wire = 0;
     if (this.of !== w) { this.of = w; this.build(); w.group.add(this.root); } this.root.position.set(this.x, 0, this.z); this.root.rotation.y = -this.h; this.root.updateMatrixWorld(true);
     const d = 76, a = this.h - A, t = this.world(RAMP[0] - Math.sin(A) * d, RAMP[1] - Math.cos(A) * d); this.aim = t; this.crs = a; this.ils = { id: 'carrier', x: t[0] - Math.sin(a) * 300, z: t[1] + Math.cos(a) * 300, crs: a, len: 200, elev: H };
   }

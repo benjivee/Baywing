@@ -46,10 +46,16 @@
       <h3>Where</h3>
       <div id="map" class="maps" role="radiogroup" aria-label="Map"></div>
       <label class="line">Start<select id="start"></select></label>
-      <label class="line" id="altrow">Altitude<select id="alt"></select></label>
+      <label class="line" id="emerrow">Emergency<select id="emer"></select></label>
+      <div id="airrows"><label class="line">Altitude<select id="alt"></select></label>
+      <label class="line">Speed<select id="aspd"></select></label>
+      <label class="line">Heading<select id="ahdg"></select></label>
+      <div id="posbox"><canvas id="posmap" tabindex="0" role="application" aria-label="Start position. Click the map, or use the arrow keys."></canvas><p class="note"><span id="postext"></span> <button type="button" id="posreset" class="link">Use the usual place</button></p></div></div>
       <label class="line" id="rwyrow">Runway<select id="runway"></select></label>
       <h3>Conditions</h3>
       <label class="line">Weather<select id="weather"></select></label>
+      <div id="wx" hidden></div>
+      <label class="line">In flight<select id="change"></select></label>
       <div id="tod" class="seg small" role="radiogroup" aria-label="Time of day"></div>
       <label class="line">Time<span class="range"><input id="time" type="range" min="5" max="22" step="0.25"><output id="timeout"></output></span></label>
       <h3>Aircraft and rules</h3>
@@ -89,7 +95,7 @@
 <div id="flight" hidden>
   <div id="strip" aria-hidden="true"></div>
   <div id="msg" role="status" aria-live="polite"></div>
-  <nav id="tools"><button id="b-view">View</button><button id="b-ap">Autopilot</button><button id="b-dmg">Condition</button><button id="b-train">Training</button><button id="b-pause">Pause</button><button id="b-help">Controls</button><button id="b-menu">Menu</button></nav>
+  <nav id="tools"><button id="b-view">View</button><button id="b-ap">Autopilot</button><button id="b-quick">Quick menu</button><button id="b-dmg">Condition</button><button id="b-train">Training</button><button id="b-pause">Pause</button><button id="b-help">Controls</button><button id="b-menu">Menu</button></nav>
   <div id="tbox" hidden></div>
   <section id="ap" hidden aria-label="Autopilot">
     <div class="aprow"><button id="ap-on">Autopilot</button><button id="ap-at">Autothrottle</button><button id="ap-app">Land</button></div>
@@ -99,6 +105,7 @@
     <label>Landing runway<select id="ils"></select></label>
     <p id="ap-note"></p>
   </section>
+  <section id="quick" class="side" aria-label="Quick menu" hidden></section>
   <section id="dmg" aria-label="Aircraft condition" hidden>
     <header><h2>Aircraft condition</h2><button id="d-x" class="plain">Close</button><small id="d-name"></small></header>
     <p id="d-verdict" role="status"></p>
@@ -109,7 +116,7 @@
       <div id="d-list"></div></div>
   </section>
   <section id="landing" class="result" role="status" aria-label="Landing results" hidden></section>
-  <div id="pbox" hidden><section aria-label="Paused"><h2>Paused</h2><button id="p-go" class="main">Resume</button><button id="p-again">Restart flight</button><button id="p-dmg">Aircraft condition</button><button id="p-train">Training</button><button id="p-rep">Watch replay</button><button id="p-set">Settings</button><button id="p-help">Controls</button><button id="p-menu">Back to the hangar</button></section></div>
+  <div id="pbox" hidden><section aria-label="Paused"><h2>Paused</h2><button id="p-go" class="main">Resume</button><button id="p-again">Restart flight</button><button id="p-quick">Quick menu: weather, targets, repair</button><button id="p-dmg">Aircraft condition</button><button id="p-train">Training</button><button id="p-rep">Watch replay</button><button id="p-set">Settings</button><button id="p-help">Controls</button><button id="p-menu">Back to the hangar</button></section></div>
   <div id="touch" hidden>
     <div id="pad"><i></i></div><div id="thr"><i></i><b>Throttle</b></div>
     <div id="tw" hidden><button data-w="guns">Guns</button><button data-w="sec">Missile</button><button data-w="bomb">Bombs</button><button data-w="flare">Flares</button><button data-w="next">Target</button></div>

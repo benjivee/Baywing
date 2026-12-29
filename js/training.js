@@ -44,8 +44,7 @@ export const DRILLS = [
   { id: 'nav', g: 'fly', name: 'Navigation', best: 'score', text: 'Fly over four places using the heading and the distance.' },
 ];
 const BY = Object.fromEntries(DRILLS.map(d => [d.id, d]));
-// Open ground and open sea on each map. On the bay map that is the open marsh north of Concord, where nothing stands.
-const PLACE = { isles: { land: [-12700, 12500], sea: [-800, 9700] }, bay: { land: [28000, -37600], sea: [-19000, -8500] } };
+// Open ground and open sea on each map are in MAPS in world.js. On the bay map the land range is the open marsh north of Concord, where nothing stands.
 
 // ---- Aerial targets without a pilot ----
 const tint = (g, c) => { g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv'); const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set(typeof c === 'function' ? c(g.attributes.position.getX(i), g.attributes.position.getY(i), g.attributes.position.getZ(i)) : c, i * 3); g.setAttribute('color', new T.BufferAttribute(a, 3)); return g; };
@@ -92,7 +91,7 @@ export class Training {
   get arms() { return this.o.arms(); }
   // Where a flight from the menu begins: { st } for an ordinary start, or a place in the air that faces the exercise
   spot() {
-    const d = this.now; if (!d) return null; if (d.start) return { st: d.start }; const s = FLEET[this.o.prefs.plane], P = PLACE[this.o.prefs.map], prop = s.eng.type === 'prop', high = s.limits.ceiling * FT, air = this.world.map.air, h = air[2] * DEG; let x = air[0], z = air[1], hdg = h, y = d.g === 'air' ? (prop ? 1800 : 3500) : 1200;
+    const d = this.now; if (!d) return null; if (d.start) return { st: d.start }; const s = FLEET[this.o.prefs.plane], P = { land: this.land, sea: this.sea }, prop = s.eng.type === 'prop', high = s.limits.ceiling * FT, air = this.world.map.air, h = air[2] * DEG; let x = air[0], z = air[1], hdg = h, y = d.g === 'air' ? (prop ? 1800 : 3500) : 1200;
     if (d.g === 'ground' || d.g === 'sea') { const c = d.g === 'sea' ? P.sea : P.land, D = prop ? 6000 : 10000; let bh = h, best = -1e9; for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, p = [c[0] - Math.sin(a) * D, c[1] + Math.cos(a) * D]; if (Math.max(Math.abs(p[0]), Math.abs(p[1])) > this.world.S / 2 - 3000) continue; let m = 0; for (let k = 0; k <= 1; k += .1) m = Math.max(m, this.world.height(p[0] + (c[0] - p[0]) * k, p[1] + (c[1] - p[1]) * k)); if (-m > best) { best = -m; bh = a; } } x = c[0] - Math.sin(bh) * D; z = c[1] + Math.cos(bh) * D; hdg = bh; y = prop ? 900 : 1500; }
     if (d.id === 'speed' && !prop) y = Math.min(high * .7, 11000); if (d.id === 'aero') y = prop ? 1500 : 3000; if (d.id === 'low') y = 0; if (d.id === 'form' || d.id === 'nav') y = prop ? 1200 : 2500;
     return { st: 'air', x, z, hdg, y: clamp(y, this.world.height(x, z) + 350, high * .85) };
@@ -152,8 +151,8 @@ export class Training {
   hold(P, dt, { alt: y, hdg, v }) { const f = P.f; let top = 0; for (let t = 0; t <= 30; t += 6) top = Math.max(top, this.world.height(f.pos.x + f.vel.x * t, f.pos.z + f.vel.z * t)); const want = Math.max(y, top + 350), up = clamp((want - f.pos.y) / 900 - f.vs / 60, -.14, .2), dh = clamp(wrapPi(hdg - f.hdg), -.32, .32), h = f.hdg + dh; f.aim.set(Math.sin(h), up, -Math.cos(h)).normalize(); P.vI = clamp((P.vI ?? .6) + (v - f.tas) * .006 * dt, .1, 1); f.in.throttle = clamp(P.vI + (v - f.tas) * .035, 0, f.s.eng.ab ? .85 : 1); }
 
   // ---- Ground and sea ranges ----
-  get land() { return PLACE[this.o.prefs.map].land; }
-  get sea() { return PLACE[this.o.prefs.map].sea; }
+  get land() { return this.world.map.land; }
+  get sea() { return this.world.map.range; }
   field(name) { const [x, z] = name === 'sea' ? this.sea : this.land; this.goal = { p: V(x, name === 'sea' ? 20 : this.world.height(x, z) + 20, z), name: name === 'sea' ? 'Sea range' : 'Range', fade: 3500 }; const d = this.f.pos.distanceTo(this.goal.p); this.hint = `The ${name === 'sea' ? 'sea range' : 'range'} is ${dist(d)} away, heading ${String(this.course(this.goal.p)).padStart(3, '0')}.`; return [x, z]; }
   course(p) { return magHdg(Math.atan2(p.x - this.f.pos.x, -(p.z - this.f.pos.z))); }
   scatter(kind, R, o = {}) { const [x, z] = this.land, put = () => { let p; for (let i = 0; i < 30; i++) { const a = rnd(0, 6.28), r = Math.sqrt(Math.random()) * R; p = [x + Math.sin(a) * r, z + Math.cos(a) * r]; if (!this.o.combat.targets.some(g => g.drill && Math.hypot(g.c.x - p[0], g.c.z - p[1]) < g.d.r + 26) && this.world.surface(...p) === 'grass') break; } this.ground(kind, ...p, rnd(0, 6.28), { ...o, again: put }); }; put(); }

@@ -6,7 +6,7 @@ import { Relief, RELIEF_GLSL } from './relief.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { makeSurfaces, TerrainLight, WideShadow, WIDE, WIDE_GLSL, leafTexture, Grass, FarTrees, Waves } from './gfx.js';
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), ROOT = new URL('../assets/', import.meta.url).href;
-export const MAPS = { isles: { name: 'Tarrow Isles', dir: 'isles/', isles: true, first: 'TMRN 08', sea: { x: -2000, z: 9500, hdg: 0 }, air: [-9500, 11500, 38], high: [-14000, 26000, 25], drop: [-20000, 52000, 25] }, bay: { name: 'San Francisco Bay', dir: '', first: 'KSFO 28R', sea: { x: 2300, z: 3000, hdg: 0 }, air: [-15500, -9500, 118], high: [-20000, 26000, 25], drop: [-20000, 30000, 25] } };
+export const MAPS = { isles: { name: 'Tarrow Isles', dir: 'isles/', isles: true, first: 'TMRN 08', sea: { x: -2000, z: 9500, hdg: 0 }, land: [-12700, 12500], range: [-800, 9700], ship: [14000, 9500], air: [-9500, 11500, 38], high: [-14000, 26000, 25], drop: [-20000, 52000, 25] }, bay: { name: 'San Francisco Bay', dir: '', first: 'KSFO 28R', sea: { x: 2300, z: 3000, hdg: 0 }, land: [28000, -37600], range: [-19000, -8500], ship: [-26000, 9000], air: [-15500, -9500, 118], high: [-20000, 26000, 25], drop: [-20000, 30000, 25] } };
 const hash = n => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
 
 async function pixels(url, w, h) {
