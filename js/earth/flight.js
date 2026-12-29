@@ -18,7 +18,12 @@ export const short = a => { const n = a.name.replace(/ (International Airport|Ai
 // Normal cruise of an aircraft: height, true speed, fuel per second and about how far it gets (with a reserve of a tenth)
 export function cruiseOf(s, dry = 1) { const c = CRUISE[s.id], y = (c ? c[0] : min(36000, s.limits.ceiling * .75)) * FT, a = isa(y).a, v = c ? c[1] < 5 ? c[1] * a : c[1] * KT : (s.eng.type === 'prop' ? s.v.climb * 1.4 * KT : .8 * a), kgs = c?.[2] ? c[2] / 3600 : 0; return { y, v, kgs, range: kgs ? s.mass.fuel * dry * .9 / kgs * v : 0 }; }
 // Climate by latitude, height of the year and season: rough averages, for weather that is not live
-export function climeAt(lat, date) { const d = lat / RAD, day = (date - Date.UTC(date.getUTCFullYear(), 0, 1)) / 864e5, season = -cos((day - 20) / 365.25 * 2 * PI) * Math.sign(d || 1), t = 28 - .0078 * d * d + season * abs(d) * .23; return { dT: t - 15, snow: smooth(-1, -9, t), ice: smooth(1, -9, t) * .5 }; }
+export function climeAt(lat, date, lon = 0) {
+  const d = lat / RAD, o = wrap(lon) / RAD, a = abs(d), day = (date - Date.UTC(date.getUTCFullYear(), 0, 1)) / 864e5, on = (q, l, r, e) => smooth(l - e, l + e, q) * smooth(r + e, r - e, q), N = smooth(25, 42, d);
+  // Warm seas west of Europe and North America, cold winters in the middle and east of the continents
+  const eu = on(o, -30, 14, 12) * N, am = on(o, -110, -58, 8) * N, pac = on(o, -150, -119, 5) * N, asia = on(o, 40, 150, 14) * N, mean = 28 - .0078 * d * d + 4.5 * eu - 3.5 * am + 2 * pac - 2 * asia, amp = a * .23 * (d < 0 ? .5 : 1 - .42 * eu + .3 * am - .4 * pac + .35 * asia);
+  const t = mean - cos((day - 20) / 365.25 * 2 * PI) * Math.sign(d || 1) * amp; return { dT: t - 15, snow: smooth(-1, -8, t), ice: smooth(1, -9, t) * .5 };
+}
 // The best runway of a list of ends: long enough for this aircraft and into the wind. dir: true direction the wind comes from (rad), n: scene heading of north
 export function bestEnd(L, s, wind, dir, n = 0) { const need = clamp(s.v.ref ** 2 * .16 + 300, 500, 3000); let b = null, bs = -1e9; for (const e of L) { const q = min(1, (e.len || 0) / need) * 60 + min(8, (e.len || 0) / 500) + (e.soft && s.kind !== 'light' ? -25 : 0) + wind * cos(e.crs - n - dir) * 2; if (q > bs) { bs = q; b = e; } } return b; }
 
@@ -49,7 +54,7 @@ export class EarthFlight {
     say(.05, `Finding ${a.name}`); for (const f of W.fields.values()) f.keep = f.a === a; if (near(W.chart.lat, W.chart.lon, a.lat, a.lon) > 1 || W.moves !== this.home) { W.place(a.lat, a.lon); this.home = W.moves; } W.ahead([a, this.last]); W.route_ = () => this.line(); W.setHourFor?.(); this.clock();
     let live = null; const wx = P.live ? liveWeather(a.lat, a.lon).then(w => { live = w; }, () => { this.noLive = true; }) : null; this.noLive = false;
     const f = W.field(a); f.keep = true; const t0 = performance.now(); W.prefetch(a.lat, a.lon); while (f.state === 'load' && go()) { S.tick(); say(.08 + .5 * min(1, (performance.now() - t0) / 9000), `Building ${a.name}`); await new Promise(r => setTimeout(r, 25)); } if (!go()) return null;
-    if (wx) await Promise.race([wx, new Promise(r => setTimeout(r, 7000))]); this.live = live; if (P.live && !live) this.noLive = true; W.list(); W.map.clim = live ? {} : climeAt(a.lat, W.date); W.map.name = `Earth, ${a.name}`; const w = live || weatherOf(o.prefs, 0), L = W.ends.filter(e => e.ap === f.id); this.key = f.id;
+    if (wx) await Promise.race([wx, new Promise(r => setTimeout(r, 7000))]); this.live = live; if (P.live && !live) this.noLive = true; W.list(); W.map.clim = live ? {} : climeAt(a.lat, W.date, a.lon); W.map.name = `Earth, ${a.name}`; const w = live || weatherOf(o.prefs, 0), L = W.ends.filter(e => e.ap === f.id); this.key = f.id;
     if (!L.length) { const e = W.nowhere(a); W.ends.unshift(e); L.push(e); } const e0 = L.find(e => e.id === o.prefs.runway) || bestEnd(L, s, w.wind || 0, (w.dir || 0) * DEG) || L[0]; W.map.first = e0.id; this.auto = e0.id !== o.prefs.runway; if (this.auto) o.prefs.runway = '';
     // Where flights in the air begin: beside the airport, already on the way when there is somewhere to go
     const leg = this.legs[0], crs = leg?.length > 3000 ? leg.start : e0.crs, side = [a.lat, a.lon], p = W.chart.xz(...side), q = [p[0] + sin(crs) * 3000, p[1] - cos(crs) * 3000]; W.map.air = W.map.high = [q[0], q[1], crs / DEG]; W.map.drop = [e0.x - sin(e0.crs) * 42000, e0.z + cos(e0.crs) * 42000, e0.crs / DEG]; W.map.land = this.flat(e0); W.map.range = W.map.land;
@@ -81,7 +86,7 @@ export class EarthFlight {
     const r = hypot(p.x, p.z); if (!o.training.id && !(o.combat.planes?.length > 1) && (r > 60000 && f.agl > 600 || r > 160000)) this.shift(p.x, p.z);
     if ((this.sunT -= dt) < 0) { this.sunT = 2; this.sun(); this.compass(); this.raise(); }
     if ((this.navT = (this.navT || 0) - dt) < 0) { this.navT = .25; this.track(); if (this.follow) this.steer(); }
-    if ((this.wxT += dt) > 20) { this.wxT = 0; const g = this.g, d = near(g[0], g[1], ...this.wxAt); if (d > (this.live ? 1.4e5 : 3e5) && o.wx.kind === 'none' && !o.wx.go) { this.wxAt = [...g]; W.map.clim = this.live ? {} : climeAt(g[0], W.date); if (this.live) liveWeather(g[0], g[1]).then(w => { if (this.on && W === this.w) { this.live = w; this.lift = 0; o.wx.to(w, 60, 'live'); this.raise(true); } }, () => {}); else { this.lift = 0; o.wx.to(weatherOf(o.prefs, 0), 90, o.prefs.weather); this.raise(true); } } }
+    if ((this.wxT += dt) > 20) { this.wxT = 0; const g = this.g, d = near(g[0], g[1], ...this.wxAt); if (d > (this.live ? 1.4e5 : 3e5) && o.wx.kind === 'none' && !o.wx.go) { this.wxAt = [...g]; W.map.clim = this.live ? {} : climeAt(g[0], W.date, g[1]); if (this.live) liveWeather(g[0], g[1]).then(w => { if (this.on && W === this.w) { this.live = w; this.lift = 0; o.wx.to(w, 60, 'live'); this.raise(true); } }, () => {}); else { this.lift = 0; o.wx.to(weatherOf(o.prefs, 0), 90, o.prefs.weather); this.raise(true); } } }
   }
   // Everything in the scene moves by (-x, -z), and the ground with it, so that nothing is seen to move
   shift(x, z) {
