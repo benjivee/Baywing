@@ -7,6 +7,7 @@ import { KT, FT, DEG, G, isa, wrapPi } from './physics.js';
 import { figures, CARRIER } from './specs.js';
 import { magHdg } from './instruments.js';
 import { alt, dist, spd, climb } from './units.js';
+import { EXTRA, LESSONS, barrier } from './lessons.js';
 
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), UP = V(0, 1, 0), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.random() * a.length | 0];
 const fwd = h => V(Math.sin(h), 0, -Math.cos(h)), right = h => V(Math.cos(h), 0, Math.sin(h)), clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
@@ -52,6 +53,7 @@ export const DRILLS = [
   { id: 'speed', g: 'fly', name: 'Speed run', best: 'speed', text: 'How close can you get to the aircraft’s top speed?' },
   { id: 'nav', g: 'fly', name: 'Navigation', best: 'score', text: 'Fly over four places using the heading and the distance.' },
 ];
+DRILLS.push(...EXTRA);
 const BY = Object.fromEntries(DRILLS.map(d => [d.id, d]));
 // Open ground and open sea on each map are in MAPS in world.js. On the bay map the land range is the open marsh north of Concord, where nothing stands.
 
@@ -107,21 +109,21 @@ export class Training {
     if (d.need === 'air' && !guns && !n('ir') && !n('rd') || d.need === 'guns' && !guns) return 'Needs guns' + (d.need === 'air' ? ' or air-to-air missiles' : '');
     if (d.need === 'hit' && !guns && !['ag', 'rk', 'b'].some(n)) return 'Needs guns, bombs, rockets or ground missiles'; if (d.need === 'bomb' && !n('b')) return 'Load bombs in Configuration first';
     if (d.id === 'trap' && (!CARRIER.has(s.id) || s.vtol)) return 'This aircraft cannot land on a carrier with wires'; if (d.id === 'aero' && s.limits.nz[1] < 4) return 'This aircraft is not built for aerobatics';
-    if (s.drop && d.g === 'fly' && d.id !== 'landing') return 'Rocket planes have too little fuel for this'; if (d.id === 'takeoff' && s.drop) return 'This aircraft is dropped in the air'; if (d.id === 'landing' && s.gear.none) return 'This aircraft has no landing gear'; return '';
+    { const w = barrier(d, s, arms, guns, n); if (w) return w; } if (d.id === 'launch' && !CARRIER.has(s.id)) return 'This aircraft does not fly from a carrier'; if (s.drop && d.g === 'fly' && d.id !== 'landing') return 'Rocket planes have too little fuel for this'; if (d.id === 'takeoff' && s.drop) return 'This aircraft is dropped in the air'; if (d.id === 'landing' && s.gear.none) return 'This aircraft has no landing gear'; return '';
   }
   get arms() { return this.o.arms(); }
   // Where a flight from the menu begins: { st } for an ordinary start, or a place in the air that faces the exercise
   spot() {
-    let d = this.now; if (!d) return null; if (d.id === 'custom') { const p = this.chosen().map(k => PART[k]); d = { ...d, g: p.some(k => k === 'ground' || k === 'build') ? 'ground' : p.includes('sea') ? 'sea' : 'air' }; } if (d.id === 'zone') d = { ...d, g: 'ground' }; if (d.start) return { st: d.start }; const s = FLEET[this.o.prefs.plane], P = { land: this.land, sea: this.sea }, prop = s.eng.type === 'prop', high = s.limits.ceiling * FT, air = this.world.map.air, h = air[2] * DEG; let x = air[0], z = air[1], hdg = h, y = d.g === 'air' ? (prop ? 1800 : 3500) : 1200;
+    let d = this.now; if (!d) return null; if (d.id === 'custom') { const p = this.chosen().map(k => PART[k]); d = { ...d, g: p.some(k => k === 'ground' || k === 'build') ? 'ground' : p.includes('sea') ? 'sea' : 'air' }; } if (d.id === 'zone' || d.id === 'dodge') d = { ...d, g: 'ground' }; if (/^(engout|forced|stall|highg|race)$/.test(d.id)) d = { ...d, start: '' }; if (d.start) return { st: d.start }; const s = FLEET[this.o.prefs.plane], P = { land: this.land, sea: this.sea }, prop = s.eng.type === 'prop', high = s.limits.ceiling * FT, air = this.world.map.air, h = air[2] * DEG; let x = air[0], z = air[1], hdg = h, y = d.g === 'air' ? (prop ? 1800 : 3500) : 1200;
     if (d.g === 'ground' || d.g === 'sea') { const c = d.g === 'sea' ? P.sea : P.land, D = d.id === 'zone' ? (prop ? 11000 : 19000) : prop ? 6000 : 10000; let bh = h, best = -1e9; for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, p = [c[0] - Math.sin(a) * D, c[1] + Math.cos(a) * D]; if (Math.max(Math.abs(p[0]), Math.abs(p[1])) > this.world.S / 2 - 3000) continue; let m = 0; for (let k = 0; k <= 1; k += .1) m = Math.max(m, this.world.height(p[0] + (c[0] - p[0]) * k, p[1] + (c[1] - p[1]) * k)); if (-m > best) { best = -m; bh = a; } } x = c[0] - Math.sin(bh) * D; z = c[1] + Math.cos(bh) * D; hdg = bh; y = prop ? 900 : 1500; }
-    if (d.id === 'speed' && !prop) y = Math.min(high * .7, 11000); if (d.id === 'aero') y = prop ? 1500 : 3000; if (d.id === 'low') y = 0; if (d.id === 'form' || d.id === 'nav') y = prop ? 1200 : 2500;
+    if (d.id === 'speed' && !prop) y = Math.min(high * .7, 11000); if (/^(aero|stall)$/.test(d.id)) y = s.kind === 'light' ? 1300 : prop ? 1800 : 3500; if (d.id === 'highg') y = prop ? 1800 : 3000; if (d.id === 'race') y = 500; if (/^(engout|forced)$/.test(d.id)) { y = s.kind === 'light' ? 900 : 1800; const e = this.world.ends.find(q => q.big) || this.world.ends[0], D = s.kind === 'light' ? 3500 : 8000; x = e.x + Math.cos(e.crs) * D; z = e.z + Math.sin(e.crs) * D; hdg = e.crs + .3; } if (d.id === 'low') y = 0; if (d.id === 'form' || d.id === 'nav') y = prop ? 1200 : 2500;
     return { st: 'air', x, z, hdg, y: clamp(y, this.world.height(x, z) + 350, high * .85) };
   }
 
   // ---- Starting and stopping ----
   go(id = this.o.prefs.drill) { const d = BY[id]; if (!d || this.why(d)) return; this.o.prefs.drill = id; this.o.save(); this.id = id; this.o.fly(); }
   // From a flight in progress: exercises in the air start right where the aircraft is
-  join(id) { const d = BY[id], f = this.f; if (!d || this.why(d)) return; this.o.prefs.drill = id; this.o.save(); if (d.start || f.onGround && f.start !== 'water' || f.crashed) return this.go(id); this.stop(true); this.id = id; this.begin(true); }
+  join(id) { const d = BY[id], f = this.f; if (!d || this.why(d)) return; this.o.prefs.drill = id; this.o.save(); if (d.start && d.start !== 'air' || f.onGround && f.start !== 'water' || f.crashed) return this.go(id); this.stop(true); this.id = id; this.begin(true); }
   begin(joined) {
     this.clear(); const d = this.now, c = this.o.combat, p = this.o.prefs; if (!d) return; this.t = 0; this.kills = 0; this.shots = 0; this.done = this.better = false; this.result = this.obj = ''; this.rows = []; this.waits = []; this.joined = joined; this.dead = 0; this.goal = null; this.gates = null; this.tick = null; c.taken = 0; c.level(p.skill); c.safe = !p.tdmg; c.marks = p.tmark !== false; this.level = { easy: 0, normal: 1, hard: 2 }[p.skill] ?? 1; this.war = c.type.war; this[d.id](); if (!joined || d.g !== 'fly') this.hint && this.o.say(this.hint, 8); this.panel(true); this.markT = 0;
   }
@@ -304,3 +306,4 @@ export class Training {
     const M = this.o.combat.mapBox; if (M && show) { const P = p => [M[0] + clamp(p.x / this.world.S + .5, 0, 1) * M[2], M[1] + clamp(p.z / this.world.S + .5, 0, 1) * M[2]]; g.strokeStyle = Y; g.lineWidth = 2; for (const p of this.gates ? this.gates.L.slice(this.gates.i).map(q => q.p) : this.goal ? [this.goal.p] : []) { const [x, y] = P(p); g.beginPath(); g.arc(x, y, this.gates ? 2 : 4.5, 0, 7); g.stroke(); } } g.restore();
   }
 }
+for (const k in LESSONS) Training.prototype[k] = LESSONS[k];

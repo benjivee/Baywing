@@ -70,7 +70,7 @@
       <label class="check" id="uammorow"><input type="checkbox" id="uammo"><span>Unlimited ammunition</span></label>
     </section>
 
-    <section class="pane" id="p-train" aria-label="Training activities"><h2>Training</h2><div id="trainbody"><p class="note" id="trainnote">Optional exercises. You can also start and stop them during any test flight.</p>
+    <section class="pane" id="p-train" aria-label="Training activities"><h2>Training</h2><div id="trainbody"><div id="acts" class="picks" role="group" aria-label="Activity"></div><p class="note" id="trainnote"></p><p class="note" id="trainnone" hidden>This aircraft cannot fly any of these exercises. Choose another aircraft or change its weapons.</p>
       <div id="train" role="radiogroup" aria-label="Exercise"></div>
       <h3>Rules</h3>
       <div class="line"><span>Difficulty</span><div id="tskill" class="seg" role="radiogroup" aria-label="Difficulty"></div></div>
@@ -100,6 +100,7 @@
   <div id="msg" role="status" aria-live="polite"></div>
   <nav id="tools"><button id="b-view">View</button><button id="b-ap">Autopilot</button><button id="b-quick">Quick menu</button><button id="b-dmg">Condition</button><button id="b-train">Training</button><button id="b-pause">Pause</button><button id="b-help">Controls</button><button id="b-menu">Menu</button></nav>
   <div id="tbox" hidden></div>
+  <div id="gbox" hidden></div>
   <section id="ap" hidden aria-label="Autopilot">
     <div class="aprow"><button id="ap-on">Autopilot</button><button id="ap-at">Autothrottle</button><button id="ap-app">Land</button></div>
     <div class="apset"><span>Speed <small id="ap-spdu">km/h</small></span><button data-ap="spd,-1">−</button><output id="ap-spd"></output><button data-ap="spd,1">+</button></div>

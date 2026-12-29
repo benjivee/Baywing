@@ -7,6 +7,7 @@ import { buildAircraft } from './airframe.js';
 import { Flight } from './physics.js';
 import { FLEET } from './fleet.js';
 import { WIDE } from './gfx.js';
+import './crew.js';
 import { Kit, PROPS, propMat, scatter } from './props.js';
 const PI = Math.PI, hyp = Math.hypot, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), hdgOf = (x, z) => Math.atan2(x, -z);
 const seeded = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -205,6 +206,8 @@ export class Airfields {
 
   // Turns the lists of one field into meshes. Buildings are seen from afar, small things only up close.
   finish(a) {
+    // Somebody is at work beside every second or third aircraft
+    const M = a.mil ? 'mil' : 'crew'; a.stands.forEach((p, i) => { const s = FLEET[p.id]; if (!s || i % 5 === 4 || s.kind === 'light' && i % 3) return; const c = Math.cos(p.h), q = Math.sin(p.h), P = (n, x, z, h) => this.put(a, M + n, p.x + x * c - z * q, p.z + x * q + z * c, p.h + h), w = s.w / 2; P('Stand', -w - 2.6, -s.L * .42, 1.3 + i % 3 * .4); if (s.kind !== 'light') { P(i % 2 ? 'Work' : 'Kneel', w + 1.3, s.L * .06, -1.5); if (i % 3 === 0) P('Stand', w + 3, s.L * .1, -2.2); if (s.b > 30) { P('Work', -w - 4, 2, 1.6); P('Stand', 0, -s.L / 2 - 6, PI); } } });
     const FAR = /hangar|tower|ops|terminal|fireHouse|shelter|fuelFarm|dome|waterTower|sunshade/i, far = a.far = new T.Group(), near = a.near = new T.Group(); this.root.add(far, near); near.visible = false; const O = { polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -48 };
     for (const n in a.props) { const g = FAR.test(n) ? far : near, m = scatter(n, a.props[n]); if (g === far) m.layers.enable(WIDE); g.add(m); } const flat = (l, m, ro = 7) => { if (!l?.length) return; const g = mergeGeometries(l), n = new Float32Array(g.attributes.position.count * 3); for (let i = 1; i < n.length; i += 3) n[i] = 1; g.setAttribute('normal', new T.BufferAttribute(n, 3)); const me = new T.Mesh(g, m); me.receiveShadow = true; me.renderOrder = ro; near.add(me); };
     this.mat ||= { yellow: new T.MeshLambertMaterial({ color: 0xc79a1e, ...O }), white: new T.MeshLambertMaterial({ color: 0xc9c9c4, ...O }), dark: new T.MeshLambertMaterial({ color: 0x0c0c0c, transparent: true, opacity: .2, depthWrite: false, ...O }), wear: new T.MeshLambertMaterial({ map: wearTex(), transparent: true, depthWrite: false, opacity: .8, ...O, polygonOffsetFactor: -4, polygonOffsetUnits: -32 }), sign: new T.MeshLambertMaterial({ map: this.st, emissive: 0xffffff, emissiveMap: this.st, emissiveIntensity: .12 }) };
