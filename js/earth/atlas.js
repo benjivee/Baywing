@@ -38,7 +38,7 @@ export class Atlas {
     $('place').onclick = e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.k, a = this.sel, P = this.P, id = a.free ? [a.lat / RAD, a.lon / RAD, a.name] : a.id; if (k === 'near') return this.choose(DB.air.get(b.dataset.id), true); if (k === 'from' || k === 'solo') { P.solo = k === 'solo'; this.from(id); } else if (k === 'to') { if (P.from === id && !this.open) return; if (P.solo) P.via = []; P.solo = false; P.to = id; } else if (k === 'via') { if (!P.to) P.to = id; else (P.via ||= []).push(id); } this.changed(); if (!this.open && !P.solo && P.to && P.from) this.fit(); };
     $('m-close').onclick = () => this.flight(false); $('m-follow').onclick = () => { this.o.earth.toggle(); this.map(); }; $('m-skip').onclick = () => { const m = +$('m-far').value; this.o.skip(m); }; $('m-plane').onclick = () => { const g = this.o.earth.g; this.globe.look(g[0], g[1], min(this.globe.to.h, 6e5)); };
   }
-  get P() { return this.o.prefs.earth ||= { from: 'CYYZ', to: 'EGLL', via: [] }; }
+  get P() { return this.o.prefs.earth ||= { from: 'CYYZ', to: 'EGLL', via: [], solo: true }; }
   // A new airport of departure
   from(id) { const P = this.P; if (P.from === id) return; P.from = id; if (P.to === id) P.to = ''; P.via = (P.via || []).filter(v => v !== id); this.o.prefs.runway = ''; }
   saved() { this.o.save(); this.draw(); if (!this.open) this.o.changed(); }
