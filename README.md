@@ -188,6 +188,7 @@ Gamepads, joysticks and touch screens also work. The full list is under Controls
 - `test/gear.test.mjs`: gear and airbrakes of every aircraft, moved through their whole travel, and the drag they make
 - `test/loadout.test.mjs`: cards and weapon loads of every aircraft; `test/flight.test.mjs`: takeoff, handling and automatic landing in every aircraft; `test/landing.test.mjs`: landings, crashes and ditchings in every aircraft; `test/damage.test.mjs`: hits, fires, lost parts and repairs in every aircraft; `test/limits.test.mjs`: overspeed warnings, supersonic top speeds held in level flight, fuel for the climb and the SR-71's climb; `test/handling.test.mjs`: turns, stalls, failures and runway state; `test/performance.test.mjs`: climb, top speed, ceiling and stall against the published figures in `test/reference.mjs`. Run `npm install`, then `npm test`
 - `tools/isles.py`: generates the Tarrow Isles; `tools/lands.py`: the other eight fictional environments with the same steps. The other scripts in `tools/` made the San Francisco Bay files. They download public Sentinel-2, Overture Maps, Terrain Tiles and OurAirports data
+- `tools/pack.py`: makes a copy of the game in which each map is one file, for hosts that accept only a few hundred files: `python3 tools/pack.py OUT_DIR`
 
 ## Data credits
 

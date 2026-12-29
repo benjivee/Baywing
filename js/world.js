@@ -10,8 +10,13 @@ import { makeSurfaces, TerrainLight, WideShadow, WIDE, WIDE_GLSL, leafTexture, G
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), ROOT = new URL('../assets/', import.meta.url).href;
 const hash = n => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
 
+// A copy of the game made by tools/pack.py has all files of a map in one (data-packed on <html>), for hosts that take few files
+const PACK = new Map(), blobOf = async url => PACK.get(url) || (await fetch(url)).blob();
+async function openPack(A) {
+  const o = await (await fetch(A + 'pack.json')).json(); for (const [n, type, data] of o) { const s = atob(data), b = new Uint8Array(s.length); for (let i = 0; i < b.length; i++) b[i] = s.charCodeAt(i); PACK.set(A + n, new Blob([b], { type })); }
+}
 async function pixels(url, w, h) {
-  const b = await (await fetch(url)).blob(), im = await createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+  const b = await blobOf(url), im = await createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
   const c = document.createElement('canvas'); c.width = w || im.width; c.height = h || im.height;
   const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingEnabled = !!w; g.drawImage(im, 0, 0, c.width, c.height); return { d: g.getImageData(0, 0, c.width, c.height).data, w: c.width, h: c.height };
 }
@@ -36,10 +41,10 @@ export class World {
   dispose() { this.scene.remove(this.group); this.group.traverse(o => { o.geometry?.dispose(); for (const m of [o.material].flat()) { m?.map?.dispose(); m?.dispose(); } }); for (const k in this.tiles) this.tiles[k].dispose?.(); this.u.uMask.value?.dispose(); this.u.uDet.value?.dispose(); this.tl?.dispose(); this.wide.dispose(); this.grass?.dispose(); this.relief?.dispose(); this.waves?.dispose(); this.roads?.dispose(); this.far?.dispose(); this.gone = true; }
 
   async load(onP) {
-    const A = this.A;
+    const A = this.A; PACK.clear(); if (document.documentElement.dataset.packed && this.map.gen && !this.map.isles) await openPack(A);
     let done = 0; const total = 9, tick = v => { onP(++done / total); return v; };
-    const tl = new T.TextureLoader(), tex = (u, srgb) => tl.loadAsync(A + u).then(t => { t.flipY = false; if (srgb) t.colorSpace = T.SRGBColorSpace; t.anisotropy = this.q.aniso; t.wrapS = t.wrapT = T.ClampToEdgeWrapping; t.needsUpdate = true; return t; }); this.tex = tex;
-    const [W, H, M, mt, ...L] = await Promise.all([fetch(A + 'world.json').then(r => r.json()).then(tick), pixels(A + 'height.png').then(tick), pixels(A + 'mask.webp', 2048, 2048).then(tick), tex('mask.webp').then(tick), ...['0_0_0', '1_0_0', '1_1_0', '1_0_1', '1_1_1'].map(n => tex('img/' + n + '.webp', true).then(tick))]);
+    const tl = new T.TextureLoader(), tex = (u, srgb) => tl.loadAsync(PACK.has(A + u) ? URL.createObjectURL(PACK.get(A + u)) : A + u).then(t => { if (t.image.src.startsWith('blob:')) URL.revokeObjectURL(t.image.src); t.flipY = false; if (srgb) t.colorSpace = T.SRGBColorSpace; t.anisotropy = this.q.aniso; t.wrapS = t.wrapT = T.ClampToEdgeWrapping; t.needsUpdate = true; return t; }); this.tex = tex;
+    const [W, H, M, mt, ...L] = await Promise.all([blobOf(A + 'world.json').then(b => b.text()).then(JSON.parse).then(tick), pixels(A + 'height.png').then(tick), pixels(A + 'mask.webp', 2048, 2048).then(tick), tex('mask.webp').then(tick), ...['0_0_0', '1_0_0', '1_1_0', '1_0_1', '1_1_1'].map(n => tex('img/' + n + '.webp', true).then(tick))]);
     this.data = W; this.S = W.size; this.u.uS.value = W.size; this.n = H.w; this.h = new Float32Array(H.w * H.h); for (let i = 0; i < this.h.length; i++) this.h[i] = (H.d[i * 4] * 256 + H.d[i * 4 + 1]) / 16 - 10;
     if (!this.map.gen) this.bank(W);
     this.mask = new Uint8Array(2048 * 2048 * 3); for (let i = 0; i < 2048 * 2048; i++) { this.mask[i * 3] = M.d[i * 4]; this.mask[i * 3 + 1] = M.d[i * 4 + 1]; this.mask[i * 3 + 2] = M.d[i * 4 + 2]; }
