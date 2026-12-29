@@ -189,7 +189,7 @@ export class EarthFlight {
   // Jumps ahead on the route: time passes and fuel burns as if it had been flown
   async skip(m, say) {
     const o = this.o, W = this.w, f = o.f, n = this.nav, d = min(m, this.room()); if (d < 20000) return false; const v = max(60, f.gs), t = d / v, c = cruiseOf(f.s), flow = o.flow() || c.kgs, burn = f.infiniteFuel ? 0 : flow * t; if (burn > f.fuel * .97) { o.say(`There is not enough fuel left for that: it needs about ${round(burn).toLocaleString('en')} kg.`, 6, true); return false; }
-    const R = this.route, at = R.at(n.done + d), tc = R.crs(n.done + d); this.guide.d = n.done + d; f.fuel -= burn; W.date = new Date(W.date.getTime() + t * 1000); o.log.t += t; o.log.way += d;
+    const R = this.route, at = R.at(n.done + d), tc = R.crs(n.done + d); this.guide.d = n.done + d; f.fuel -= burn; o.burnt?.(); W.date = new Date(W.date.getTime() + t * 1000); o.log.t += t; o.log.way += d;
     const y = f.pos.y, x = f.pos.x, z = f.pos.z; W.place(at[0], at[1], wrap(tc - f.track)); this.home = -1; this.clearAll(x, z); f.pos.set(0, y, 0); if (il(f)) { const q = W.ends.find(k => k.id === f.ap.ils.id); if (q) Object.assign(f.ap.ils, { x: q.x, z: q.z, crs: q.crs }); } o.startEnd = W.ends.find(e => e.id === o.startEnd?.id) || o.startEnd;
     W.vel = f.vel; await this.settle([0, 0], max(50, y - W.height(0, 0)), f.track, () => true, say, 9000); const h = W.height(0, 0); if (f.pos.y < h + 600) f.pos.y = h + 600; f.ground = h; this.wxT = 1e3; this.wxAt = [0, 0]; this.sun(true); this.compass(); this.paint = null; this.track(); W.warm = true; o.rig.reset(f); if (this.follow) this.steer(); return true;
   }

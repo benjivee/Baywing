@@ -32,7 +32,7 @@ export class Store {
   tick() {
     this.frame++; const L = []; for (const m of [this.elev, this.img, this.vec]) for (const e of m.values()) if (e.held && this.frame - e.used < 4) L.push(e); L.sort((a, b) => a.pr - b.pr); for (const e of L.slice(0, 40)) e.held?.(); RequestScheduler.update(); if (this.frame % 60) return; this.queue = L.length;
     const trim = (m, max, drop) => { for (const [k, e] of m) if (e.held && this.frame - e.used > 600) { e.gone = true; m.delete(k); } if (m.size <= max) return; const O = [...m.entries()].filter(([, e]) => (e.ok || e.bad) && this.frame - e.used > 240).sort((a, b) => a[1].used - b[1].used); for (const [k, e] of O.slice(0, m.size - max)) { e.gone = true; drop(e); m.delete(k); } };
-    trim(this.elev, Math.round(this.mem * .3 / .5), () => {}); trim(this.img, Math.round(this.mem * .55 / .34), e => { e.tex?.image?.close?.(); e.tex?.dispose(); }); trim(this.vec, Math.round(this.mem * .4), e => e.drop?.()); for (const m of [this.elev, this.img, this.vec]) for (const [k, e] of m) if (e.bad && !e.none && performance.now() - e.when > 60000) m.delete(k);
+    trim(this.elev, Math.round(this.mem * .3 / .5), () => {}); trim(this.img, Math.round(this.mem * .55 / .34), e => { if (!e.tex) return; e.tex.gone = true; e.tex.image?.close?.(); e.tex.dispose(); }); trim(this.vec, Math.round(this.mem * .4), e => e.drop?.()); for (const m of [this.elev, this.img, this.vec]) for (const [k, e] of m) if (e.bad && !e.none && performance.now() - e.when > 60000) m.delete(k);
   }
 
   // ---- Heights ----

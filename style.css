@@ -63,7 +63,9 @@ input[type=range]{display:block;width:100%;height:38px;margin:0;accent-color:#ff
 @media(max-width:1500px){#top{grid-template-columns:auto 1fr auto}#tab{justify-self:center}#tab span{padding:3px 13px 0}}
 @media(max-width:1240px) and (min-width:1021px){#setup{grid-template-columns:320px minmax(0,1fr) 300px}#tab svg{display:none}.filters{grid-template-columns:repeat(3,minmax(0,1fr))}#setup[data-tab=aircraft]{grid-template-columns:minmax(0,1fr) 60px 300px}}
 /* Small windows and phones: the aircraft on top, everything else scrolls below it */
+/* Not quite opaque: behind a scrolling box with fully opaque parts, Chrome leaves out pieces of the 3D picture that can be seen */
 @media(max-width:1020px),(max-height:619px){
+:root{--solid:rgba(26,30,33,.985)}
 #setup,#setup[data-tab=aircraft]{position:static;display:flex;flex-direction:column}#top,.pane,#info,#reelbox,#go{background:var(--solid)}#top{position:sticky;top:0;z-index:3;grid-template-columns:1fr auto;gap:0 8px;padding:8px 16px 0}#tab{order:1;grid-column:1/-1;margin:6px -16px 0;justify-self:stretch;overflow-x:auto;scrollbar-width:none}#tab label{flex:1 0 auto}#tab span{flex-direction:column;justify-content:center;gap:2px;height:56px;padding:3px 10px 0}#tab svg{width:22px;height:22px}#tab b{font-size:15px}
 #stage{flex:none;height:36vh;min-height:190px}[data-tab=aircraft] #stage{height:24vh}.pane,#info{align-self:stretch;margin:0;max-height:none;border-radius:0;padding:16px}#reelbox{order:0}.pane{order:1}#info{order:2;border-top:1px solid var(--line)}
 .pane.wide{padding:14px 0 0}.filters{grid-template-columns:1fr 1fr}.filters #find{grid-column:1/-1}#cat{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#cat label{flex:none}.grid{max-height:70vh}#reelbox>button{display:none}#reelbox{padding:10px 0 4px 16px}
