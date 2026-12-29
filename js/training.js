@@ -1,5 +1,5 @@
-// Training: optional exercises for any test flight. Aerial targets, computer opponents, a ground range, a sea range and
-// flying lessons. Every exercise can be started and stopped at any time, and nothing here runs in a plain test flight.
+// Training: optional exercises for any flight without a battle. Aerial targets, computer opponents, a ground range, a sea range and
+// flying lessons. Every exercise can be started and stopped at any time, and nothing here runs in a free flight.
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { FLEET } from './fleet.js';
@@ -105,7 +105,7 @@ export class Training {
   // Returns why this aircraft cannot do an exercise, or nothing when it can
   why(d, arms = this.arms) {
     const s = FLEET[this.o.prefs.plane], n = k => arms[k]?.[1] > 0, guns = arms.guns?.some(g => g[2] > 0);
-    if (d.id === 'custom' && !this.chosen().length) return 'Choose your targets first'; if (d.need && !['guns', 'ir', 'rd', 'ag', 'rk', 'b'].some(k => arms[k]?.length)) return 'This aircraft is unarmed';
+    if (d.id === 'custom' && !this.chosen().length) return 'Choose them under Your own targets first'; if ((d.need || d.id === 'custom') && !['guns', 'ir', 'rd', 'ag', 'rk', 'b'].some(k => arms[k]?.length)) return 'This aircraft is unarmed';
     if (d.need === 'air' && !guns && !n('ir') && !n('rd') || d.need === 'guns' && !guns) return 'Needs guns' + (d.need === 'air' ? ' or air-to-air missiles' : '');
     if (d.need === 'hit' && !guns && !['ag', 'rk', 'b'].some(n)) return 'Needs guns, bombs, rockets or ground missiles'; if (d.need === 'bomb' && !n('b')) return 'Load bombs in Configuration first'; if (!this.world.map.ship && (d.g === 'sea' || d.id === 'trap' || d.id === 'launch')) return 'There is no sea on this map';
     if (d.id === 'trap' && (!CARRIER.has(s.id) || s.vtol)) return 'This aircraft cannot land on a carrier with wires'; if (d.id === 'aero' && s.limits.nz[1] < 4) return 'This aircraft is not built for aerobatics';

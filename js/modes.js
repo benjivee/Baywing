@@ -1,8 +1,6 @@
-// The activities of the test flight. Each one is a selection of exercises (training.js, lessons.js) with a short description.
-// `free` starts an ordinary flight without any exercise.
+// The activities under Training. Each one is a selection of exercises (training.js, lessons.js) with a short description.
 export const ACTIVITIES = {
   all: ['All exercises', 'Everything there is, sorted by kind.', null],
-  free: ['Free flight', 'No task and no score. Start where you like and fly as you like.', []],
   air: ['Air combat practice', 'Balloons and drones first, then fighters that shoot back.', ['balloon', 'drone', 'fighters', 'dogfight', 'patrol', 'bombers', 'transports', 'helos', 'intercept', 'custom']],
   ground: ['Ground attack practice', 'Vehicles, convoys and buildings, with and without defences.', ['parked', 'convoy', 'tanks', 'rocket', 'plant', 'works', 'base', 'sead', 'custom']],
   bomb: ['Bombing range', 'Drop bombs and see how close they fell.', ['circle', 'seabomb', 'strip', 'plant', 'base', 'works']],

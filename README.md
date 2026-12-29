@@ -4,7 +4,7 @@ A flight simulator with air combat that runs in the browser. Fly 101 aircraft, a
 
 The main world is the **real Earth**: one continuous globe with real heights, coasts, roads, buildings and 45,592 airports, loaded while you fly (see below).
 
-There are also ten smaller environments for battles, training and test flights. San Francisco Bay is a real place, the other nine are fictional and made by the scripts in `tools/`:
+There are also ten smaller environments for battles and training. San Francisco Bay is a real place, the other nine are fictional and made by the scripts in `tools/`:
 
 - **Tarrow Isles**: two rival coasts face each other across a strait, with seven airfields, mountains, towns, ships and ground targets. Battles, dogfights and ground attack missions take place here
 - **San Francisco Bay**: built from satellite imagery, elevation, runways and 1.7 million building footprints
@@ -32,17 +32,16 @@ What is real, and what is filled in:
 
 CesiumJS does the geodesy, the tile scheme and the scheduling of requests. Everything is drawn by Three.js in one scene.
 
-## Hangar and test flight
+## Hangar and menu
 
-The menu has six sections, and the aircraft stands in a 3D hangar behind them.
+The menu has seven sections, and the aircraft stands in a 3D hangar behind them. Three of them start flights: World, Battle and Training.
 
+- **World**: free flight on the real Earth, with or without a route. Begin on a runway, at a stand, on water, on final approach, in the air at any height, speed and heading, cruising, high and fast, or in an emergency. Live weather, 13 kinds of weather or your own (wind, turbulence, clouds, visibility, rain, snow, temperature)
 - **Hangar**: walk around the aircraft, look closely at the wings, engines, landing gear, tail and cockpit, and move its controls
 - **Aircraft**: all 101, with search, category, country and class filters
 - **Configuration**: fuel, weapons, gun belts and convergence, flares and paint. It shows only what the aircraft can carry and is saved for each aircraft
-- **Test Flight**: the preparation screen. Nine parts, each with its present choice: aircraft, environment, spawn location, flight conditions, fuel, weapons, targets, mission and difficulty, training exercise
-  - Spawn: runway, parking stand, water, final approach, in the air at any height, speed and heading, cruising, high and fast, on or behind the carrier, over a zone with air defences, or in an emergency. Click the map to choose the place
-  - Conditions: 13 kinds of weather or your own (wind, turbulence, clouds, visibility, rain, snow, temperature), weather that changes during the flight, and any time of day
-  - Targets: your own set of drones, fighters, bombers, helicopters, vehicles, launchers, buildings and ships
+- **Battle**: mission, difficulty, start, flight conditions, fuel and weapons for a battle over the Tarrow Isles
+- **Training**: the exercise, your own set of targets, the environment, flight conditions, fuel and weapons
 - **Settings**: controls, units and graphics
 
 The figures come from the flight model. Country, first flight, crew and engine names are commonly quoted facts that were not checked one by one.
@@ -51,7 +50,7 @@ The figures come from the flight model. Country, first flight, crew and engine n
 
 ## Training
 
-46 optional exercises, grouped into activities such as dogfight training, bombing range, carrier training and emergencies, in the Training section or during any test flight (press 0, or the Training button). A test flight without one has no objectives.
+46 optional exercises, grouped into activities such as dogfight training, bombing range, carrier training and emergencies, in the Training section or during any flight without a battle (press 0, or the Training button).
 
 - Air to air: balloons, drones, enemy fighters, guns-only dogfight, patrols, bombers, transports, helicopters, interception, missile training.
 - Ground attack: parked vehicles, moving convoy, tanks, installations, a factory district, an enemy airfield, a defended base, radar hunting, rockets, guided missiles, a bombing circle and an air defence range.

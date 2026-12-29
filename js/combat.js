@@ -13,7 +13,7 @@ import { drawDiagram } from './damageview.js';
 import { equip, rcsOf } from './equip.js';
 import { Threat } from './threat.js';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a), UP = V(0, 1, 0), pick = a => a[Math.random() * a.length | 0];
-export const MODES = { free: 'Test flight: fly as you like', battle: 'Battle: aircraft and ground targets', dogfight: 'Dogfight: aircraft only', strike: 'Ground attack: ships, tanks and depots' };
+export const MODES = { battle: 'Battle: aircraft and ground targets', dogfight: 'Dogfight: aircraft only', strike: 'Ground attack: ships, tanks and depots' };
 export const LEVELS = { easy: 'Rookie', normal: 'Regular', hard: 'Ace' };
 export const armed = id => !!ARMS[id];
 // trk: seconds a ground radar needs from finding an aircraft to being ready to fire

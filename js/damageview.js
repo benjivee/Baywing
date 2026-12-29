@@ -68,7 +68,7 @@ export function report(f) {
 
 // ---- The inspection panel ----
 export class DamagePanel {
-  // o: el(id), flight(), free() true in a test flight where parts may be damaged on purpose, repair(), say(text, seconds, warn), onHit(id), close()
+  // o: el(id), flight(), free() true outside battles where parts may be damaged on purpose, repair(), say(text, seconds, warn), onHit(id), close()
   constructor(o) {
     this.o = o; const $ = o.el; this.box = $('dmg'); this.map = $('d-map'); this.g = this.map.getContext('2d'); this.t = 0; this.tool = 'hit';
     const at = e => { const r = this.map.getBoundingClientRect(), v = this.v; if (!v) return null; const x = ((e.clientX - r.left) * this.map.width / r.width / this.d - v.X) / v.k, z = ((e.clientY - r.top) * this.map.height / r.height / this.d - v.Y) / v.k, L = outline(o.flight().s); for (const [n, gx, gz] of L.g) if (Math.hypot(x - gx, z - gz) * v.k < 8) return 'gear' + n; for (let i = L.L.length - 1; i >= 0; i--) if (inside(L.L[i].p, x, z)) return L.L[i].id; return null; };
@@ -79,7 +79,7 @@ export class DamagePanel {
   }
   get open() { return !this.box.hidden; }
   show(on) { this.box.hidden = !on; this.t = 0; this.hot = null; }
-  // Damage on purpose, in a test flight
+  // Damage on purpose, outside battles
   use(id) {
     const f = this.o.flight(), M = modelOf(f.s), n = +id.replace(/\D+/g, ''), sd = /R\d?$/.test(id) ? 'R' : /L\d?$/.test(id) ? 'L' : 'C'; if (f.crashed) return; f.body.sys.on = true;
     if (this.tool === 'fire') { if (id.startsWith('eng') || id.startsWith('prop')) ignite(f, n, .35); else ignite(f, /^w|^ail|^flap/.test(id) ? sd : 'C', .35); }
