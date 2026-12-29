@@ -101,6 +101,7 @@
   <nav id="tools"><button id="b-view">View</button><button id="b-ap">Autopilot</button><button id="b-quick">Quick menu</button><button id="b-dmg">Condition</button><button id="b-train">Training</button><button id="b-pause">Pause</button><button id="b-help">Controls</button><button id="b-menu">Menu</button></nav>
   <div id="tbox" hidden></div>
   <div id="gbox" hidden></div>
+  <div id="rbar" hidden role="group" aria-label="Replay"><div id="r-data"></div><div class="track"><div id="r-marks"></div><input type="range" id="r-time" min="0" max="10" value="0" aria-label="Place in the recording"></div><div class="row"><button type="button" id="r-play">Pause</button><button type="button" id="r-back">Back 5 s</button><button type="button" id="r-on">On 5 s</button><span class="rate"><button type="button" id="r-slow">Slower</button><output id="r-rate">1×</output><button type="button" id="r-fast">Faster</button></span><label>Camera<select id="r-view"></select></label><button type="button" id="r-end">Back to the flight</button></div></div>
   <section id="ap" hidden aria-label="Autopilot">
     <div class="aprow"><button id="ap-on">Autopilot</button><button id="ap-at">Autothrottle</button><button id="ap-app">Land</button></div>
     <div class="apset"><span>Speed <small id="ap-spdu">km/h</small></span><button data-ap="spd,-1">−</button><output id="ap-spd"></output><button data-ap="spd,1">+</button></div>
@@ -120,7 +121,7 @@
       <div id="d-list"></div></div>
   </section>
   <section id="landing" class="result" role="status" aria-label="Landing results" hidden></section>
-  <div id="pbox" hidden><section aria-label="Paused"><h2>Paused</h2><button id="p-go" class="main">Resume</button><button id="p-again">Restart flight</button><button id="p-quick">Quick menu: weather, targets, repair</button><button id="p-dmg">Aircraft condition</button><button id="p-train">Training</button><button id="p-rep">Watch replay</button><button id="p-set">Settings</button><button id="p-help">Controls</button><button id="p-menu">Back to the hangar</button></section></div>
+  <div id="pbox" hidden><section aria-label="Paused"><h2>Paused</h2><button id="p-go" class="main">Resume</button><button id="p-again">Restart flight</button><button id="p-quick">Quick menu: weather, targets, repair</button><button id="p-dmg">Aircraft condition</button><button id="p-train">Training</button><button id="p-rep">Watch replay</button><button id="p-rec">Flight record</button><button id="p-set">Settings</button><button id="p-help">Controls</button><button id="p-menu">Back to the hangar</button></section></div>
   <div id="touch" hidden>
     <div id="pad"><i></i></div><div id="thr"><i></i><b>Throttle</b></div>
     <div id="tw" hidden><button data-w="guns">Guns</button><button data-w="sec">Missile</button><button data-w="bomb">Bombs</button><button data-w="flare">Flares</button><button data-w="next">Target</button></div>
@@ -136,9 +137,10 @@
   <label>Slow motion at impact<select id="slowmo"><option value="1">On</option><option value="0">Off</option></select></label>
   <label>Graphics<select id="quality"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="ultra">Ultra</option></select></label><p id="gpu"></p></div>
   <form method="dialog"><button>Done</button></form></dialog>
+<dialog id="fdr"><h2 tabindex="-1" autofocus>Flight record</h2><div id="fdrbody"></div><div class="go"><button id="f-csv" class="plain">Save as a table (CSV)</button><form method="dialog"><button>Close</button></form></div></dialog>
 <dialog id="tdlg"><h2 tabindex="-1" autofocus>Training</h2><div class="go"><button id="t-go">Start exercise</button><button id="t-stop" class="plain">Stop this exercise</button><form method="dialog"><button class="plain">Back</button></form></div></dialog>
 <dialog id="help"><h2 tabindex="-1" autofocus>Controls</h2><h3>Combat</h3><div id="fight" class="keys"></div><h3>Flying</h3><div id="keys" class="keys"></div><p id="mousehelp"></p><p id="firsthelp"></p><form method="dialog"><button>Close</button></form></dialog>
-<dialog id="end"><h2 id="endtitle"></h2><p id="endtext"></p><section id="endland" class="result" aria-label="Landing results" hidden></section><div class="go"><button id="again">Fly again</button><button id="airagain" class="plain" hidden>Start in the air</button><button id="e-rep" class="plain">Watch replay</button><button id="e-look" class="plain">Look around</button><button id="keep" class="plain" hidden>Keep flying</button><button id="tomenu" class="plain">Back to the hangar</button></div></dialog>
+<dialog id="end"><h2 id="endtitle"></h2><p id="endtext"></p><section id="endland" class="result" aria-label="Landing results" hidden></section><div class="go"><button id="again">Fly again</button><button id="airagain" class="plain" hidden>Start in the air</button><button id="e-rep" class="plain">Watch replay</button><button id="e-rec" class="plain">Flight record</button><button id="e-look" class="plain">Look around</button><button id="keep" class="plain" hidden>Keep flying</button><button id="tomenu" class="plain">Back to the hangar</button></div></dialog>
 
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/utils/":"./vendor/three/"}}</script>
 <script type="module" src="js/main.js"></script>
