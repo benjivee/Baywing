@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<!-- Contact sheet of moving parts: gear.html?ids=f16,b738&k=0,.1,.3,.5,.7,1&b=0&view=low . Open from a local server, or run tools/gear.mjs. k: gear position, b: airbrake position -->
+<meta charset="utf-8"><title>Gear and airbrake pictures</title><body style="margin:0;background:#3a4046">
+<script type="importmap">{"imports":{"three":"../vendor/three/three.module.min.js","three/addons/utils/":"../vendor/three/"}}</script>
+<script type="module">
+import * as T from 'three';
+import { FLEET } from '../js/fleet.js';
+import { buildAircraft } from '../js/airframe.js';
+const Q = new URLSearchParams(location.search), num = (k, d) => (Q.get(k) || d).split(',').map(Number), ids = (Q.get('ids') || 'f16').split(','), ks = num('k', '1'), bs = num('b', '0'), views = (Q.get('view') || 'low').split(','), CW = +(Q.get('w') || 380), CH = +(Q.get('h') || 260), zoom = +(Q.get('zoom') || 1), at = Q.get('at')?.split(',').map(Number), cols = ks.length * bs.length * views.length, out = document.createElement('canvas');
+out.width = CW * cols; out.height = CH * ids.length; document.body.append(out); const g = out.getContext('2d'); g.font = '13px sans-serif';
+const r = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(CW, CH, false); r.setClearColor(0x9fb6c6); r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.1; r.shadowMap.enabled = false;
+const scene = new T.Scene(), cam = new T.PerspectiveCamera(30, CW / CH, .1, 2000), sun = new T.DirectionalLight(0xfff4e6, 2.6), up = new T.DirectionalLight(0xcfe0f2, 2.0); cam.layers.enable(3); scene.add(sun, sun.target, up, new T.HemisphereLight(0xdfe9f2, 0xb0aca4, 2.6));
+const env = new T.Scene(); env.background = new T.Color(0x9fb0bf); scene.environment = new T.PMREMGenerator(r).fromScene(env).texture;
+const V = { low: [-.75, -.62, -.95], under: [-.15, -1, -.12], side: [-1, -.05, -.1], front: [-.15, -.12, -1], back: [-.7, .35, 1], top: [-.6, .8, .7], in: [.5, -.8, -.6], rear: [-.6, -.45, 1] };
+const flight = (s, k, b) => ({ s, gearPos: k, spoilerPos: b, flapPos: 0, surf: { a: 0, e: 0, r: 0 }, in: { yaw: 0 }, alpha: 0, mach: .3, gs: 0, onGround: k === 1 && Q.get('d'), agl: 100, pos: { y: 100 }, eng: Array.from({ length: 8 }, () => ({ n1: 60, ab: 0, rev: 0 })), fuel: 1, lightsOn: false, contacts: Array.from({ length: 6 }, () => ({ d: +(Q.get('d') || 0), om: 0, hp: 1 })), tilt: 0, nac: 0, sweep: 0, ias: 100, tk: 1 });
+for (const [j, id] of ids.entries()) { await new Promise(f => setTimeout(f)); let i = 0; const s = FLEET[id];
+  for (const view of views) { const ac = buildAircraft(id), root = ac.root; scene.add(root); const G = s.gear, R = Q.get('fit') ? s.size : 1; void R; for (const k of ks) for (const b of bs) { const f = flight(s, k, b); try { ac.update(f, .001, 0); ac.update(f, .02, 0); } catch (e) { window.err = String(e.stack); console.error(e); } if (ac.lm) ac.lm.visible = false;
+    const c = at ? new T.Vector3(...at) : G.mains && !Q.get('whole') ? new T.Vector3(0, G.y * .45, G.mains[0][1]) : new T.Vector3(), span = Q.get('whole') ? Math.max(s.b, s.L) * .62 : G.mains ? Math.max(Math.abs(G.mains[0][0]) * 1.5, Math.abs(G.nose[1]) * .12, 1.2) + (G.wr || .5) * 2 : 6, d = span / Math.tan(15 * Math.PI / 180) / zoom, v = new T.Vector3(...V[view]).normalize(); cam.position.copy(c).addScaledVector(v, d); cam.up.set(0, 1, 0); if (view === 'under') cam.up.set(0, 0, -1); cam.lookAt(c); cam.near = d * .05; cam.far = d * 6; cam.updateProjectionMatrix(); sun.position.copy(c).add(new T.Vector3(-5, 7, -4)); up.position.copy(cam.position); up.target = sun.target; sun.target.position.copy(c);
+    r.render(scene, cam); g.drawImage(r.domElement, i * CW, j * CH); g.fillStyle = '#111'; g.fillText(`${id} gear ${k} brake ${b}`, i * CW + 6, j * CH + 16); i++; }
+    scene.remove(root); root.traverse(o => { o.geometry?.dispose(); for (const q of [o.material].flat()) if (q) { q.map?.dispose(); q.bumpMap?.dispose(); q.dispose(); } }); } }
+window.sheet = out.toDataURL('image/jpeg', .85);
+</script>
