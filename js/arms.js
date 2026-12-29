@@ -25,4 +25,7 @@ export const ARMS = {
 };
 // Who you meet, by the kind of aircraft you fly
 const WAR = ['bf109', 'fw190', 'a6m', 'spit', 'p51', 'hurri'], SLOW = ['su25', 'a10', 'av8b'], JET = ['mig29', 'su35', 'm2000', 'f16', 'f15', 'gripen', 'ef2k', 'raf', 'f18'];
-export function rivals(s) { const pool = s.eng.type === 'prop' ? WAR : /^(a10|su25|av8b)$/.test(s.id) ? [...SLOW, 'mig29'] : JET, L = pool.filter(i => i !== s.id), red = L.slice().sort(() => Math.random() - .5).slice(0, 2), ally = L.find(i => !red.includes(i)); return { red, blue: s.kind === 'fighter' && pool.includes(s.id) ? s.id : ally, war: pool === WAR }; }
+// rank: a chosen generation of opponents instead of the usual ones
+export const RANKS = { auto: 'Matched to your aircraft', war: 'Second World War', attack: 'Attack jets', jet: 'Fourth-generation fighters', new: 'Newest fighters' };
+const POOL = { war: WAR, attack: SLOW, jet: JET, new: ['f22', 'su57', 'j20', 'f35', 'ef2k', 'raf'] };
+export function rivals(s, rank) { const pool = POOL[rank] || (s.eng.type === 'prop' ? WAR : /^(a10|su25|av8b)$/.test(s.id) ? [...SLOW, 'mig29'] : JET), L = pool.filter(i => i !== s.id), red = L.slice().sort(() => Math.random() - .5).slice(0, 2), ally = L.find(i => !red.includes(i)); return { red, blue: s.kind === 'fighter' && pool.includes(s.id) ? s.id : ally, war: pool === WAR }; }

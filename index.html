@@ -58,6 +58,9 @@
       <label class="line">In flight<select id="change"></select></label>
       <div id="tod" class="seg small" role="radiogroup" aria-label="Time of day"></div>
       <label class="line">Time<span class="range"><input id="time" type="range" min="5" max="22" step="0.25"><output id="timeout"></output></span></label>
+      <div id="tgbox"><h3>Targets</h3>
+        <label class="check"><input type="checkbox" id="tput"><span>Put targets out in this test flight</span></label>
+        <div id="tgset" hidden><label class="line">Opponents<select id="rank"></select></label><div id="tg"></div></div></div>
       <h3>Aircraft and rules</h3>
       <label class="line">Fuel<span class="range"><input id="fuel" type="range" min="10" max="100" step="5"><output id="fuelout"></output></span></label>
       <label class="line" id="loadrow">Loadout<select id="load"></select></label>
