@@ -27,10 +27,37 @@ What is real, and what is filled in:
 - Real: heights, coasts, rivers, woods, roads, building outlines, runways (position, length, width, surface), and taxiways, aprons, terminals and hangars where OpenStreetMap has them
 - Filled in: the look of buildings, heights of buildings that the map does not give, trees within a wood, light patterns, markings and approach lights by the usual rules, parked aircraft and vehicles, windsocks and a tower where the map has none
 - An airport without known runway ends has no runway drawn. The flight then begins in the air
-- Not there: published approach procedures, airspace, traffic, gate numbers, battles, the aircraft carrier and moving grass
+- Not there: published approach procedures, airspace, gate numbers, battles, the aircraft carrier and moving grass
 - `js/earth/` needs map servers, all free and without a key: AWS (heights, Overture Maps), EOX (satellite pictures), NASA GIBS (backup pictures) and Open-Meteo (live weather only). Without them the ground stays coarse, and the flight goes on
 
 CesiumJS does the geodesy, the tile scheme and the scheduling of requests. Everything is drawn by Three.js in one scene.
+
+## Air traffic
+
+On the real Earth other aircraft fly with you. Choose the kind under **Settings, Air Traffic**, on the World page, or in the quick menu (F2) during a flight. The two kinds never mix, and names and symbols always say which it is: blue and SIM, or green and LIVE.
+
+- **Simulated**: a daily timetable on real airline routes (OpenFlights, as of June 2014, with the types each airline used), plus invented private, military and cargo flights. It decides by the game's clock who is where, anywhere on Earth. Aircraft push back, taxi, wait, take off, climb, cruise, descend and land within the limits of their type and clear of the ground. A runway holds one of them at a time. These are not aircraft that are really in the air, and call signs are made up from the airline and a number
+- **How much**: Very low, Low, Medium, High, Very high
+- **Tower**: tells you when the runway is free, gives you a place in the row, and sends arrivals around when you are in the way. This is simplified, not real air traffic control
+- **Look closer**: radar, the map of the world (F8) with filters, a card for each aircraft, a camera that follows one (**F10**), and warnings when one comes too close. You can collide with simulated aircraft
+- Left out: flights at airports where no path clear of the mountains was found, such as Aspen, Sion and Paro. Taxiing follows OpenStreetMap; where that has no taxiways, their movements on the ground are simplified, and their card says so
+
+### Live air traffic
+
+**Live** shows real aircraft where they are now, received by volunteers with ADS-B receivers, through [adsb.fi](https://adsb.fi) and [adsb.lol](https://adsb.lol). These services do not let web pages read them directly, so a small relay program is needed. It comes with the game and needs only [Node](https://nodejs.org) 18 or newer:
+
+```
+git clone https://github.com/benjivee/Contrail
+cd Contrail
+node tools/relay.mjs
+```
+
+Then open http://localhost:8080, and choose **Live**. The relay can also run on a server: see the notes at the top of `tools/relay.mjs`, and enter its address under Settings, Air Traffic.
+
+- Between two reports an aircraft is moved on along its course for 30 seconds at most. After 45 seconds without a report it leaves the view, and stays on the map in grey, with the time of its last report, for five minutes
+- When the services cannot be reached the game says so and shows when the last data came. Nothing is filled in
+- Origin and destination are looked up by call sign at adsbdb.com and can be wrong. Liveries are invented, and types the game has no model of are shown as a similar one, which the card says
+- Live aircraft do not see you, and you cannot collide with them
 
 ## Hangar and menu
 
@@ -206,6 +233,7 @@ Gamepads, joysticks and touch screens also work. The full list is under Controls
 - `js/menu.js`: the menu pages and the flight setup; `js/nav.js`: the list of sections and pages; `js/icons.js`: the icons; `js/career.js`: totals, records, achievements and rank; `js/hangar.js`: the 3D hangar; `js/props.js`: vehicles and equipment; `js/specs.js`: facts and figures for the aircraft cards; `js/loadout.js`: configuration and the weapons under the wings
 - `js/earth/photos.js`: aerial photos of countries that give them away, and where they are; `js/earth/pictures.js`: puts ground pictures together in the worker and matches their colours
 - `js/earth/perf.js`: turning, climb and descent of each aircraft for planning; `js/earth/plan.js`: runways and the path; `js/earth/guide.js`: follows the path with the autopilot; `js/earth/routeview.js`: draws it. `test/route.test.mjs` checks routes for every aircraft and flies 46 of them
+- `js/earth/traffic/`: air traffic. `types.js`: speeds and limits; `schedule.js`: the timetable; `plane.js`: one flight; `taxi.js`: ways on the ground; `tower.js`: runways and the row; `traffic.js`: who is near; `live.js`: real aircraft; `view.js`: draws them; `air.js`: joins it to the game. `tools/earth/traffic.mjs` makes the timetable, `tools/earth/planes.mjs` the light models, `tools/relay.mjs` passes live data on. `test/traffic.test.mjs` checks all of it
 - `js/airfield.js`: buildings, parked aircraft, signs and taxi routes; `js/carrier.js`: the carrier, its catapult and wires
 - `js/training.js`: the exercises, their targets and scores; `js/ground.js`: vehicles, buildings and ships to shoot at
 - `js/thumbs.js` and `assets/hangar/`: the aircraft pictures in the menu. After changing an aircraft's shape, redraw them with `tools/thumbs.mjs`
@@ -227,6 +255,7 @@ The real Earth:
 - Heights: Terrain Tiles on AWS (Mapzen, USGS, JAXA, ArcticDEM and others)
 - Map: Overture Maps Foundation, © OpenStreetMap contributors, ODbL
 - Airports and runways: OurAirports, public domain. Cities and borders: Natural Earth, public domain
+- Airline routes: [OpenFlights](https://openflights.org/data), ODbL, as of June 2014. Live aircraft: [adsb.fi](https://adsb.fi) open data (private, non-commercial use) and [adsb.lol](https://adsb.lol) (ODbL). Routes by call sign: [adsbdb.com](https://www.adsbdb.com)
 - Live weather: [Open-Meteo](https://open-meteo.com), CC BY 4.0
 - Code: CesiumJS modules (Apache 2.0), PMTiles and vector tile readers (BSD), geomagnetism (Apache 2.0)
 
