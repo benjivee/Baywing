@@ -133,7 +133,7 @@ export class Training {
   count() { const n = this.kills; return n ? `You destroyed ${n} target${n === 1 ? '' : 's'} in ${clock(this.t)}.` : 'No targets destroyed.'; }
   key() { return `${this.id} ${this.o.prefs.plane}`; }
   record(v, fast) { const B = this.o.prefs.best ||= {}, k = this.key(), o = B[k]; if (!(v > 0) || o !== undefined && (fast ? v >= o : v <= o)) return false; B[k] = +v.toFixed(1); this.o.save(); return o !== undefined; }
-  best(id) { const v = this.o.prefs.best?.[`${id} ${this.o.prefs.plane}`]; if (!v) return ''; const b = BY[id].best; return b === 'time' ? clock(v) : b === 'speed' ? spd(v) : b === 'kills' ? `${v} hit${v === 1 ? '' : 's'}` : `${v} of 100`; }
+  best(id, plane = this.o.prefs.plane) { const v = this.o.prefs.best?.[`${id} ${plane}`]; if (!v) return ''; const b = BY[id].best; return b === 'time' ? clock(v) : b === 'speed' ? spd(v) : b === 'kills' ? `${v} hit${v === 1 ? '' : 's'}` : `${v} of 100`; }
   // The end of an exercise that has one. value goes into the records
   finish(text, value, o = {}) { if (this.done) return; this.done = true; const d = this.now, better = value !== undefined && this.record(value, d.best === 'time' && !d.long); this.obj = text; this.result = d.best === 'score' && value !== undefined ? `${Math.round(value)} of 100` : o.big || ''; this.better = better; this.o.say(`${this.result ? this.result + '. ' : ''}${text}${better ? ' Your best so far!' : ''}`, 8, o.bad); if (!o.bad) [0, .14].forEach((t, i) => setTimeout(() => this.o.tone([780, 1040][i], .2, .1), t * 1000)); this.panel(true); }
 

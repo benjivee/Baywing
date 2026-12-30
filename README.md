@@ -12,7 +12,7 @@ There are also ten smaller environments for battles and training. San Francisco 
 
 ## The real Earth
 
-- **World** section of the menu: turn and zoom the globe, search 45,592 airports, cities and countries by name or code, filter them, read what is known about an airport, and choose where to start, stop and land. **Free flight** needs only an airport: pick one and start there, without a destination
+- **World** section of the menu and the first steps of the flight setup: turn and zoom the globe, search 45,592 airports, cities and countries by name or code, filter them, read what is known about an airport, and choose where to start, stop and land. **Free flight** needs only an airport: pick one and start there, without a destination
 - **Starts**: runway, parking stand, beside a hangar, final approach, in the air at any height, cruising, high and fast, or on open water in a seaplane
 - **No borders**: positions are latitude, longitude and height on the WGS84 ellipsoid. The scene is a local, level piece of it that moves along with the aircraft, so the physics keeps its precision anywhere, and the ground curves away as it should
 - **Navigation**: the box in the corner shows position, next point, distance, bearing and arrival. **F8** opens the map of the world during the flight, where you can change the route. **F9** lets the autopilot follow it, down to an automatic landing. On the map you can also jump ahead over a long stretch: time passes and fuel burns as if you had flown it. **T** speeds time up to 16 times in cruise
@@ -34,15 +34,18 @@ CesiumJS does the geodesy, the tile scheme and the scheduling of requests. Every
 
 ## Hangar and menu
 
-The menu has seven sections, and the aircraft stands in a 3D hangar behind them. Three of them start flights: World, Battle and Training.
+The game opens in a 3D hangar with the main menu beside the aircraft. Six sections hold everything, at most two steps deep:
 
-- **World**: free flight on the real Earth, with or without a route. Begin on a runway, at a stand, on water, on final approach, in the air at any height, speed and heading, cruising, high and fast, or in an emergency. Live weather, 13 kinds of weather or your own (wind, turbulence, clouds, visibility, rain, snow, temperature)
-- **Hangar**: walk around the aircraft, look closely at the wings, engines, landing gear, tail and cockpit, and move its controls
-- **Aircraft**: all 101, with search, category, country and class filters
-- **Configuration**: fuel, weapons, gun belts and convergence, flares and paint. It shows only what the aircraft can carry and is saved for each aircraft
-- **Battle**: mission, difficulty, start, flight conditions, fuel and weapons for a battle over the Tarrow Isles
-- **Training**: the exercise, your own set of targets, the environment, flight conditions, fuel and weapons
-- **Settings**: controls, units and graphics
+- **Fly**: Free Flight, Quick Flight (starts at once), Flight Challenges, Training
+- **Aircraft**: Hangar (walk round it and move its controls), Selection (all 101 with search, manufacturer, type, country and equipment filters, favourites and recently flown), Information, Customization (paint), Configuration (fuel, weapons, gun belts, chaff and flares, saved for each aircraft)
+- **World**: Global Map, Airport Selection, Military Airfields, Flight Planning, Saved Routes
+- **Missions**: Missions, Dogfights and Ground Attack over the Tarrow Isles, Combat Scenarios, Landing Challenges
+- **Career**: Pilot Profile, Statistics, Achievements, Flight Records, Career Progress. Counted from real flights of at least 20 seconds and kept in the browser
+- **Settings**: Graphics, Audio, Controls, Flight Physics, Gameplay, Interface
+
+Every flight uses the same setup: flight mode, aircraft, location, airport, runway and start, weather, time, fuel and weapons, review. Each step shows what is chosen now, and any step can be opened at any time. Exercises and battles leave out the steps they do not have. Keys: 1 to 6 open a section, Escape goes back, / searches.
+
+**Esc** or **P** pauses: flight information, controls, graphics, audio, more settings, flight tools (quick menu, training, condition, replay, record), restart and return to the hangar.
 
 The figures come from the flight model. Country, first flight, crew and engine names are commonly quoted facts that were not checked one by one.
 
@@ -50,7 +53,7 @@ The figures come from the flight model. Country, first flight, crew and engine n
 
 ## Training
 
-46 optional exercises, grouped into activities such as dogfight training, bombing range, carrier training and emergencies, in the Training section or during any flight without a battle (press 0, or the Training button).
+46 optional exercises, grouped into activities such as dogfight training, bombing range, carrier training and emergencies, under Fly and Missions or during any flight without a battle (press 0, or Flight Tools in the pause menu).
 
 - Air to air: balloons, drones, enemy fighters, guns-only dogfight, patrols, bombers, transports, helicopters, interception, missile training.
 - Ground attack: parked vehicles, moving convoy, tanks, installations, a factory district, an enemy airfield, a defended base, radar hunting, rockets, guided missiles, a bombing circle and an air defence range.
@@ -94,7 +97,7 @@ Weapon loads and damage are simplified for the game.
 - **Weather**: heat and height thin the air. Gusts, thermals, hill winds and storm drafts move the aircraft, and wet or icy runways lengthen the stop.
 - **Limits**: wings break under too many g. Flying past the maximum speed breaks nothing and gives no warning. Warbird controls get heavy in a dive. In full realism, a held stall drops a wing into a spin.
 
-Readouts use War Thunder's metric units (km/h, metres, m/s). There is one speed, the true speed through the air; stall marks and speed limits are shown to match it. Knots and feet are available under Units in the menu.
+Readouts use War Thunder's metric units (km/h, metres, m/s). There is one speed, the true speed through the air; stall marks and speed limits are shown to match it. Knots and feet are available under Settings, Interface.
 
 ## Landings and crashes
 
@@ -200,7 +203,7 @@ Gamepads, joysticks and touch screens also work. The full list is under Controls
 - `js/gfx.js`: ground materials, mountain shadows, the wide shadow map, leaves and grass, drawn the way FRACTURE does it
 - `js/effects.js`: contrails, vapour, dust, spray and lightning; `js/cameras.js`: every view; `js/replay.js`: the replay; `js/aero.js`: handling worked out from each aircraft's shape
 - `js/shock.js`: vapour cone, Mach cone and sonic boom; `js/units.js`: units for every readout
-- `js/menu.js`: the menu sections; `js/hangar.js`: the 3D hangar; `js/props.js`: vehicles and equipment; `js/specs.js`: facts and figures for the aircraft cards; `js/loadout.js`: configuration and the weapons under the wings
+- `js/menu.js`: the menu pages and the flight setup; `js/nav.js`: the list of sections and pages; `js/icons.js`: the icons; `js/career.js`: totals, records, achievements and rank; `js/hangar.js`: the 3D hangar; `js/props.js`: vehicles and equipment; `js/specs.js`: facts and figures for the aircraft cards; `js/loadout.js`: configuration and the weapons under the wings
 - `js/earth/perf.js`: turning, climb and descent of each aircraft for planning; `js/earth/plan.js`: runways and the path; `js/earth/guide.js`: follows the path with the autopilot; `js/earth/routeview.js`: draws it. `test/route.test.mjs` checks routes for every aircraft and flies 46 of them
 - `js/airfield.js`: buildings, parked aircraft, signs and taxi routes; `js/carrier.js`: the carrier, its catapult and wires
 - `js/training.js`: the exercises, their targets and scores; `js/ground.js`: vehicles, buildings and ships to shoot at
