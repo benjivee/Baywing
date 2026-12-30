@@ -17,7 +17,6 @@ export const NAV = [
     ['airports', 'Airport Selection', 'Search, compare and choose where to start', 'airport'],
     ['military', 'Military Airfields', 'Air bases around the world', 'military'],
     ['plan', 'Flight Planning', 'Route, stops, landing runway and flight plan', 'route'],
-    ['traffic', 'Air Traffic', 'Simulated or live aircraft on the map', 'traffic'],
     ['routes', 'Saved Routes', 'Your own routes, ready to fly', 'saved']]],
   ['missions', 'Missions', 'Combat and precision', [
     ['battle', 'Missions', 'Aircraft and ground targets together', 'battle'],
@@ -37,10 +36,9 @@ export const NAV = [
     ['controls', 'Controls', 'Mouse, keys and joystick', 'controls'],
     ['physics', 'Flight Physics', 'How much help you get', 'physics'],
     ['gameplay', 'Gameplay', 'Opponents, rules and crashes', 'gameplay'],
-    ['traffic', 'Air Traffic', 'Other aircraft, radio and warnings', 'traffic'],
     ['interface', 'Interface', 'Units and what is shown', 'interface']]],
 ];
-export const LIVE = ['world', 'settings/traffic', 'fly/free', 'fly/quick']; // needs the real Earth, which the copy without map servers does not have
+export const LIVE = ['world', 'fly/free', 'fly/quick']; // needs the real Earth, which the copy without map servers does not have
 export const pageOf = id => { const [s, p] = id.split('/'), S = NAV.find(q => q[0] === s), P = S?.[3].find(q => q[0] === p); return P && { id, sec: S, page: P }; };
 // Pages that open the flight setup, and what they set. acts: the kinds of exercise that belong there (modes.js)
 export const SETUP = {

@@ -114,13 +114,13 @@ export class EarthFlight {
   weather() { return climate(this.live || weatherOf(this.o.prefs, this.w.ends.find(e => e.id === this.w.map.first)?.crs || 0), this.w.map.clim); }
 
   // ---- During the flight ----
-  begin() { const o = this.o, W = this.w; this.lift = 0; this.on = true; W.live = true; this.sun(true); this.compass(); this.i = 0; this.phase = 'climb'; this.nav = null; this.follow = false; this.landing = false; this.over = null; this.t = 0; this.behind = []; this.passed = new Set(); this.wrong = new Set(); this.told = new Set(); this.rounds = this.laps = 0; this.wxAt = [...W.ll(o.f.pos.x, o.f.pos.z)]; this.wxT = 0; this.raise(true); this.make(); this.ask(); o.training.id ? o.traffic.stop() : o.traffic.start(); }
+  begin() { const o = this.o, W = this.w; this.lift = 0; this.on = true; W.live = true; this.sun(true); this.compass(); this.i = 0; this.phase = 'climb'; this.nav = null; this.follow = false; this.landing = false; this.over = null; this.t = 0; this.behind = []; this.passed = new Set(); this.wrong = new Set(); this.told = new Set(); this.rounds = this.laps = 0; this.wxAt = [...W.ll(o.f.pos.x, o.f.pos.z)]; this.wxT = 0; this.raise(true); this.make(); this.ask(); }
   // The compass: scene heading of magnetic north
   compass() { const W = this.w, p = this.o.f.pos, g = this.g = [...W.ll(p.x, p.z)]; W.north = W.chart.north(p.x, p.z); this.decl = declination(g[0] / RAD, g[1] / RAD, p.y / 1000, W.date) * RAD; setMagvar(W.north + this.decl); }
   // Clouds lie above the ground, not above the sea
   raise(now) { const W = this.w, sky = this.o.sky, wx = this.o.wx, c = this.o.cam.position, h = max(0, W.height(this.o.f.pos.x, this.o.f.pos.z)), t = h > 150 ? h * .92 : 0; const L = now ? t : this.lift + clamp(t - this.lift, -4, 4), d = L - this.lift; if (abs(d) < .01) return; this.lift = L; const S = new Set([sky.w, wx.go?.a, wx.go?.b].filter(Boolean)); for (const w of S) { w.base += d; w.top += d; } void c; }
   step(dt) {
-    const o = this.o, W = this.w, f = o.f, p = f.pos; W.date = new Date(W.date.getTime() + dt * 1000); W.vel = f.vel; this.t += dt; o.traffic.step(dt);
+    const o = this.o, W = this.w, f = o.f, p = f.pos; W.date = new Date(W.date.getTime() + dt * 1000); W.vel = f.vel; this.t += dt;
     const r = hypot(p.x, p.z); if (!o.training.id && !(o.combat.planes?.length > 1) && (r > 60000 && f.agl > 600 || r > 160000)) this.shift(p.x, p.z);
     if ((this.sunT -= dt) < 0) { this.sunT = 2; this.sun(); this.compass(); this.raise(); }
     if ((this.navT = (this.navT || 0) - dt) < 0) { const q = .25 - this.navT; this.navT = .25; this.track(q); if (this.follow) this.steer(); if ((this.revT = (this.revT || 0) - q) < 0) { this.revT = 1.5; this.review(); } }
@@ -128,7 +128,7 @@ export class EarthFlight {
   }
   // Everything in the scene moves by (-x, -z), and the ground with it, so that nothing is seen to move
   shift(x, z) {
-    const o = this.o, W = this.w, f = o.f, v = q => { if (q) { q.x -= x; q.z -= z; } }, id = o.startEnd?.id, il = f.ap.ils; W.move(x, z); o.traffic.shift(x, z); this.home = -1; v(f.pos); v(o.cam.position); v(o.rig.fly); v(o.rig.imp?.c); v(o.rig.imp?.l); v(o.rig.weap?.p); o.cam.updateMatrixWorld();
+    const o = this.o, W = this.w, f = o.f, v = q => { if (q) { q.x -= x; q.z -= z; } }, id = o.startEnd?.id, il = f.ap.ils; W.move(x, z); this.home = -1; v(f.pos); v(o.cam.position); v(o.rig.fly); v(o.rig.imp?.c); v(o.rig.imp?.l); v(o.rig.weap?.p); o.cam.updateMatrixWorld();
     const smoke = S => { for (const q of S.L) v(q); for (const q of S.bits) v(q); }, trail = t => { for (const q of t.p) v(q.v); }; smoke(o.combat.smoke); if (o.fx.smoke !== o.combat.smoke) smoke(o.fx.smoke); o.fx.trails.forEach(trail); o.combat.trails.forEach(trail);
     const C = o.combat; for (const k of ['bullets', 'missiles', 'bombs', 'flares', 'fires']) for (const q of C[k]) { v(q.p); if (q.s?.position && q.s.position !== q.p) v(q.s.position); } for (const q of C.planes) if (q.f !== f) { v(q.f.pos); v(q.root?.position); } for (const q of C.targets) { v(q.c); v(q.root?.position); }
     const R = o.wreck; for (const d of R.P) v(d.o.position); for (const c of R.C) { v(c.p); } for (const q of R.S) v(q); for (const k in R.last) v(R.last[k]); o.taxi.set(null); o.service.clear(); o.env.slope.clear(); o.sky.shift(x, z); o.rep.shift(x, z); o.log.shift(x, z);
@@ -194,8 +194,8 @@ export class EarthFlight {
     W.vel = f.vel; await this.settle([0, 0], max(50, y - W.height(0, 0)), f.track, () => true, say, 9000); const h = W.height(0, 0); if (f.pos.y < h + 600) f.pos.y = h + 600; f.ground = h; this.wxT = 1e3; this.wxAt = [0, 0]; this.sun(true); this.compass(); this.paint = null; this.track(); W.warm = true; o.rig.reset(f); if (this.follow) this.steer(); return true;
   }
   // After a jump nothing that was in the air before is still there
-  clearAll(x, z) { const o = this.o; o.traffic.clear(); o.combat.smoke.clear(); o.fx.smoke.clear?.(); for (const t of [...o.fx.trails, ...o.combat.trails]) t.p.length = 0; for (const m of [...o.combat.missiles, ...o.combat.bombs]) m.t = 1e9; o.taxi.set(null); o.service.clear(); o.env.slope.clear(); o.rep.clear(); o.sky.shift(x, z); o.log.shift(x, z); }
-  end() { this.o.traffic.stop(); this.on = false; this.follow = false; this.run = null; if (this.w.earth) this.w.live = false; }
+  clearAll(x, z) { const o = this.o; o.combat.smoke.clear(); o.fx.smoke.clear?.(); for (const t of [...o.fx.trails, ...o.combat.trails]) t.p.length = 0; for (const m of [...o.combat.missiles, ...o.combat.bombs]) m.t = 1e9; o.taxi.set(null); o.service.clear(); o.env.slope.clear(); o.rep.clear(); o.sky.shift(x, z); o.log.shift(x, z); }
+  end() { this.on = false; this.follow = false; this.run = null; if (this.w.earth) this.w.live = false; }
 
   // ---- What the pilot sees ----
   // rows for the corner (short) or for the map (everything)
