@@ -16,6 +16,9 @@ export const CREDIT = [
   ['Taxiways, aprons, gates, buildings, roads and water', '© OpenStreetMap contributors, Overture Maps Foundation, ODbL', 'https://www.openstreetmap.org/copyright'],
   ['Land cover', 'ESA WorldCover 2021 through Overture Maps, CC BY 4.0', 'https://esa-worldcover.org'],
   ['Cities, countries and coasts', 'Natural Earth, public domain', 'https://www.naturalearthdata.com'],
+  ['Routes of the simulated air traffic', 'OpenFlights (June 2014), ODbL', 'https://openflights.org/data'],
+  ['Live air traffic', 'adsb.fi and adsb.lol (ODbL), from volunteers with ADS-B receivers', 'https://adsb.lol'],
+  ['Routes of live flights', 'adsbdb.com', 'https://www.adsbdb.com'],
   ['Live weather', 'Open-Meteo, CC BY 4.0', 'https://open-meteo.com'],
   ['Geodesy, sun position and request scheduling', 'CesiumJS, Apache 2.0', 'https://cesium.com/platform/cesiumjs/'],
 ];
