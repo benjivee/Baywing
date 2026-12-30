@@ -12,17 +12,19 @@ const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), smooth = (a, b, x) => { 
 
 // ---- Paint schemes ----
 // [colour, second, third, underside, roughness, metalness, camouflage scale, mark size]
-const CAMO = {
+export const CAMO = {
   eagle: ['#7f8a91', '#6b767e', , '#8b969c', .5, .1, 5], stealth: ['#565c60', , , '#5d6367', .45, .3], navy: ['#7c868c', , , '#959fa4', .52, .1], su57: ['#7d8c97', '#566672', '#94a2ab', '#a9b6bd', .5, .1, 2.2], su35: ['#46586b', '#33424f', , '#8fa9bc', .48, .1, 5], mig: ['#7e8a86', '#5b6a60', , '#a3b0b3', .52, .1, 4], grey: ['#7d8589', , , '#8c9498', .5, .1], j20: ['#4c5357', , , '#575e62', .45, .25],
   viper: ['#7d878e', '#687279', , '#9ba3a8', .5, .1, 4.2], raptor: ['#71777a', '#5e6467', , '#84898b', .42, .32, 3.4], hog: ['#6b747a', '#5f686e', , '#8a9399', .62, .05, 4],
   desert: ['#b79a6e', '#8d6a48', , '#c9c3b4', .6, .04, 4], forest: ['#4a5a38', '#33402b', '#6b5a3e', '#8f999b', .6, .04, 4], arctic: ['#dfe3e4', '#aab4ba', '#7d8890', '#e6e9ea', .5, .05, 3.6], night: ['#23272b', '#2e3439', , '#1d2023', .5, .15, 5], splinter: ['#8fa3ab', '#4a626f', '#c7ced0', '#9fabb0', .5, .08, 3], aggressor: ['#6f98b4', '#3f6483', '#c2cdd2', '#a8bac4', .5, .08, 3.4],
   mirage: ['#5c7184', '#8e9ca6', , '#aab4ba', .5, .1, 4.5], raf: ['#868f93', , , '#939ca0', .5, .1], fr: ['#6f797f', , , '#7a848a', .48, .15], se: ['#858e92', , , '#949da1', .5, .1], b2: ['#3a3e42', , , '#3d4145', .5, .2], b21: ['#6d7376', , , '#73797c', .5, .15], buff: ['#4d5254', , , '#4d5254', .6, .05], bone: ['#51575a', , , '#555b5e', .55, .1], su25: ['#7d7a55', '#4c5a3c', '#6d5a40', '#8fa6b0', .6, .05, 4], gr: ['#59646c', '#4a5548', , '#7a858b', .55, .08, 5], sea: ['#8a7553', '#4b5a37', '#36442e', '#a9aba6', .62, .03, 4],
   cargo: ['#767d80', , , '#7f8689', .55, .06], spit: ['#4d5647', '#69727a', , '#9aa5a8', .58, .04, 3.4], bare: ['#b9bdbf', , , '#b9bdbf', .26, .85], luft: ['#6d7672', '#4f5a55', , '#8ea3ad', .58, .05, 2.2], zero: ['#a9aea0', , , '#b3b8aa', .5, .05], brown: ['#6d573a', '#46513a', , '#aab7ba', .58, .04, 3.4], olive: ['#4e5038', , , '#7d8283', .62, .03], lanc: ['#5f4d34', '#414b36', , '#17191a', .6, .03, 5], gr2: ['#5f6a70', '#49553f', , '#8b979b', .58, .04, 4], black: ['#17191c', , , '#17191c', .45, .3], awacs: ['#a4aaac', , , '#a4aaac', .5, .08], navyl: ['#949da1', , , '#a6aeb1', .5, .08], army: ['#3e4537', , , '#3e4537', .6, .05], orange: ['#d9571e', , , '#d9571e', .4, .05], whitex: ['#e9ebea', , , '#e9ebea', .35, .05],
 };
-const LIV = [ // invented airlines: name, main, accent, font, tail pattern
+export const LIV = [ // invented airlines: name, main, accent, font, tail pattern
   ['ALCATRA', '#0b5563', '#f29f05', '800 {}px Arial, sans-serif', 0], ['Pacific Crown', '#3b1f5b', '#e0b13c', 'italic 700 {}px Georgia, serif', 1], ['REDWOOD', '#1c5a3a', '#d3652b', '700 {}px Georgia, serif', 2], ['SIERRA AIR', '#b3202a', '#20242a', '800 {}px Arial, sans-serif', 1], ['Bluewater', '#0f4fa8', '#4fc3e8', '700 {}px Arial, sans-serif', 0], ['PACIFICA', '#0c3c78', '#e4572e', '800 {}px Arial, sans-serif', 2], ['OVERTURE', '#101a3a', '#38b6c8', '600 {}px Arial, sans-serif', 1], ['Meridian', '#7a1033', '#d9a441', 'italic 700 {}px Georgia, serif', 0], ['GOLDEN STATE', '#15324a', '#c8932e', '700 {}px Georgia, serif', 2]];
 const BIZ = [['#1d2b44', '#c2a15a'], ['#5a1420', '#b8b8b4'], ['#2a2e31', '#7fa3b8'], ['#0e4a4a', '#c9a24b']];
 
+// The main colours of a paint scheme, for the samples in the menu
+export const tones = p => !p ? [] : p[0] === 'mil' ? CAMO[p[1]].slice(0, 3).filter(Boolean) : p[0] === 'liv' ? ['#e9ebea', LIV[p[1]]?.[1], LIV[p[1]]?.[2]].filter(Boolean) : p.slice(1).filter(c => typeof c === 'string' && c[0] === '#').reverse();
 function mark(g, k, x, y, R) { // national markings
   const c = (r, f) => { g.fillStyle = f; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }, star = (r, f, o = -Math.PI / 2) => { g.fillStyle = f; g.beginPath(); for (let i = 0; i < 10; i++) { const a = o + i * Math.PI / 5, q = i % 2 ? r * .39 : r; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.fill(); }, bar = (h, f, w = R * 2) => { g.fillStyle = f; g.fillRect(x - w, y - h / 2, w * 2, h); };
   switch (k) {

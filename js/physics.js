@@ -126,8 +126,6 @@ export class Flight {
   get vRef() { return this.s.v.ref * this.kW; } get vRot() { return this.s.v.r * this.kW; }
   n1cmd() { const t = clamp(this.in.throttle / (this.s.eng.ab ? .85 : 1), 0, 1); return 21 + 79 * t; }
 
-  // Over a limit: 'air' when the air pressure is too high for this height, 'mach' past the top Mach number (fast jets reach theirs within 2%), or ''. Slow propeller aircraft have no Mach limit, and the rocket planes list a record instead of one (limits.slow).
-  overspeed() { const l = this.s.limits; return this.ias / KT > this.vmo + 5 ? 'air' : !l.slow && this.mach > l.Mmo + (l.Mmo > 1 ? .025 * l.Mmo : .01) ? 'mach' : ''; }
   derive(dt) {
     const p = this.pos, at = this.at = isa(p.y, this.env.dT); this.ground = this.env.height(p.x, p.z); this.agl = p.y - this.ground; this.ra = Math.max(0, this.agl + this.s.gear.y + .3 * this.s.gear.travel);
     const wd = this.env.wind(this.agl, Math.min(p.y, 14000), p.x, p.z), sg = this.env.rough ? this.env.rough(p, this.agl) : this.env.turb || 0, tb = this.turb;
@@ -304,7 +302,7 @@ export class Flight {
     this.thr = T * (1 - this.hb); this.ff = ff; if (!this.infiniteFuel) { if (this.ext > 0) this.ext = Math.max(0, this.ext - ff * dt); else this.fuel = Math.max(0, this.fuel - ff * dt); }
     // Aerodynamics
     const sc = this.transonic(); if (this.mach >= 1 && !this.sonic) { this.sonic = true; this.events.push('mach1'); } else if (this.mach < .96) this.sonic = false;
-    if (!s.row?.rocket && !s.row?.scram) { const ov = this.ias / (this.vmo * KT) - 1.12; this.strain = clamp(this.strain + (ov > 0 ? ov * 2.5 + .02 : -.12) * dt, 0, 1); if (this.strain >= 1 && !this.torn) { this.torn = weaker(this); this.events.push('wingoff'); breakWing(this, this.torn, .22); } }
+    this.strain = Math.max(0, this.strain - .12 * dt); // built up by too many g, further down. Speed alone never breaks an undamaged wing.
     const m = this.mass, qS = this.qbar * s.S, al = this.alpha, be = this.beta, V = Math.max(8, this.tas), fl = this.flapData(this.flapPos), [p, q, r] = this.w;
     if (this.flapLost) fl[0] = fl[1] = fl[2] = 0;
     // The wing is worked out in six strips. Each meets the air at its own angle, because a rolling wing goes down on one side
