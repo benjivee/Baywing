@@ -201,6 +201,7 @@ Gamepads, joysticks and touch screens also work. The full list is under Controls
 - `js/effects.js`: contrails, vapour, dust, spray and lightning; `js/cameras.js`: every view; `js/replay.js`: the replay; `js/aero.js`: handling worked out from each aircraft's shape
 - `js/shock.js`: vapour cone, Mach cone and sonic boom; `js/units.js`: units for every readout
 - `js/menu.js`: the menu sections; `js/hangar.js`: the 3D hangar; `js/props.js`: vehicles and equipment; `js/specs.js`: facts and figures for the aircraft cards; `js/loadout.js`: configuration and the weapons under the wings
+- `js/earth/photos.js`: aerial photos of countries that give them away, and where they are; `js/earth/pictures.js`: puts ground pictures together in the worker and matches their colours
 - `js/earth/perf.js`: turning, climb and descent of each aircraft for planning; `js/earth/plan.js`: runways and the path; `js/earth/guide.js`: follows the path with the autopilot; `js/earth/routeview.js`: draws it. `test/route.test.mjs` checks routes for every aircraft and flies 46 of them
 - `js/airfield.js`: buildings, parked aircraft, signs and taxi routes; `js/carrier.js`: the carrier, its catapult and wires
 - `js/training.js`: the exercises, their targets and scores; `js/ground.js`: vehicles, buildings and ships to shoot at
@@ -218,7 +219,8 @@ Gamepads, joysticks and touch screens also work. The full list is under Controls
 
 The real Earth:
 
-- Imagery: [EOxCloudless 2020](https://cloudless.eox.at) by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2020), CC BY-NC-SA 4.0, so for non-commercial use only. Backup: NASA Blue Marble through GIBS
+- Imagery: [EOxCloudless 2024](https://cloudless.eox.at) by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2024), CC BY-NC-SA 4.0, so for non-commercial use only. Backup: NASA Blue Marble through GIBS
+- Aerial photos, used near the ground where they exist (list and addresses in `js/earth/photos.js`): USGS The National Map (USA without Alaska, public domain), City of Toronto and Ontario (Open Government Licences), SWISSIMAGE © swisstopo, BD ORTHO® IGN France (Licence Ouverte 2.0), Beeldmateriaal.nl through PDOK (CC BY 4.0), © Digitaal Vlaanderen, PNOA Spain (CC BY 4.0 scne.es), basemap.at (CC BY 4.0), Hesse (HVBG), GSI Tiles Japan, © State of New South Wales. Their colours are changed to fit the world picture
 - Heights: Terrain Tiles on AWS (Mapzen, USGS, JAXA, ArcticDEM and others)
 - Map: Overture Maps Foundation, © OpenStreetMap contributors, ODbL
 - Airports and runways: OurAirports, public domain. Cities and borders: Natural Earth, public domain

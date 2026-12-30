@@ -6,7 +6,7 @@ export const LIFT = `float lift_(vec2 p){float d=distance(p,cameraPosition.xz);r
 const V4 = (...a) => ({ value: new T.Vector4(...a) }), N = v => ({ value: v });
 // u: uniforms of the whole world. E: uniforms of the whole Earth (uLod, uOff, tCoast)
 export function groundMat(u, E, white, black, low) {
-  const m = new T.MeshLambertMaterial({ color: 0xffffff }), own = { map0: N(white), map1: N(white), uUv0: V4(1, 1, 0, 0), uUv1: V4(1, 1, 0, 0), uF: N(1), uBase: N(new T.Vector2(1, 1)), uUp: N(new T.Vector3(0, 1, 0)), uMo: N(0), uAge: N(0), uTile: V4(0, 0, 1, 1), uIce: N(0), tMk: N(black), uMk: V4(1, 1, 0, 0), uMkOn: N(0), tRd: N(black), uRd: V4(1, 1, 0, 0), uRdOn: N(0) }; m.userData.own = own;
+  const m = new T.MeshLambertMaterial({ color: 0xffffff }), own = { map0: N(white), map1: N(white), uUv0: V4(1, 1, 0, 0), uUv1: V4(1, 1, 0, 0), uF: N(1), uBase: N(new T.Vector2(1, 1)), uPh: N(new T.Vector2(0, 0)), uUp: N(new T.Vector3(0, 1, 0)), uMo: N(0), uAge: N(0), uTile: V4(0, 0, 1, 1), uIce: N(0), tMk: N(black), uMk: V4(1, 1, 0, 0), uMkOn: N(0), tRd: N(black), uRd: V4(1, 1, 0, 0), uRdOn: N(0) }; m.userData.own = own;
   m.onBeforeCompile = s => { Object.assign(s.uniforms, u, E, own);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
 varying vec3 vW;varying vec2 vU;varying float vAlt;attribute vec2 aH;uniform vec3 uUp;uniform float uMo,uLod,uAge;float lft;
@@ -14,13 +14,19 @@ ${LIFT}`).replace('#include <begin_vertex>', `vec3 transformed=position;vU=uv;{v
       .replace('#include <project_vertex>', 'vec4 mvPosition=modelViewMatrix*vec4(transformed,1.);mvPosition.xyz+=mat3(viewMatrix)*vec3(0.,lft,0.);gl_Position=projectionMatrix*mvPosition;')
       .replace('#include <worldpos_vertex>', '#if defined(USE_SHADOWMAP)||defined(USE_ENVMAP)||NUM_SPOT_LIGHT_COORDS>0\nvec4 worldPosition=vec4(vW,1.);\n#endif');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-varying vec3 vW;varying vec2 vU;varying float vAlt;uniform vec4 uUv0,uUv1,uTile,uMk,uRd,uCloud;uniform vec2 uBase,uOff;uniform vec3 uRockA,uRockB,uSandC;uniform float uF,uIce,uMkOn,uRdOn,uTime,uNight,uWet,uSnow,uWind,uCov;uniform vec3 uSunDir,uSunCol,uZen,uHor;uniform sampler2D map0,map1,tMk,tRd,tCoast,uDet,tLut,tWea,tWav;uniform highp sampler2DArray tSurf;
+varying vec3 vW;varying vec2 vU;varying float vAlt;uniform vec4 uUv0,uUv1,uTile,uMk,uRd,uCloud;uniform vec2 uBase,uPh,uOff;uniform vec3 uRockA,uRockB,uSandC;uniform float uF,uIce,uMkOn,uRdOn,uTime,uNight,uWet,uSnow,uWind,uCov;uniform vec3 uSunDir,uSunCol,uZen,uHor;uniform sampler2D map0,map1,tMk,tRd,tCoast,uDet,tLut,tWea,tWav;uniform highp sampler2DArray tSurf;
 ${WIDE_GLSL}
 vec3 skyAt(vec3 d){float e=asin(clamp(d.y,0.,1.))/1.5708;return texture2D(tLut,vec2(atan(d.x,-d.z)/6.28318+.5,.5+.5*sqrt(e))).rgb;}
-vec3 pic(sampler2D t,vec4 q,float b){vec3 c=texture2D(t,vU*q.xy+q.zw).rgb;return mix(c,pow(c,vec3(.80))*.92,b);}
+vec3 pic(sampler2D t,vec4 q,float b){
+#ifdef LOW
+vec3 c=texture2D(t,vU*q.xy+q.zw).rgb;
+#else
+vec3 c=texture2D(t,vU*q.xy+q.zw,-.5).rgb;
+#endif
+return mix(c,pow(c,vec3(.80))*.92,b);}
 float wWater,edge_,coast_;vec3 wGlow,wN;vec4 mk_;vec2 PW;`)
       .replace('#include <map_fragment>', `
-PW=vW.xz+uOff;float dist=distance(vW,cameraPosition);vec3 c=uF>=1.?pic(map1,uUv1,uBase.y):mix(pic(map0,uUv0,uBase.x),pic(map1,uUv1,uBase.y),uF);
+PW=vW.xz+uOff;float dist=distance(vW,cameraPosition),ph=mix(uPh.x,uPh.y,uF);vec3 c=uF>=1.?pic(map1,uUv1,uBase.y):mix(pic(map0,uUv0,uBase.x),pic(map1,uUv1,uBase.y),uF);
 vec4 co=texture2D(tCoast,(uTile.xy+vU)*uTile.z);coast_=(co.r*255.-128.)*2.;vec3 mk=vec3(0.);
 // Water: from the map of the coasts and lakes where it is here, else from the outline of the continents, the height and the colour
 float blue=smoothstep(.0,.02,c.b-max(c.r,c.g))*step(dot(c,vec3(.33)),.12),est=max(smoothstep(6.,-6.,coast_)*step(vAlt,3.),step(vAlt,.8)*smoothstep(24.,4.,coast_)*.9*blue);mk.r=est;
@@ -33,7 +39,8 @@ if(wWater<.99){
  float n2=texture2D(uDet,PW/97.).r,n3=texture2D(uDet,PW/613.).r,steep=1.-wN.y;
  float dry=smoothstep(-.012,.03,c.r-c.g+.02*(n2-.5)),wood=smoothstep(.28,.55,mk.g+(n2-.5)*.2),town=smoothstep(.3,.75,mk.b),white=smoothstep(.28,.5,min(c.r,min(c.g,c.b))),sandy=smoothstep(.10,.22,c.r-c.b)*smoothstep(.14,.3,c.r),rock=smoothstep(.18,.38,steep+(n2-.5)*.16)*(1.-white*.7),sand=max(sandy*.9,smoothstep(.10,.34,mk.r+(n2-.5)*.1)*smoothstep(9.,3.,vAlt)*.6);
  float A=wood>.5?2.:dry>.5?1.:0.;if(town>.6)A=5.;float w=max(rock,sand),B=rock>sand?3.:4.;
- float kn=exp(-dist/190.),km=exp(-dist/3000.),kf=exp(-dist/16000.);vec2 q=PW/4.3,q2=(PW*mat2(.8,.6,-.6,.8))/61.;
+ // A photo shows this detail itself: less of it is made up
+ float mk1=1.-.72*ph;float kn=exp(-dist/190.)*(1.-.35*ph),km=exp(-dist/3000.)*mk1,kf=exp(-dist/16000.)*mk1;vec2 q=PW/4.3,q2=(PW*mat2(.8,.6,-.6,.8))/61.;
 #ifdef LOW
  vec4 mid=texture(tSurf,vec3(q2,w>.5?B:A));
 #else
@@ -50,15 +57,15 @@ if(wWater<.99){
  vec4 s=mix(texture(tSurf,vec3(q,A)),texture(tSurf,vec3(q,B)),w);
 #endif
  bump+=(s.rg-.5)*kn*1.1;l+=(s.b-.5)*kn*1.25;}
- vec3 base=mix(vec3(dot(c,vec3(.3,.6,.1))),c,1.06);float lum=dot(base,vec3(.3,.6,.1));
+ vec3 base=mix(vec3(dot(c,vec3(.3,.6,.1))),c,1.06);base=pow(max(base,0.),vec3(.9));float lum=dot(base,vec3(.3,.6,.1));
  base=mix(base,mix(uRockA,uRockB,n3)*(.6+lum*2.6),rock*.30*km);
- vec3 gc=mix(vec3(.085,.085,.08),mix(vec3(.09,.115,.045),vec3(.17,.14,.09),n3),smoothstep(.42,.55,n2));base=mix(base,mix(gc,base,.5),town*exp(-dist/2600.)*.7);
+ vec3 gc=mix(vec3(.085,.085,.08),mix(vec3(.09,.115,.045),vec3(.17,.14,.09),n3),smoothstep(.42,.55,n2));base=mix(base,mix(gc,base,.5),town*exp(-dist/2600.)*.7*(1.-ph));
  float gk=(1.-rock)*(1.-sand)*(1.-town)*(1.-white);base*=mix(vec3(1.),mix(vec3(.88,.95,.84),vec3(1.14,1.05,.86),smoothstep(.36,.64,n2*.5+n3*.5)),gk*.7*kf);
 #ifndef NOROAD
- if(uRdOn>.5&&dist<9000.){vec4 r=texture2D(tRd,vU*uRd.xy+uRd.zw);base=mix(base,r.rgb/max(r.a,.01)*.62*(.85+.3*n2),r.a*.92*smoothstep(9000.,5000.,dist));}
+ if(uRdOn>.5&&dist<9000.){vec4 r=texture2D(tRd,vU*uRd.xy+uRd.zw);base=mix(base,r.rgb/max(r.a,.01)*.62*(.85+.3*n2),r.a*.92*(1.-ph)*smoothstep(9000.,5000.,dist));}
 #endif
  diffuseColor.rgb=base*max(1.+l*1.1*(1.-.6*white),.12)*(1.-.4*uWet);wN=normalize(wN+vec3(bump.x,0.,bump.y)*1.4*(1.-.5*white));
- if(uSnow>.01){float sk=smoothstep(.55,.32,1.-wN.y+(n2-.5)*.18+(1.-uSnow)*.5)*(1.-.45*wood*(1.-.5*uSnow))*(1.-.4*town)*smoothstep(-.35,.25,.3-l+uSnow*.3)*smoothstep(.45,.05,mk.r);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.74,.78,.84)*(.9+.12*l),sk);wN=normalize(mix(wN,normalize(wN+vec3(0.,1.2,0.)),sk*.5));}
+ if(uSnow>.01){float sk=smoothstep(.55,.32,1.-wN.y+(n2-.5)*.18+(1.-uSnow)*.5)*(1.-.45*wood*(1.-.5*uSnow))*(1.-.4*town)*smoothstep(-.35,.25,.3-l+uSnow*.3)*smoothstep(.45,.05,mk.r);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.74,.78,.84)*(.9+.12*l)*mix(1.,clamp(.5+2.4*sqrt(lum)*.62,.45,1.1),.8),sk*(1.-.18*ph));wN=normalize(mix(wN,normalize(wN+vec3(0.,1.2,0.)),sk*.5));}
  if(uNight>.01){float ub=max(mk.b,co.g*.9*(1.-uMkOn));float near_=exp(-dist/6000.);vec2 cell=floor(PW/38.),f=fract(PW/38.)-.5;float h=fract(sin(dot(cell,vec2(12.98,78.23)))*43758.5),h2=fract(h*57.3);vec2 o=(vec2(h,h2)-.5)*.5;float px=dist/900.,pt=smoothstep(.11+px*.02,.0,length(f-o))*step(.35,h),lod=exp(-dist/3500.);
  wGlow=uNight*ub*near_*(mix(.018*(.3+1.4*step(.55,h)),pt*1.5,lod)*mix(vec3(1.,.62,.28),vec3(.9,.95,1.),step(.72,h2))+(.5+n3)*.008*vec3(1.,.66,.34));
  // From high up: the lights that satellites see, broken into grains

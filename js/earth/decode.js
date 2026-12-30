@@ -1,6 +1,7 @@
 // Fetches map tiles and turns them into numbers and shapes. Runs in a worker, so that flying stays smooth (see worker.js).
 import { PMTiles, VectorTile, PbfReader } from '../../vendor/pmtiles/vector.js';
 import { OVERTURE } from './sources.js';
+import { picture } from './pictures.js';
 const canvas = (w, h) => typeof OffscreenCanvas === 'undefined' ? Object.assign(document.createElement('canvas'), { width: w, height: h }) : new OffscreenCanvas(w, h);
 const get = async (url, signal) => { const r = await fetch(url, { signal }); if (!r.ok) throw Object.assign(new Error(`${r.status} ${url}`), { status: r.status }); return r.blob(); };
 let ec, eg;
@@ -15,7 +16,6 @@ export function despike(h, px) {
 export async function elevation(url, signal) {
   const im = await createImageBitmap(await get(url, signal), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); if (!eg) { ec = canvas(256, 256); eg = ec.getContext('2d', { willReadFrequently: true }); } eg.drawImage(im, 0, 0); im.close(); const d = eg.getImageData(0, 0, 256, 256).data, o = new Float32Array(65536); for (let i = 0, k = 0; i < 65536; i++, k += 4) o[i] = d[k] * 256 + d[k + 1] + d[k + 2] / 256 - 32768; const [z, , y] = url.match(/(\d+)\/(\d+)\/(\d+)\.png/).slice(1).map(Number); if (z > 6) despike(o, 156543 / 2 ** z / Math.cosh(Math.PI * (1 - 2 * (y + .5) / 2 ** z))); return o;
 }
-export const picture = async (url, signal) => createImageBitmap(await get(url, signal), { colorSpaceConversion: 'none' });
 
 // ---- Overture Maps: one file for each theme, read in pieces ----
 let release; const files = {};
@@ -62,5 +62,5 @@ export async function roads(z, x, y, m, n) {
     for (const [f, w, col] of R) { shape(g, f, k); g.strokeStyle = col; g.lineWidth = Math.max(1, w * px); g.stroke(); } for (const [f, w] of R) if (w > 12) { shape(g, f, k); g.strokeStyle = 'rgba(205,203,190,.6)'; g.lineWidth = Math.max(.6, .9 * px); g.stroke(); } }
   return createImageBitmap(c);
 }
-export const WORK = { elevation: (a, s) => elevation(a[0], s), picture: (a, s) => picture(a[0], s), ground: a => ground(...a), buildings: a => buildings(...a), roads: a => roads(...a) };
-export const moves = r => r instanceof Float32Array ? [r.buffer] : r?.mask ? [r.mask.buffer] : r?.list ? [r.list.buffer] : typeof ImageBitmap !== 'undefined' && r instanceof ImageBitmap ? [r] : [];
+export const WORK = { elevation: (a, s) => elevation(a[0], s), picture, ground: a => ground(...a), buildings: a => buildings(...a), roads: a => roads(...a) };
+export const moves = r => r instanceof Float32Array ? [r.buffer] : r?.mask ? [r.mask.buffer] : r?.list ? [r.list.buffer] : r?.b ? [r.b] : typeof ImageBitmap !== 'undefined' && r instanceof ImageBitmap ? [r] : [];

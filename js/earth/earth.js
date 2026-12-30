@@ -15,7 +15,7 @@ import { noiseCanvas } from '../world.js';
 import { onChart } from './routeview.js';
 const { hypot, min, max, floor, abs, sqrt, PI } = Math, clamp = (x, a, b) => min(b, max(a, x)), one = (r, g, b) => { const t = new T.DataTexture(new Uint8Array([r, g, b, 255]), 1, 1); t.needsUpdate = true; return t; };
 export const DB = { air: null, async load() { return this.air ||= await (this.p ||= new Airports().load().catch(e => { this.p = null; throw e; })); } };
-let shared = null; export const storeOf = q => shared ||= new Store({ mem: q.mem || (q.low ? 220 : q.sharp ? 700 : 420), aniso: q.aniso || 4 });
+let shared = null; export const storeOf = q => shared ||= new Store({ mem: q.mem || (q.low ? 220 : q.sharp ? 700 : 460), aniso: q.low ? 4 : Math.max(8, q.aniso || 8), quad: q.low ? 0 : 1 });
 
 export class Earth extends World {
   constructor(scene, quality, map, renderer) { super(scene, quality, map, renderer); this.earth = true; this.S = 24e4; this.u.uS.value = 1; this.u.uIsle.value = 0; this.fields = new Map(); this.ends = []; this.paved = []; this.beacons = []; this.data = { size: this.S, airports: {}, runways: [], taxi: [], apron: [], ex: [], cells: [] }; this.extra = []; this.frame = 0; this.moves = 0; this.date = new Date(); this.E = { uLod: { value: 2 }, uOff: { value: new T.Vector2() }, tCoast: { value: null } }; this.t = [0, 0]; this.lightU = { uInt: { value: 1 }, uH: { value: 800 }, uFar: { value: 30000 }, uDay: { value: 1 } }; this.facade(); }

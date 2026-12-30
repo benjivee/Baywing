@@ -4,9 +4,10 @@ import * as T from 'three';
 import { Request, RequestScheduler, RequestState, RequestType } from '../../vendor/cesium/cesium.js';
 import { ELEV, IMAGERY, S3, OVERTURE } from './sources.js';
 import { WORK } from './decode.js';
+import { photosAt, photoOf } from './photos.js';
 import { A as RE, near, mercX, mercY, unX, unY, RAD } from './geo.js';
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), smooth = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, keyOf = (z, x, y) => (z * 131072 + y) * 131072 + x;
-RequestScheduler.maximumRequests = 28; RequestScheduler.maximumRequestsPerServer = 8;
+RequestScheduler.maximumRequests = 28; RequestScheduler.maximumRequestsPerServer = 6;
 
 // Work in a second thread. Without one (old browsers) it happens here.
 class Crew {
@@ -17,7 +18,7 @@ class Crew {
 
 export class Store {
   // limits: how many heights and pictures are kept, in megabytes
-  constructor({ mem = 420, aniso = 4 } = {}) { this.crew = new Crew(); this.mem = mem; this.aniso = aniso; this.elev = new Map(); this.img = new Map(); this.vec = new Map(); this.frame = 0; this.wait = 0; this.src = 0; this.fails = IMAGERY.map(() => 0); this.good = IMAGERY.map(() => 0); this.got = { elev: 0, img: 0, vec: 0, fail: 0 }; this.pads = new Map(); this.changed = []; this.down = 0; }
+  constructor({ mem = 420, aniso = 4, quad = 1 } = {}) { this.quad = quad; this.areas = new Map(); this.lost = {}; this.seen = {}; this.crew = new Crew(); this.mem = mem; this.aniso = aniso; this.elev = new Map(); this.img = new Map(); this.vec = new Map(); this.frame = 0; this.wait = 0; this.src = 0; this.fails = IMAGERY.map(() => 0); this.good = IMAGERY.map(() => 0); this.got = { elev: 0, img: 0, vec: 0, fail: 0 }; this.pads = new Map(); this.changed = []; this.down = 0; }
   end() { this.over = true; this.crew.end(); for (const t of this.img.values()) t.tex?.dispose(); for (const c of this.vec.values()) c.drop?.(); this.elev.clear(); this.img.clear(); this.vec.clear(); }
   // One request, when there is room for it. pr: smaller is sooner
   ask(map, k, url, job, pr, done) {
@@ -32,7 +33,7 @@ export class Store {
   tick() {
     this.frame++; const L = []; for (const m of [this.elev, this.img, this.vec]) for (const e of m.values()) if (e.held && this.frame - e.used < 4) L.push(e); L.sort((a, b) => a.pr - b.pr); for (const e of L.slice(0, 40)) e.held?.(); RequestScheduler.update(); if (this.frame % 60) return; this.queue = L.length;
     const trim = (m, max, drop) => { for (const [k, e] of m) if (e.held && this.frame - e.used > 600) { e.gone = true; m.delete(k); } if (m.size <= max) return; const O = [...m.entries()].filter(([, e]) => (e.ok || e.bad) && this.frame - e.used > 240).sort((a, b) => a[1].used - b[1].used); for (const [k, e] of O.slice(0, m.size - max)) { e.gone = true; drop(e); m.delete(k); } };
-    trim(this.elev, Math.round(this.mem * .3 / .5), () => {}); trim(this.img, Math.round(this.mem * .55 / .34), e => { if (!e.tex) return; e.tex.gone = true; e.tex.image?.close?.(); e.tex.dispose(); }); trim(this.vec, Math.round(this.mem * .4), e => e.drop?.()); for (const m of [this.elev, this.img, this.vec]) for (const [k, e] of m) if (e.bad && !e.none && performance.now() - e.when > 60000) m.delete(k);
+    trim(this.elev, Math.round(this.mem * .3 / .5), () => {}); let mb = 0; for (const e of this.img.values()) mb += e.mb || 0; this.mb = mb; const room = this.mem * (this.quad ? 1.5 : .55); trim(this.img, mb > room ? Math.floor(this.img.size * room / mb) : 1e9, e => { if (!e.tex) return; e.tex.gone = true; e.tex.image?.close?.(); e.tex.dispose(); }); trim(this.vec, Math.round(this.mem * .4), e => e.drop?.()); for (const m of [this.elev, this.img, this.vec]) for (const [k, e] of m) if (e.bad && !e.none && performance.now() - e.when > 60000) m.delete(k);
   }
 
   // ---- Heights ----
@@ -60,10 +61,23 @@ export class Store {
   at(mx, my, max = ELEV.max) { for (let z = max; z >= 0; z--) { const s = 2 ** z * 256, u = mx * s, v = my * s, i = Math.floor(u), j = Math.floor(v); if (!this.peek(z, ((i >> 8) % 2 ** z + 2 ** z) % 2 ** z, clamp(j >> 8, 0, 2 ** z - 1))) continue; const a = u - i, b = v - j, h = (this.node(z, i, j) * (1 - a) + this.node(z, i + 1, j) * a) * (1 - b) + (this.node(z, i, j + 1) * (1 - a) + this.node(z, i + 1, j + 1) * a) * b; if (h === h) { this.best = z; return h; } } this.best = -1; return 0; }
 
   // ---- Pictures ----
+  key(z, x, y) { return keyOf(z, x, y); }
   get imagery() { return IMAGERY[this.src]; }
-  image(z, x, y, pr) {
-    const S = IMAGERY[this.src]; if (!S || z > S.max || y < 0 || y >= 2 ** z) return null; const url = S.url(z, x, y), src = this.src;
-    return this.ask(this.img, keyOf(z, x, y), url, ['picture', [url]], pr, (b, e) => { if (!b) { if (src === this.src && !this.good[src] && ++this.fails[src] >= 3) { this.src++; for (const [k, q] of this.img) if (!q.ok) { q.gone = true; this.img.delete(k); } } return; } this.good[src]++; this.got.img++; const t = e.tex = new T.Texture(b); t.colorSpace = T.SRGBColorSpace; t.flipY = false; t.anisotropy = this.aniso; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.needsUpdate = true; e.src = src; });
+  // Pictures are twice as fine as the square of ground they cover (quad), except at low quality. top: finest square of the world picture
+  get top() { const S = this.imagery; return S ? this.quad && !S.fine ? S.max - 1 : S.max : 0; }
+  // Photos that cover the middle of a square, kept by zoom 14
+  photos(z, x, y) { if (z < 14) return []; const s = 2 ** (z - 14), k = Math.floor(y / s) * 16384 + Math.floor(x / s); let L = this.areas.get(k); if (!L) { if (this.areas.size > 4000) this.areas.clear(); this.areas.set(k, L = photosAt(((k % 16384) + .5) / 16384 * 360 - 180, unY((Math.floor(k / 16384) + .5) / 16384) / RAD)); } return L.length ? L.filter(p => !this.lost[p.id]) : L; }
+  // Photo services with a picture on the screen in the last seconds
+  inUse() { const L = new Set(); for (const e of this.img.values()) if (e.id && this.frame - e.used < 200) L.add(e.id); return [...L].map(photoOf); }
+  // Finest square that has a picture of its own here. early: while a flight loads, the world picture comes first and photos wait
+  finest(z, x, y) { const t = this.top; if (this.early && z >= 14 && this.photos(z, x, y).length) return Math.min(z, t - this.quad); if (z <= t || this.src) return Math.min(z, t); let m = t; for (const p of this.photos(z, x, y)) m = Math.max(m, p.max - this.quad); return Math.min(z, m); }
+  // close: four times as fine, for the ground right below
+  image(z, x, y, pr, close) {
+    const S = this.imagery; if (!S || y < 0 || y >= 2 ** z) return null; const up = close ? 2 : this.quad, src = this.src, L = z + up > S.max && !src ? this.photos(z, x, y).filter(p => p.max >= z + up).map(p => p.id) : []; if (z > this.top && !L.length) return null;
+    const n = 2 ** up, P = L.length && photoOf(L[0]), url = P ? P.url(z + up, x * n, y * n) : S.url(z, x, y);
+    return this.ask(this.img, keyOf(close ? z + 24 : z, x, y), url, ['picture', [z, x, y, n, src, L]], pr, (r, e) => {
+      if (r) { for (const id of r.good) this.seen[id] = this.frame; for (const id of r.down) if (!this.seen[id] && (this.lost[id + '?'] = (this.lost[id + '?'] || 0) + 1) >= 4) this.lost[id] = true; } if (!r?.b) { if (r) { e.bad = true; e.none = !r.down.length; e.when = performance.now(); } else if (src === this.src && !this.good[src] && ++this.fails[src] >= 3) { this.src++; for (const [k, q] of this.img) if (!q.ok) { q.gone = true; this.img.delete(k); } } return; }
+      this.good[src]++; this.got.img++; const b = r.b, t = e.tex = new T.Texture(b); e.mb = b.width * b.height * 5.4e-6; e.photo = r.photo; e.id = r.id; t.colorSpace = T.SRGBColorSpace; t.flipY = false; t.anisotropy = this.aniso; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.needsUpdate = true; t.onUpdate = () => { t.onUpdate = null; b.close?.(); }; e.src = src; });
   }
   hasImage(z, x, y) { const e = this.img.get(keyOf(z, x, y)); if (e?.tex) { e.used = this.frame; return e; } return null; }
 
