@@ -75,5 +75,7 @@ export function sunOver(date) { const s = sunEcef(date); return { dec: Math.asin
 
 // ---- Web Mercator tiles ----
 export const LATM = 85.0511287798066 * RAD;
+// Beyond this latitude the web map has no tiles. Around the poles a degree of longitude has hardly any width, so nothing there may be searched by map squares
+export const offMap = lat => abs(lat) > LATM;
 export const mercX = lon => .5 + wrap(lon) / (2 * PI), mercY = lat => { const s = sin(Math.max(-LATM, Math.min(LATM, lat))); return .5 - Math.log((1 + s) / (1 - s)) / (4 * PI); }, unX = x => (x - .5) * 2 * PI, unY = y => PI / 2 - 2 * Math.atan(Math.exp((y - .5) * 2 * PI));
 export const dms = (v, p, n, dp = 0) => { const k = 10 ** dp, t = Math.round(abs(v) * 60 * k), d = Math.floor(t / (60 * k)), m = t / k - d * 60; return `${d}°${m.toFixed(dp).padStart(dp ? 3 + dp : 2, '0')}′${v < 0 && t ? n : p}`; }, place = (lat, lon, dp = 1) => `${dms(lat / RAD, 'N', 'S', dp)} ${dms(lon / RAD, 'E', 'W', dp)}`;

@@ -4,7 +4,7 @@ import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { WIDE } from '../gfx.js';
 import { parts, houseGeo } from '../town.js';
-import { mercX, mercY, unX, unY, RAD } from './geo.js';
+import { mercX, mercY, offMap, unX, unY, RAD } from './geo.js';
 const { floor, hypot, cos, sin, abs, min, max, PI } = Math, clamp = (x, a, b) => min(b, max(a, x)), C0 = 2 * PI * 6378137, hash = n => { const s = sin(n * 127.1) * 43758.5453; return s - floor(s); };
 // One map tile with its own flat coordinates in metres from its middle: x to the east, z to the south
 class Cell {
@@ -23,8 +23,8 @@ export class Scenery {
   redo(t) { for (const m of [this.town, this.wood]) for (const [k, c] of m) { const s = 2 ** t.z; if (c.zoom < 13 && t.z > c.zoom && floor(c.mx * s) === t.x && floor(c.my * s) === t.y) { c.old = true; } } }
   update(p, agl, warm, q) {
     const e = this.e, g = e.chart.ll(p.x, p.z), mx = mercX(g[1]), my = mercY(g[0]), M = C0 * cos(g[0]), pr0 = performance.now(); this.busy = false;
-    const ring = (map, z, R, on, make, far) => { const n = 2 ** z, r = R / M * n, u = mx * n, v = my * n; let made = 0; if (on) { const L = []; for (let j = floor(v - r); j <= floor(v + r); j++) for (let i = floor(u - r); i <= floor(u + r); i++) { const d = hypot(max(0, abs(u - i - .5) - .5), max(0, abs(v - j - .5) - .5)) / n * M; if (d < R && j >= 0 && j < n) L.push([d, ((i % n) + n) % n, j]); } L.sort((a, b) => a[0] - b[0]); for (const [d, i, j] of L) { const k = i + '_' + j; let c = map.get(k); if (c?.old && c.ok && made < 1) { c.drop(); map.delete(k); c = null; } if (!c) { c = new Cell(e, z, i, j); map.set(k, c); } c.d = d; c.used = e.frame; if (!c.ok) { if (made < (warm ? 1e3 : 1) && (warm || performance.now() - pr0 < 4)) { if (make(c, d) !== false) made++; } if (!c.ok) this.busy = true; } } }
-      for (const [k, c] of map) { const vis = on && c.used === e.frame; c.g.visible = vis; if (!vis) { const d = hypot(c.x - p.x, c.zz - p.z); if (d > R + far || e.frame - c.used > 2400) { c.drop(); map.delete(k); } } else c.fade?.(c.d / R); } };
+    const ring = (map, z, R, on, make, far) => { const n = 2 ** z, r = R / M * n, u = mx * n, v = my * n; let made = 0; if (on && !offMap(g[0])) { const L = []; for (let j = floor(v - r); j <= floor(v + r); j++) for (let i = floor(u - r); i <= floor(u + r); i++) { const d = hypot(max(0, abs(u - i - .5) - .5), max(0, abs(v - j - .5) - .5)) / n * M; if (d < R && j >= 0 && j < n) L.push([d, ((i % n) + n) % n, j]); } L.sort((a, b) => a[0] - b[0]); for (const [d, i, j] of L) { const k = i + '_' + j; let c = map.get(k); if (c?.old && c.ok && made < 1) { c.drop(); map.delete(k); c = null; } if (!c) { c = new Cell(e, z, i, j); map.set(k, c); } c.d = d; c.used = e.frame; if (!c.ok) { if (made < (warm ? 1e3 : 1) && (warm || performance.now() - pr0 < 4)) { if (make(c, d) !== false) made++; } if (!c.ok) this.busy = true; } } }
+      for (const [k, c] of map) { const vis = on && !offMap(g[0]) && c.used === e.frame; c.g.visible = vis; if (!vis) { const d = hypot(c.x - p.x, c.zz - p.z); if (d > R + far || e.frame - c.used > 2400) { c.drop(); map.delete(k); } } else c.fade?.(c.d / R); } };
     ring(this.town, 14, q.houses, agl < 4500 && q.houses > 0, c => this.blocks(c), 5000); ring(this.wood, 16, q.trees, agl < 2200 && q.trees > 0, c => this.trees(c), 900);
   }
   // Something new stands at (x, z): build what is within r metres again

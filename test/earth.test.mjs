@@ -1,6 +1,6 @@
 // The Earth: coordinates, charts and distances, checked against CesiumJS
 import { Ellipsoid, Cartesian3, Cartographic, WebMercatorTilingScheme } from '../vendor/cesium/cesium.js';
-import { Chart, Leg, toEcef, fromEcef, near, wrap, RAD, sunOver, mercX, mercY } from '../js/earth/geo.js';
+import { Chart, Leg, toEcef, fromEcef, near, wrap, RAD, sunOver, mercX, mercY, offMap } from '../js/earth/geo.js';
 let n = 0, bad = 0; const ok = (c, t) => { n++; if (!c) { bad++; console.log('FAIL', t); } }, D = RAD, rnd = (() => { let s = 7; return () => (s = s * 16807 % 2147483647) / 2147483647; })();
 export const PLACES = { Toronto: [43.6767, -79.6306], 'New York': [40.6398, -73.7789], London: [51.4706, -.4619], Paris: [49.0128, 2.55], Tokyo: [35.5523, 139.7797], Sydney: [-33.9461, 151.1772], Rio: [-22.81, -43.2506], 'Saint Helena': [-15.9577, -5.6459], Lhasa: [29.2978, 90.9119], Atlantic: [45, -35], Longyearbyen: [78.2461, 15.4656], 'South Pole': [-89.99, 0], 'North Pole': [89.999, 120], Fiji: [-17.7554, 177.4434], 'Date line': [0, 179.9999] };
 let e1 = 0, e2 = 0, e3 = 0, e4 = 0, e5 = 0, e6 = 0;
@@ -30,5 +30,10 @@ for (const [a, b] of [['Toronto', 'London'], ['Tokyo', 'New York'], ['Fiji', 'Sy
   for (const p of PHOTOS) { const u = p.url(15, 9650, 12320); ok(/^https:\/\//.test(u) && !/undefined|NaN|key=|token=/i.test(u) && p.credit.length === 2, `address of ${p.id}`); }
   const w = 64, d = new Uint8ClampedArray(w * w * 4).fill(90); for (let i = 3; i < d.length; i += 4) d[i] = 255; ok(holes(d, w) === null, 'a full photo has no holes'); for (let y = 0; y < w; y++) for (let x = 0; x < 32; x++) d.fill(255, (y * w + x) * 4, (y * w + x) * 4 + 4); ok(holes(d, w).n === w * 32, 'the empty half is found'); const e = new Uint8ClampedArray(d.length).fill(90); for (let i = 3; i < e.length; i += 4) e[i] = 255; for (let y = 0; y < 14; y++) for (let x = 0; x < 14; x++) e.fill(255, (y * w + x) * 4, (y * w + x) * 4 + 4); ok(holes(e, w) === null, 'a white roof is not a hole');
   const a = new Uint8ClampedArray(4096).fill(100), b = new Uint8ClampedArray(4096).fill(60); for (let i = 3; i < 4096; i += 4) a[i] = b[i] = 255; const f = compare(a, b); ok(f.every(v => Math.abs(v - 65 / 105) < .001), 'brightness of a photo'); for (let i = 0; i < b.length; i += 4) b.set([10, 20, 40, 255], i); ok(compare(a, b) === null, 'water says nothing about colour');
+}
+{ // At the poles nothing is searched by map squares: the North Pole airport used to freeze the game there
+  ok(offMap(90 * D) && offMap(-90 * D) && offMap(-86 * D) && !offMap(85 * D) && !offMap(82.5 * D), 'where the web map ends');
+  const fs = await import('node:fs'), { Airports } = await import('../js/earth/airports.js'), A = await new Airports().load(async f => fs.readFileSync(new URL('../assets/earth/' + f, import.meta.url), 'utf8')); ok(A.all.filter(a => offMap(a.lat)).map(a => a.id).sort().join() === 'GL-0021,NZSP', 'airports beyond the web map');
+  globalThis.document ||= {}; const { Scenery } = await import('../js/earth/scenery.js'); for (const la of [90, -90, 89.9]) { const s = { e: { chart: new Chart(la * D, 0), frame: 1 }, town: new Map(), wood: new Map() }; Scenery.prototype.update.call(s, { x: 0, z: 0 }, 500, true, { houses: 4000, trees: 1500 }); ok(!s.town.size && !s.wood.size && !s.busy, `no scenery search at ${la}`); }
 }
 void Ellipsoid; console.log(`${n - bad} of ${n} checks passed`); if (bad) process.exit(1);
