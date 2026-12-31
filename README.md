@@ -241,6 +241,7 @@ Gamepads, joysticks and touch screens also work. The full list is under Controls
 - `js/thumbs.js` and `assets/hangar/`: the aircraft pictures in the menu. After changing an aircraft's shape, redraw them with `tools/thumbs.mjs`
 - `js/hud.js`: the flight display outside the cockpit; `js/audio.js`: all sound
 - `js/main.js`: menu, input, cameras, callouts and the approach logic
+- `js/ramp.js`: other aircraft at the airfields: parked ones stand on springs and are knocked over, torn and burnt, some taxi, take off, fly a circuit and land; `js/mirror.js`: puddles and reflections
 - `js/conditions.js`: own and changing weather, climates, emergencies; `js/quick.js`: the quick menu; `js/equip.js` and `js/threat.js`: radar and warning equipment per aircraft and what it sees; `js/lessons.js` and `js/modes.js`: more exercises and the activities; `js/service.js`: ground crew, engine start and walk round; `js/crew.js`: people; `js/recorder.js`: the flight recorder
 - `test/testflight.test.mjs`: maps and their starting places, weather, emergencies and engine start in every aircraft, recorder, replay and exercise lists
 - `test/gear.test.mjs`: gear and airbrakes of every aircraft, moved through their whole travel, and the drag they make
