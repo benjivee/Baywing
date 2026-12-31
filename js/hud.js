@@ -33,7 +33,7 @@ export class Hud {
     g.font = `600 ${15 * k}px ${F}`; const pad = 9 * k, ws = C.map(c => g.measureText(c[0]).width + pad * 2), tot = ws.reduce((a, b) => a + b, 0) + (C.length - 1) * 4 * k; let X = cx - tot / 2; const yc = y0 - 30 * k; C.forEach(([t, c], j) => { plate(X, yc, ws[j], 24 * k); txt(t, X + ws[j] / 2, yc + 17 * k, c, 15); X += ws[j] + 4 * k; });
     // ---- Warnings, flashing twice a second ----
     const warn = (f.warn || []).filter(q => q !== 'FUEL LOW' && !f.dw?.has(q)).slice(0, 2); if (warn.length) { const on = this.warnT % .5 < .32; warn.forEach((t, j) => { g.font = `600 ${22 * k}px ${F}`; const word = t[0] + t.slice(1).toLowerCase().replace(/\beng (\d) fail/, 'engine $1 failed').replace(/^ng (\d) fail/, 'ngine $1 failed'), w = g.measureText(word).width + 28 * k, y = yc - (38 + j * 34) * k; g.fillStyle = on ? 'rgba(196,36,28,.92)' : 'rgba(110,20,16,.8)'; g.beginPath(); g.roundRect(cx - w / 2, y, w, 30 * k, 4 * k); g.fill(); txt(word, cx, y + 22 * k, INK, 22); }); }
-    this.tape(g, W, H, f, o, k, txt, plate); this.target(g, W, H, f, o, k, txt, plate); if (o.view === 'gun') this.sight(g, W, H, o, k); g.restore();
+    this.tape(g, W, H, f, o, k, txt, plate); this.target(g, W, H, f, o, k, txt, plate); g.restore();
   }
   // On the way down with the gear out, or low over the water in a seaplane: what a pilot watches until touchdown
   approach(g, W, H, f, o) {
@@ -59,6 +59,4 @@ export class Hud {
     const c = o.combat, t = c.on && c.tgt; if (!t || !c.mapBox) return; const [mx, my, S] = c.mapBox, w = Math.max(S, 150), x = mx + S - w, h = 66 * k, y = my - h - 8, p = c.posOf(t), v = c.velOf(t), d = p.distanceTo(f.pos), rel = -((p.x - f.pos.x) * (v.x - f.vel.x) + (p.y - f.pos.y) * (v.y - f.vel.y) + (p.z - f.pos.z) * (v.z - f.vel.z)) / Math.max(1, d), hp = t.ground ? t.hp / t.d.hp : t.max ? Math.min(t.hp.body / t.max.body, .35 + .65 * Math.min(...Object.keys(t.max).map(q => t.hp[q] / t.max[q]))) : 1;
     plate(x, y, w, h); g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); txt(t.name, x + 9 * k, y + 19 * k, RED, 17, 'left'); txt(dist(d), x + w - 9 * k, y + 19 * k, INK, 17, 'right'); const sp = v.length(); txt(sp > 1 ? spd(sp) : 'Not moving', x + 9 * k, y + 39 * k, DIM, 15, 'left', 500); txt(t.ground ? `${rel >= 0 ? 'Closing' : 'Opening'} ${n0(Math.abs(rel) * U.spd)}` : alt(p.y), x + w - 9 * k, y + 39 * k, DIM, 15, 'right', 500); g.restore(); g.fillStyle = 'rgba(255,255,255,.2)'; g.fillRect(x + 9 * k, y + 50 * k, w - 18 * k, 5 * k); g.fillStyle = hp > .6 ? INK : hp > .3 ? AMBER : RED; g.fillRect(x + 9 * k, y + 50 * k, (w - 18 * k) * clamp(hp, 0, 1), 5 * k);
   }
-  // Ring and cross of the gun camera
-  sight(g, W, H, o, k) { const x = W / 2, y = H / 2, r = Math.min(W, H) * .09; for (const [c, w] of [['rgba(0,0,0,.45)', 4], ['rgba(255,206,31,.95)', 2]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(x, y, r, 0, 7); for (const [a, b] of [[1, 0], [-1, 0], [0, 1]]) { g.moveTo(x + a * r, y + b * r); g.lineTo(x + a * r * 1.35, y + b * r * 1.35); } g.moveTo(x + 2, y); g.arc(x, y, 2, 0, 7); g.stroke(); } }
 }

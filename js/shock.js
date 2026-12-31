@@ -29,7 +29,7 @@ float o=(.10*smoothstep(0.,.3,t)+.5*pow(t,3.))*edge*(.25+1.3*k)*(.5+.6*f)*uA;if(
   listen(f, cam, view, dt, snd) {
     this.wait -= dt; if (view === 'cockpit') { this.inside = true; return 1; } const m = f.mach; let inside = true;
     if (m > 1) { const v = this.v.copy(f.vel).normalize(), r = this.w.copy(cam.position).sub(f.pos), aft = -r.dot(v), side = Math.sqrt(Math.max(0, r.lengthSq() - aft * aft)); inside = aft > side * Math.sqrt(m * m - 1); }
-    const was = this.inside, chase = view === 'chase' || view === 'orbit'; this.inside = inside; const d = Math.max(30, cam.position.distanceTo(f.pos));
+    const was = this.inside, chase = view === 'chase'; this.inside = inside; const d = Math.max(30, cam.position.distanceTo(f.pos));
     // The camera that flies along meets the cone as it forms, at Mach 1 itself.
     const met = chase ? m > 1 && this.m <= 1 && this.m > .5 : was === false && inside && m > .98; this.m = m;
     if (dt && met && this.wait <= 0) { this.wait = 4; snd.sonic(clamp(Math.pow(60 / d, .55) * Math.pow(f.s.L / 15, .4), .05, 1.3), f.s.L); if (d < 600) f.shake = Math.max(f.shake, .5); }

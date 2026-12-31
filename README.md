@@ -15,10 +15,10 @@ There are also ten smaller environments for battles and training. San Francisco 
 - **World** section of the menu and the first steps of the flight setup: turn and zoom the globe, search 45,592 airports, cities and countries by name or code, filter them, read what is known about an airport, and choose where to start, stop and land. **Free flight** needs only an airport: pick one and start there, without a destination
 - **Starts**: runway, parking stand, beside a hangar, final approach, in the air at any height, cruising, high and fast, or on open water in a seaplane
 - **No borders**: positions are latitude, longitude and height on the WGS84 ellipsoid. The scene is a local, level piece of it that moves along with the aircraft, so the physics keeps its precision anywhere, and the ground curves away as it should
-- **Navigation**: the box in the corner shows position, next point, distance, bearing and arrival. **F8** opens the map of the world during the flight, where you can change the route. **F9** lets the autopilot follow it, down to an automatic landing. On the map you can also jump ahead over a long stretch: time passes and fuel burns as if you had flown it. **T** speeds time up to 16 times in cruise
+- **Navigation**: the box in the corner shows position, next point, distance, bearing and arrival. **M** opens the map of the world during the flight, where you can change the route. **=** lets the autopilot follow it, down to an automatic landing. On the map you can also jump ahead over a long stretch: time passes and fuel burns as if you had flown it. **T** speeds time up to 16 times in cruise
 - **Route for your aircraft**: the path is worked out from the speed, bank, climb and descent of the aircraft you fly and its present weight, with the wind. It leaves along the runway, turns on arcs the aircraft can fly, climbs, cruises, starts down in time, slows, and joins the extended centreline before the glide path. A fighter, an airliner and a Cessna get different routes to the same runway
 - **Landing runway**: the real direction of each runway comes from its two measured ends. The game suggests the one with the best wind and enough length, and you can choose another under **Land on**. Runways without a known position are listed but never given a made-up direction. Runways taken from OpenStreetMap and figures that are estimated say so
-- **Changes on the way**: a new destination, runway or aircraft, a lasting change of wind, too much speed, too much height or flying off the path brings a new route from where you are. An approach that is too high, too fast or not lined up becomes a go-around, and **F9** during an automatic landing goes around too
+- **Changes on the way**: a new destination, runway or aircraft, a lasting change of wind, too much speed, too much height or flying off the path brings a new route from where you are. An approach that is too high, too fast or not lined up becomes a go-around, and **=** during an automatic landing goes around too
 - **On the maps and in the view**: flown, climb, cruise, descent and approach each have a colour, the next point is marked, and gates show the glide path near the runway. **Flight plan** on the map lists course, height, speed, distance and time for every point
 - **Time and weather**: the sun stands where it really does for the date, time and place. Weather is your own choice or, if you ask for it, the live weather at the airport and along the way
 
@@ -34,12 +34,12 @@ CesiumJS does the geodesy, the tile scheme and the scheduling of requests. Every
 
 ## Air traffic
 
-On the real Earth other aircraft fly with you. Choose the kind under **Settings, Air Traffic**, on the World page, or in the quick menu (F2) during a flight. The two kinds never mix, and names and symbols always say which it is: blue and SIM, or green and LIVE.
+On the real Earth other aircraft fly with you. Choose the kind under **Settings, Air Traffic**, on the World page, or in the quick menu (`\`) during a flight. The two kinds never mix, and names and symbols always say which it is: blue and SIM, or green and LIVE.
 
 - **Simulated**: a daily timetable on real airline routes (OpenFlights, as of June 2014, with the types each airline used), plus invented private, military and cargo flights. It decides by the game's clock who is where, anywhere on Earth. Aircraft push back, taxi, wait, take off, climb, cruise, descend and land within the limits of their type and clear of the ground. A runway holds one of them at a time. These are not aircraft that are really in the air, and call signs are made up from the airline and a number
 - **How much**: Very low, Low, Medium, High, Very high
 - **Tower**: tells you when the runway is free, gives you a place in the row, and sends arrivals around when you are in the way. This is simplified, not real air traffic control
-- **Look closer**: radar, the map of the world (F8) with filters, a card for each aircraft, a camera that follows one (**F10**), and warnings when one comes too close. You can collide with simulated aircraft
+- **Look closer**: radar, the map of the world (M) with filters, a card for each aircraft, a camera that follows one (**9**), and warnings when one comes too close. You can collide with simulated aircraft
 - Left out: flights at airports where no path clear of the mountains was found, such as Aspen, Sion and Paro. Taxiing follows OpenStreetMap; where that has no taxiways, their movements on the ground are simplified, and their card says so
 
 ### Live air traffic
@@ -76,7 +76,7 @@ Every flight uses the same setup: flight mode, aircraft, location, airport, runw
 
 The figures come from the flight model. Country, first flight, crew and engine names are commonly quoted facts that were not checked one by one.
 
-**F2** opens the quick menu in flight: repair, rearm, refuel, weather, time, systems, targets, ground crew, rules, and a new start in the air.
+The `\` key opens the quick menu in flight: repair, rearm, refuel, weather, time, systems, targets, ground crew, rules, and a new start in the air.
 
 ## Training
 
@@ -97,7 +97,7 @@ Rules can be changed: difficulty, markers, new targets for destroyed ones, and w
 - **Parked start**: green lights lead from the stand to the chosen runway
 - **Aircraft carrier**: 11 aircraft can use it. The ship lies at anchor or sails into the wind at 12 m/s, and turns round before it meets land. The catapult fires at full power, four wires stop you if the hook is down, and the deck crew directs you
 - **Ground crew**: stop on an airfield or on the deck and they drive up to refuel, rearm and repair. That takes time, and moving stops the work
-- **Cold start**: from a parking stand you can start the aircraft step by step (**F6** does the next step), in the order that its type needs. **F7** gets you out to walk round it and look at the damage
+- **Cold start**: from a parking stand you can start the aircraft step by step (**Enter** does the next step), in the order that its type needs. Walk round it in the quick menu, or **Enter** once the start is done, gets you out to walk round it and look at the damage
 
 ## Combat
 
@@ -151,13 +151,13 @@ A small diagram and at most four warnings appear once something is damaged. **Ta
 
 - Landing gear and airbrakes move in 3D: doors open, legs fold into cut-out bays, doors close. Each aircraft has its own layout. Aircraft without airbrakes in real life have none, and high air pressure stops an airbrake from opening fully
 - Outside the cockpit, a flight display shows heading, speed, Mach, G, throttle with afterburner, altitude, climb, fuel left, and only the gear, flap, airbrake and weapon readouts that matter at the time. Warnings flash above it.
-- The gun camera view exists for aircraft with guns. Key `9` follows the last bomb, rocket or missile you fired.
+- The bomb camera, on aircraft with bombs, looks down at the place where a bomb dropped now would hit. Key `9` follows the last bomb, rocket or missile you fired.
 - Cockpits have a panel of warning lamps for stall, speed, terrain, engine, fuel and gear.
 - Engine sound is generated from each aircraft's engine type, cylinders and speed. It changes with direction, distance and closing speed, and is muffled in the cockpit. No recordings are used.
 
 ## Flight recorder and replay
 
-The recorder writes down every flight once a second. **Y** replays the last five minutes with a timeline, speeds, and outside, cockpit and landing cameras. The report under Pause has charts of altitude, speed and load, a list of what happened with a button to watch each moment, a logbook, and a CSV file to save.
+The recorder writes down every flight once a second. **Y** replays the last five minutes with a timeline, speeds, and chase and cockpit cameras. The report under Pause has charts of altitude, speed and load, a list of what happened with a button to watch each moment, a logbook, and a CSV file to save.
 
 ## Aircraft
 
@@ -202,18 +202,20 @@ The default is mouse aim in the style of War Thunder: move the mouse to place th
 | R | Fire missile, or rockets (Enter with classic keys) |
 | Space, X | In a battle, in the air: drop bombs, release flares |
 | T, middle mouse | Next target |
-| 9 | Follow the last weapon you fired |
-| V, C, Z | Change view, look around (hold), zoom (hold). Views: chase, cockpit, orbit, free, fly-by, cinematic, tower, gun camera |
+| 9 | Follow the last weapon you fired, or another aircraft near you |
+| V | Tap: change view (chase, cockpit, and a bomb camera on aircraft with bombs). Hold: look around with the mouse while the aircraft flies on |
+| C, Z | Open or close the canopy, zoom (hold) |
 | Y | Replay the last five minutes |
-| F2 | Quick menu |
-| F3, F4 | Radar range or off, open or close the canopy |
-| F6, F7 | Next step of the engine start, walk round the aircraft |
+| `\` | Quick menu |
+| -, = | Radar range or off, autopilot follows the route |
+| M | Map of the world |
+| Enter | Stopped on the ground: next step of the engine start, or walk round the aircraft |
 | B | Tailhook |
 | Tab, key left of 1 | Condition report, fire extinguisher |
 | , . | Swing nozzles or rotors forward / down |
 | Space, X, K | On the ground: brakes, reverse thrust, parking brake |
 | O, U, J | Autopilot, autothrottle, automatic landing |
-| I, P, M | Engines, pause, switch to classic keys |
+| I, P | Engines, pause |
 
 Gamepads, joysticks and touch screens also work. The full list is under Controls in the simulator.
 
