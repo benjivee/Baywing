@@ -142,10 +142,19 @@ function float(f, dt, arm, pt, wow0) {
 }
 
 const q3 = { x: 0, y: 0, z: 0 };
+// Two aircraft touch. Both get the same push, so the lighter one moves more, and speed and weight decide what breaks
+function clash(f, n, p, o, h) {
+  const B = f.body, s = f.s, v = f.vel, rx = o.vx - h.v.x, ry = o.vy - h.v.y, rz = o.vz - h.v.z, sp = Math.hypot(rx, ry, rz); if (sp < .4) return false; let dx = h.p.x - o.x, dz = h.p.z - o.z; const l = Math.hypot(dx, dz) || 1; dx = dx / l * .4 + rx / sp; dz = dz / l * .4 + rz / sp; let dy = Math.max(-.2, ry / sp) + .16; const q = Math.hypot(dx, dy, dz); dx /= q; dy /= q; dz /= q; const vn = rx * dx + ry * dy + rz * dz; if (vn < .3) return false;
+  const J = 1.2 * vn / (1 / p.m + 1 / h.m), felt = vn * Math.min(1, 2 * h.m / (h.m + p.m)), at = new f.vel.constructor(o.x, o.y, o.z), push = at.clone().set(dx * J, dy * J, dz * J), tip = p.part === 'wingL' || p.part === 'wingR'; h.push(push, at, vn * Math.min(1, 2 * p.m / (h.m + p.m)));
+  f.events.push({ knock: p.part, v: vn, sp, x: o.x, y: o.y, z: o.z, metal: true }); f.shake = Math.max(f.shake, Math.min(1, felt / 15)); f.struck = h.name; v.x -= dx * J / f.mass; v.y -= dy * J / f.mass * .5; v.z -= dz * J / f.mass; f.w[2] += Math.sign(p.x) * Math.min(.9, Math.abs(p.x) * J / s.I[2]); f.w[0] += Math.sign(p.x) * Math.min(.5, Math.abs(p.x) * J * .15 / s.I[0]);
+  if (felt < 5) return true; if (tip) { breakWing(f, p.x < 0 ? -1 : 1, p.at === 1 ? .7 : .24); return true; } if (p.part === 'eng') { breakEngine(f, p.n, true); return true; } if (p.part === 'fin') { B.pts[n].gone = true; loseSurface(f, 'fin'); return true; } if (p.part === 'tail' && felt > 12) { breakTail(f); return true; }
+  if (felt > 55) { f.body.log.push('Aircraft destroyed'); f.events.push({ smash: sp, sp, x: o.x, y: o.y, z: o.z, wall: true }); f.gone = true; if (!f.crashed) f.crash(`You hit another aircraft, a ${h.name}, at ${spd(sp)}.`); return true; }
+  B.hp.nose = Math.min(B.hp.nose, 1 - felt / 45); B.v++; note(f, 'Nose damaged'); if (s.eng.type === 'prop' && Math.abs(s.eng.y[0]) < .3) breakProp(f, 0); if (felt > 24 && !f.crashed) wreck(f, `You hit another aircraft, a ${h.name}, at ${spd(sp)}.`); return true;
+}
 // Buildings and other solid things. Checked for the nose, the tail and both wing tips.
 export function structures(f, pt) {
   const B = f.body, s = f.s; if (!f.env.hit || (B.hitCD -= 1) > 0) return; B.hitCD = 4; const P = s.body, sp = f.vel.length();
-  for (let n = 0; n < P.length; n++) { const p = P[n]; if (B.pts[n].gone || p.part === 'prop' || p.part === 'roof') continue; const o = pt(p.x, p.y, p.z); q3.x = o.x; q3.y = o.y; q3.z = o.z; if (!f.env.hit(q3)) continue; const v = f.vel, tip = p.part === 'wingL' || p.part === 'wingR';
+  for (let n = 0; n < P.length; n++) { const p = P[n]; if (B.pts[n].gone || p.part === 'prop' || p.part === 'roof') continue; const o = pt(p.x, p.y, p.z); q3.x = o.x; q3.y = o.y; q3.z = o.z; const other = f.env.hit(q3); if (!other) continue; if (other.push) { if (clash(f, n, p, o, other)) return; continue; } const v = f.vel, tip = p.part === 'wingL' || p.part === 'wingR';
     f.events.push({ knock: p.part, v: sp, sp, x: o.x, y: o.y, z: o.z, wall: true }); f.shake = 1;
     if (tip && sp > 9) { breakWing(f, p.x < 0 ? -1 : 1, p.at === 1 ? .6 : .2); const k = p.at === 1 ? .06 : .16; v.multiplyScalar(1 - k); f.w[2] += Math.sign(p.x) * k * sp * p.m / f.mass * 1.6 / Math.max(4, s.b * .3) * 4; return; }
     if (p.part === 'eng' && sp > 9) { breakEngine(f, p.n, true); v.multiplyScalar(.92); return; } if (p.part === 'fin' && sp > 9) { B.pts[n].gone = true; loseSurface(f, 'fin'); return; }

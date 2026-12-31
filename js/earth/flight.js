@@ -137,7 +137,7 @@ export class EarthFlight {
   }
   // Everything in the scene moves by (-x, -z), and the ground with it, so that nothing is seen to move
   shift(x, z) {
-    const o = this.o, W = this.w, f = o.f, v = q => { if (q) { q.x -= x; q.z -= z; } }, id = o.startEnd?.id, il = f.ap.ils; W.move(x, z); o.traffic.shift(x, z); this.home = -1; v(f.pos); v(o.cam.position); v(o.rig.fly); v(o.rig.imp?.c); v(o.rig.imp?.l); v(o.rig.weap?.p); o.cam.updateMatrixWorld();
+    const o = this.o, W = this.w, f = o.f, v = q => { if (q) { q.x -= x; q.z -= z; } }, id = o.startEnd?.id, il = f.ap.ils; W.move(x, z); o.traffic.shift(x, z); o.ramp?.shift(x, z); this.home = -1; v(f.pos); v(o.cam.position); v(o.rig.fly); v(o.rig.imp?.c); v(o.rig.imp?.l); v(o.rig.weap?.p); o.cam.updateMatrixWorld();
     const smoke = S => { for (const q of S.L) v(q); for (const q of S.bits) v(q); }, trail = t => { for (const q of t.p) v(q.v); }; smoke(o.combat.smoke); if (o.fx.smoke !== o.combat.smoke) smoke(o.fx.smoke); o.fx.trails.forEach(trail); o.combat.trails.forEach(trail);
     const C = o.combat; for (const k of ['bullets', 'missiles', 'bombs', 'flares', 'fires']) for (const q of C[k]) { v(q.p); if (q.s?.position && q.s.position !== q.p) v(q.s.position); } for (const q of C.planes) if (q.f !== f) { v(q.f.pos); v(q.root?.position); } for (const q of C.targets) { v(q.c); v(q.root?.position); }
     const R = o.wreck; for (const d of R.P) v(d.o.position); for (const c of R.C) { v(c.p); } for (const q of R.S) v(q); for (const k in R.last) v(R.last[k]); o.taxi.set(null); o.service.clear(); o.env.slope.clear(); o.sky.shift(x, z); o.rep.shift(x, z); o.log.shift(x, z);

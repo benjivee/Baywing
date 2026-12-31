@@ -41,7 +41,7 @@ vec3 n=normalize(vec3(p*1.05+(a0.rg-.5)*1.5+(a1.rg-.5)*.7,sqrt(1.-r)*.9+.12));fl
 }
 export class Tracers {
   constructor(scene, n = 900) { this.n = n; const g = this.geo = quad(); this.A = inst(g, 'iA', n, 3); this.B = inst(g, 'iB', n, 3); this.C = inst(g, 'iC', n, 4); this.u = { uPx: { value: .001 } }; this.k = 0;
-    this.me = new T.Mesh(g, new T.ShaderMaterial({ uniforms: this.u, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor,
+    this.me = new T.Mesh(g, new T.ShaderMaterial({ uniforms: this.u, side: T.DoubleSide, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor,
       vertexShader: 'attribute vec3 iA,iB;attribute vec4 iC;varying vec2 p;varying vec3 c;uniform float uPx;void main(){p=position.xy;vec4 a=viewMatrix*vec4(iA,1.),b=viewMatrix*vec4(iB,1.);if(a.z>-.5&&b.z>-.5){gl_Position=vec4(0.,0.,2.,1.);return;}if(a.z>-.5)a=mix(b,a,(-.5-b.z)/(a.z-b.z));if(b.z>-.5)b=mix(a,b,(-.5-a.z)/(b.z-a.z));vec4 m=p.y>0.?b:a;vec3 d=normalize(b.xyz-a.xyz+vec3(1e-5));vec3 s=normalize(cross(d,normalize(m.xyz)));float w=max(iC.w,-m.z*uPx*1.3);c=iC.rgb*min(1.,iC.w/w*2.+.35);m.xyz+=s*p.x*w;gl_Position=projectionMatrix*m;}',
       fragmentShader: 'varying vec2 p;varying vec3 c;void main(){float a=pow(1.-p.x*p.x,2.)*smoothstep(-1.,.6,p.y);gl_FragColor=vec4(c*a,0.);}' })); this.me.frustumCulled = false; this.me.renderOrder = 30; scene.add(this.me); }
   begin() { this.k = 0; }
@@ -50,7 +50,7 @@ export class Tracers {
 }
 
 // A fuel and shrapnel explosion. s: size, 1 for a small aircraft. vel: speed carried on by the fireball. where: 'air', 'ground' or 'water'
-// Told about every explosion: cars nearby are thrown about, people run (street.js)
+// Told about every explosion: parked aircraft nearby are thrown about (ramp.js)
 export const boomed = { f: null };
 export function explode(S, p, s, vel, where, d = 0) {
   boomed.f?.(p, s, where);

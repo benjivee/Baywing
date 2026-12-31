@@ -62,11 +62,5 @@ export async function roads(z, x, y, m, n) {
     for (const [f, w, col] of R) { shape(g, f, k); g.strokeStyle = col; g.lineWidth = Math.max(1, w * px); g.stroke(); } for (const [f, w] of R) if (w > 12) { shape(g, f, k); g.strokeStyle = 'rgba(205,203,190,.6)'; g.lineWidth = Math.max(.6, .9 * px); g.stroke(); } }
   return createImageBitmap(c);
 }
-// The same roads as lines to drive along: [width, one way, number of points, x, y, ...] one after the other, in parts of the tile
-export async function lanes(z, x, y) {
-  const L = await layers('transportation', z, x, y), a = L.segment, out = []; if (a) for (let i = 0; i < a.length; i++) { const f = a.feature(i), p = f.properties; if (f.type !== 2 || p.subtype !== 'road' || /is_tunnel|is_indoor|is_bridge/.test(p.road_flags || '')) continue; const w = WIDE[p.class]; if (!w || w < 4.2) continue; let one = 0; try { one = (JSON.parse(p.access_restrictions || '[]') || []).some(r => r.access_type === 'denied' && r.when?.heading === 'backward') ? 1 : 0; } catch { /* no rule */ } if (p.class === 'service' && a.length > 1500) continue;
-    for (const r of f.loadGeometry()) { if (r.length < 2) continue; out.push(one && w > 12 ? w * .6 : w, one, r.length); for (const q of r) out.push(q.x / a.extent, q.y / a.extent); } }
-  return new Float32Array(out);
-}
-export const WORK = { lanes: a => lanes(...a), elevation: (a, s) => elevation(a[0], s), picture, ground: a => ground(...a), buildings: a => buildings(...a), roads: a => roads(...a) };
+export const WORK = { elevation: (a, s) => elevation(a[0], s), picture, ground: a => ground(...a), buildings: a => buildings(...a), roads: a => roads(...a) };
 export const moves = r => r instanceof Float32Array ? [r.buffer] : r?.mask ? [r.mask.buffer] : r?.list ? [r.list.buffer] : r?.b ? [r.b] : typeof ImageBitmap !== 'undefined' && r instanceof ImageBitmap ? [r] : [];

@@ -32,7 +32,7 @@ const noise = (x, z) => { const i = Math.floor(x), j = Math.floor(z), a = x - i,
 export class Air {
   constructor(sky, world) { this.sky = sky; this.world = world; this.t = 0; this._w = [0, 0, 0]; this.slope = new Map(); this.of = null; }
   get dT() { return this.sky.w.dT || 0; } get wet() { return this.sky.w.wet || 0; } get ice() { return this.sky.w.ice || 0; }
-  height(x, z) { return this.world().height(x, z); } surface(x, z) { return this.world().surface(x, z); } hit(p) { return this.world().hit(p); }
+  height(x, z) { return this.world().height(x, z); } surface(x, z) { return this.world().surface(x, z); } hit(p) { return this.other?.hit(p) || this.world().hit(p); }
   step(dt) { this.t += dt; }
   // Slope of the ground on a 160 m grid, each point worked out once
   grad(i, j) { const w = this.world(); if (this.of !== w || this.slope.size > 20000) { this.of = w; this.slope.clear(); } const k = i * 65536 + j; let g = this.slope.get(k); if (!g) { const x = i * 160, z = j * 160, d = 130; this.slope.set(k, g = [(w.height(x + d, z) - w.height(x - d, z)) / (2 * d), (w.height(x, z + d) - w.height(x, z - d)) / (2 * d)]); } return g; }

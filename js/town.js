@@ -35,6 +35,8 @@ float k=vR.y/38.,sd=mod(floor(k),2.)*2.-1.;vec2 q=vec2((fract(k)-.5)*38.,vR.x-sd
     }
     c.m = [0, 1].map(f => { const g = new T.BufferGeometry(), n = B[f].length / 3, N = new Float32Array(n * 3); for (let i = 1; i < N.length; i += 3) N[i] = 1; g.setAttribute('position', new T.Float32BufferAttribute(B[f], 3)); g.setAttribute('normal', new T.BufferAttribute(N, 3)); g.setAttribute('iR', new T.Float32BufferAttribute(A[f], 4)); g.setIndex(I[f]); g.computeBoundingSphere(); const m = new T.Mesh(g, this.mat[f]); m.matrixAutoUpdate = false; m.receiveShadow = true; m.renderOrder = f + 1; this.group.add(m); return m; });
   }
+  // Is there a street within 25 m of a point?
+  near(x, z) { for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const c = this.cells.get((Math.floor(x / CELL) + i) + '_' + (Math.floor(z / CELL) + j)); if (c) for (const [P] of c.list) for (let k = 1; k < P.length; k++) { const [ax, az] = P[k - 1], dx = P[k][0] - ax, dz = P[k][1] - az, t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(ax + dx * t - x, az + dz * t - z) < 25) return true; } } return false; }
   update(p, R, warm) { let made = 0; for (const c of this.cells.values()) { const d = Math.hypot(Math.max(0, Math.abs(p.x - c.x) - CELL / 2), Math.max(0, Math.abs(p.z - c.z) - CELL / 2), Math.max(0, p.y - 2500)), on = d < R; if (on && !c.m) { if (!warm && made) continue; made++; this.build(c); } if (c.m) { if (d > R + 6000) { c.m.forEach(m => { m.removeFromParent(); m.geometry.dispose(); }); c.m = null; } else c.m.forEach(m => { m.visible = on; }); } } }
   dispose() { this.mat.forEach(m => m.dispose()); }
 }
