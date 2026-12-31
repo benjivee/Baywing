@@ -3,11 +3,11 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Kit, prop, propMat, scatter } from './props.js';
-import { FRONT } from './models.js';
+import { FRONT, detail } from './models.js';
 const V = (x, y, z) => new T.Vector3(x, y, z), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), D = Math.PI / 180, wrap = a => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
 const HALL = [{ S: 24, W: 54, L: 54, H: 14, door: 38 }, { S: 48, W: 104, L: 100, H: 27, door: 74 }, { S: 999, W: 184, L: 172, H: 42, door: 136 }];
 // What the inspection buttons look at
-export const SPOTS = [['all', 'Whole aircraft'], ['cockpit', 'Cockpit'], ['wings', 'Wings'], ['engines', 'Engines'], ['gear', 'Landing gear'], ['tail', 'Tail'], ['seat', 'Pilot\'s seat']];
+export const SPOTS = [['all', 'Whole aircraft'], ['nose', 'Nose'], ['cockpit', 'Cockpit'], ['wings', 'Wings'], ['engines', 'Engines'], ['gear', 'Landing gear'], ['tail', 'Tail'], ['belly', 'Underside'], ['seat', 'Pilot\'s seat']];
 
 const noise = (() => { let s = 3; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
@@ -92,7 +92,7 @@ export class Hangar {
   }
   // Puts an aircraft in the hall that fits it
   show(ac, s, f, military) {
-    const size = Math.max(s.b, s.L), i = HALL.findIndex(h => size < h.S), o = this.hall(i); if (this.o && this.o !== o) this.o.stand.visible = false; this.o = o; this.scene = o.s; this.ac = ac; this.s = s; this.f = f; o.s.add(ac.root); o.mil.visible = military; o.civ.visible = !military && o.h.W > 90; o.stand.visible = !!s.gear.none; if (s.gear.none) o.stand.scale.setScalar(Math.max(.6, s.L / 4));
+    const size = Math.max(s.b, s.L), i = HALL.findIndex(h => size < h.S), o = this.hall(i); if (this.o && this.o !== o) this.o.stand.visible = false; this.o = o; this.scene = o.s; this.ac = ac; this.s = s; this.f = f; detail(ac.root, 0); o.s.add(ac.root); o.mil.visible = military; o.civ.visible = !military && o.h.W > 90; o.stand.visible = !!s.gear.none; if (s.gear.none) o.stand.scale.setScalar(Math.max(.6, s.L / 4));
     const b = this.box = new T.Box3(), t = new T.Box3(), m = new T.Matrix4(); ac.root.updateMatrixWorld(true); m.copy(ac.root.matrixWorld).invert(); ac.root.traverse(q => { if (q.isMesh && q.castShadow && q.geometry && !q.material.transparent) { q.geometry.boundingBox || q.geometry.computeBoundingBox(); t.copy(q.geometry.boundingBox).applyMatrix4(q.matrixWorld).applyMatrix4(m); b.union(t); } });
     if (this.shown !== s.id) { this.shown = s.id; this.look('all', true); } this.settle();
   }
@@ -101,7 +101,9 @@ export class Hangar {
   // World-size viewpoint of a part of the aircraft: where to look, from which side, and how much of it to show in metres
   look(name, jump) {
     const { s, ac, box: b } = this, mid = b.getCenter(V(0, 0, 0)), L = b.max.z - b.min.z, W = b.max.x - b.min.x, a = this.aim, find = list => list?.length ? list : null; this.spot = name; this.zoomK = 1; let t = mid.clone(), yaw = .72, pitch = .12, span = 0;
-    if (name === 'cockpit') { t.set(0, s.eye[1] * .9, s.eye[2]); yaw = .95; pitch = .22; span = clamp(s.w * 2.3 + L * .06, 3.2, 17); }
+    if (name === 'nose') { t.set(0, s.gear.none ? mid.y : s.eye[1] * .35, b.min.z + L * .07); yaw = .5; pitch = .03; span = clamp(L * .2, 2.6, 14); }
+    else if (name === 'belly') { t.set(0, Math.max(s.gear.none ? mid.y : b.min.y * .25, b.min.y + 1), mid.z - L * .12); yaw = .38; pitch = -.2; span = clamp(L * .55, 4, 40); }
+    else if (name === 'cockpit') { t.set(0, s.eye[1] * .9, s.eye[2]); yaw = .95; pitch = .22; span = clamp(s.w * 2.3 + L * .06, 3.2, 17); }
     else if (name === 'wings') { t.set(W * .26, (s.geo?.yw ?? mid.y) + .2, s.geo ? s.geo.zr + s.geo.tanS * W * .22 + s.geo.cr0 * .4 : mid.z); yaw = 2.35; pitch = .34; span = W * .5; if (!s.geo) t.z += L * .06; }
     else if (name === 'engines') { const pr = find(ac.props), fan = find(ac.fans), nz = find(ac.noz); const p = (pr && pr[pr.length - 1].g.position) || (fan && fan[fan.length - 1].position), wp = p && V(p.x, p.y, p.z); if (wp && pr?.[pr.length - 1].g.parent !== ac.root && pr) { pr[pr.length - 1].g.getWorldPosition(wp); ac.root.worldToLocal(wp); } if (wp) { t.copy(wp); yaw = .5; pitch = .06; span = pr ? (s.eng.dia || 2.5) * 1.6 : clamp(L * .13, 3, 10); } else { t.set(Math.max(...s.eng.y) || 0, mid.y * .3, b.max.z - L * .05); yaw = 2.6; pitch = .1; span = clamp(s.w * 2.6, 2.5, 14); void nz; } }
     else if (name === 'gear') { const m = s.gear.mains[s.gear.mains.length - 1]; if (s.gear.none) t.set(0, b.min.y, 0); else t.set(Math.abs(m[0]) * .75, s.gear.y * .72, m[1] - Math.abs(m[1] - s.gear.nose[1]) * .12); yaw = .85; pitch = .03; span = clamp(Math.abs(m[0]) * 2 + Math.abs(s.gear.y) * 1.3, 2.4, 16); }

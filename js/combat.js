@@ -2,7 +2,7 @@
 import * as T from 'three';
 import { FLEET } from './fleet.js';
 import { Flight, KT, FT, DEG, G } from './physics.js';
-import { Trail } from './models.js';
+import { Trail, detail } from './models.js';
 import { buildAircraft } from './airframe.js';
 import { ARMS, GUNS, rivals } from './arms.js';
 import { Smoke, Tracers, explode } from './fx.js';
@@ -169,7 +169,7 @@ export class Combat {
     for (const e of this.feed) e.a -= dt; while (this.feed.length && this.feed[this.feed.length - 1].a <= 0) this.feed.pop();
     P.airT = f.onGround ? 0 : f.start === 'takeoff' ? (P.airT || 0) + dt : 99; const on = this.trigger && P.alive && !f.crashed && !f.onGround; this.shoot(P, dt, on); const firing = on && P.guns.some(g => g.left > 0), main = P.guns.find(g => g.left > 0); this.snd.gun(firing ? 1 : 0, main ? Math.min(95, main.rate) : 20, main ? main.dmg : 5);
     for (const q of this.planes) { if (q.gone) continue; if (q.arms.tur && q.alive && !q.f.onGround) this.turrets(q, dt); if (q.f.body?.sys.on && (q.hpT = (q.hpT || 0) - dt) < 0) { q.hpT = .12; this.check(q); if (q.ai && q.alive && q.f.eng.some(e => e.fire > 0) && (q.ext = (q.ext || 0) + .12) > 4) { q.ext = -6; extinguish(q.f); } if (q.gone) continue; }
-      if (q.ai) { if (q.alive) q.pilot ? q.pilot(q, dt) : this.think(q, dt); else q.dead += dt; const F = q.f, far = F.pos.distanceTo(f.pos) > 7000, h = far ? 1 / 120 : 1 / 240; q.acc = Math.min((q.acc || 0) + dt, .1); while (q.acc >= h && !F.gone) { F.step(h); q.acc -= h; } for (const e of F.events) if (typeof e === 'object' && e.land === undefined) this.onBreak?.(q, e); F.events.length = 0; if (F.crashed && q.alive) this.kill(q, null, false); if (F.gone || q.dead > 45 || F.still > 1) { if (!F.gone) this.boom(F.pos, 1.5, null, F.agl > 30); if (F.agl < 40 && this.world.surface(F.pos.x, F.pos.z) !== 'water') this.fires.push({ p: V().copy(F.pos), t: 0, s: 1, acc: 0 }); this.remove(q); continue; } q.root.position.copy(F.pos); q.root.quaternion.copy(F.q); q.root.visible = F.pos.distanceToSquared(this.cam.position) < 144e6; }
+      if (q.ai) { if (q.alive) q.pilot ? q.pilot(q, dt) : this.think(q, dt); else q.dead += dt; const F = q.f, far = F.pos.distanceTo(f.pos) > 7000, h = far ? 1 / 120 : 1 / 240; q.acc = Math.min((q.acc || 0) + dt, .1); while (q.acc >= h && !F.gone) { F.step(h); q.acc -= h; } for (const e of F.events) if (typeof e === 'object' && e.land === undefined) this.onBreak?.(q, e); F.events.length = 0; if (F.crashed && q.alive) this.kill(q, null, false); if (F.gone || q.dead > 45 || F.still > 1) { if (!F.gone) this.boom(F.pos, 1.5, null, F.agl > 30); if (F.agl < 40 && this.world.surface(F.pos.x, F.pos.z) !== 'water') this.fires.push({ p: V().copy(F.pos), t: 0, s: 1, acc: 0 }); this.remove(q); continue; } q.root.position.copy(F.pos); q.root.quaternion.copy(F.q); q.root.visible = F.pos.distanceToSquared(this.cam.position) < 144e6; if (q.root.visible) detail(q.root, F.pos.distanceTo(this.cam.position) * this.cam.fov / 52); }
     }
     this.collide(); this.planes = this.planes.filter(q => !q.gone);
     for (const g of this.targets) if (g.alive) this.defences(g, dt); else if (g.d.ship && g.root.position.y > -16) { g.root.position.y -= dt * .35; g.root.rotation.z += dt * .006; }

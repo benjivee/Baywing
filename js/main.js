@@ -12,6 +12,7 @@ import { OWN, weatherOf, climate, Weather, fault, emergencyOf, emergencyPlace, E
 import { Quick } from './quick.js';
 import { RANGES as RADAR_KM } from './threat.js';
 import { buildAircraft } from './airframe.js';
+import { detail } from './models.js';
 import { Cockpit } from './cockpit.js';
 import { drawHUD, magHdg, MAGVAR, setMagvar } from './instruments.js';
 import { Audio_ } from './audio.js';
@@ -454,7 +455,7 @@ function tick(dt) {
   if (state === 'menu') return menuTick(dt);
   if (atlas.open) return mapTick(dt);
   pauseMenu(); if (rep.on) rep.step(dt); const run = state === 'fly' && !paused; const real = dt; if (run) dt = advance(dt); if (msgT > 0 && (msgT -= real) <= 0) $('msg').className = '';
-  const s = f.s, F = rep.on ? rep.actor : f, rdt = rep.on ? dt * rep.pace() : paused ? 0 : dt; ac.root.position.copy(F.pos); ac.root.quaternion.copy(F.q); ac.root.visible = rep.on ? !F.gone && view !== 'cockpit' : !f.gone && !(view === 'cockpit' && state === 'fly' && !watch); if (rdt) { ac.update(F, rdt * (run ? accel : 1), sky.night); if (state === 'fly') scars.loose(ac, F); } camera(rep.on ? view === 'impact' ? dt : rdt : paused ? 0 : after ? real : dt, F); env.step(run ? dt : 0);
+  const s = f.s, F = rep.on ? rep.actor : f, rdt = rep.on ? dt * rep.pace() : paused ? 0 : dt; ac.root.position.copy(F.pos); ac.root.quaternion.copy(F.q); ac.root.visible = rep.on ? !F.gone && view !== 'cockpit' : !f.gone && !(view === 'cockpit' && state === 'fly' && !watch); if (ac.root.visible) detail(ac.root, cam.position.distanceTo(F.pos) * cam.fov / 52); if (rdt) { ac.update(F, rdt * (run ? accel : 1), sky.night); if (state === 'fly') scars.loose(ac, F); } camera(rep.on ? view === 'impact' ? dt : rdt : paused ? 0 : after ? real : dt, F); env.step(run ? dt : 0);
   world.update(cam, rdt); world.fields.update(rdt, cam, env, world.warm); carrier.update(cam, rdt); const warm = world.warm; world.warm = false; sky.shR = s.cam * .62; sky.air(F.vel, view === 'cockpit' && state === 'fly' ? F : null, rdt); sky.update(rdt, cam, world, F.pos); sky.env(); world.light(cam, sky, warm); world.lightU.uH.value = ac.lm.material.uniforms.uH.value = H * dpr * scale / Math.tan(cam.fov * DEG / 2) * .5; const px = 2 * Math.tan(cam.fov * DEG / 2) / (H * dpr * scale); if (rdt) { fx.update(F, rdt * (run ? accel : 1), { sky, world, cam, show: state === 'fly' && !F.gone }); wreck.scrape(F, rdt); if (state === 'fly') scars.step(F, ac, rdt, combat.on ? combat.planes : [], rep.on); wreck.step(rdt); wreck.render(px); combat.render(cam, rdt, px, sky); fx.render(rdt, px); } air.draw(cam, rdt, H * dpr * scale);
   shock.update(F, state === 'fly' && (rep.on || !f.crashed && view !== 'cockpit'), rdt, sky);
   renderer.shadowMap.autoUpdate = shEvery === 1; if (shEvery > 1 && ++shN % shEvery === 0) renderer.shadowMap.needsUpdate = true; sky.lens(state === 'fly' && !F.gone ? F : null, ac, cam, watch ? 'free' : view === 'gun' ? 'cockpit' : view, rdt); sky.render(cam);

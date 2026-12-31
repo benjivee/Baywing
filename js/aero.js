@@ -19,7 +19,7 @@ const HABITS = {
 
 // Area, arm and slope of the tail surfaces. Everything is measured from the centre of gravity.
 function tailOf(s) {
-  const X = shapeOf(s), cg = X.cg, o = { Sh: 0, Mh: 0, Mh2: 0, Sv: 0, Mv: 0, Mv2: 0 };
+  const X = shapeOf(s, true), cg = X.cg, o = { Sh: 0, Mh: 0, Mh2: 0, Sv: 0, Mv: 0, Mv2: 0 };
   for (const t of X.tail || []) {
     const S = t.S, off = S.some(q => Math.abs(q[0]) > .3), n = off ? 2 : 1;
     for (let i = 1; i < S.length; i++) {
