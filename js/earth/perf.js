@@ -4,6 +4,7 @@
 import { CRUISE } from '../fleet.js';
 import { G, KT, FT, DEG, isa, maxDry, waveCD } from '../physics.js';
 import { indK } from '../aero.js';
+import { landingNeed } from './compat.js';
 const { min, max, sqrt, cos, tan, sin, acos, atan, PI } = Math, clamp = (x, a, b) => min(b, max(a, x));
 const sup = s => s.supersonic ?? s.kind !== 'airliner';
 export const GS = 3 * DEG; // the glide path that the automatic landing flies
@@ -30,8 +31,8 @@ export class Perf {
     this.man = max(min(this.ref * 1.5, s.limits.Vmo * KT * .8), this.stallClean * 1.22); // speed for turning on to the approach, flaps up
     // The final approach: how high and how far out it begins. Slow aircraft fly a short one, fast ones get about the same time on it
     this.gateH = clamp(this.ref / KT * 5, 300, 760); this.gate = this.gateH / tan(GS) - 300; this.can = !s.gear.none && !s.glide;
-    // Length of runway that is wanted, an estimate from the approach speed
-    this.need = s.vtol ? 200 : clamp((this.ref / KT) ** 2 * .16 + 300, 500, 3000); this.cross = s.kind === 'light' ? 8 : 14; this.est = true;
+    // Length of runway that is wanted for landing, from the profile of the aircraft (profiles.js)
+    this.need = landingNeed(s, this.mass); this.cross = s.kind === 'light' ? 8 : 14; this.est = true;
   }
   tas(ias, y) { return min(ias / sqrt(isa(y).sigma), max(1.02 * this.cruise.v, 340 * this.s.limits.Mmo)); }
   // Thrust left over in level flight, as a share of the weight. idle: thrust at idle and airbrakes at this share instead
