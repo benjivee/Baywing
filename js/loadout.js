@@ -5,7 +5,7 @@ import { ARMS, GUNS } from './arms.js';
 import { FLEET } from './fleet.js';
 import { Kit, propMat } from './props.js';
 import { equip, TANKS } from './equip.js';
-import { BAYS, BayLoad } from './bays.js';
+import { BAYS, BayLoad, Missiles, packBays } from './bays.js';
 const UP = new T.Vector3(0, 1, 0), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), V = (x, y, z) => new T.Vector3(x, y, z);
 
 // Second choices of bombs and rockets besides the usual load in arms.js: [name, most it carries, kg each, dropped per press]
@@ -91,9 +91,11 @@ export class Rack {
   // Weapons that are part of the model make way for the chosen ones
   hide(ac) { const m = ac.m?.msl; if (m) ac.root.traverse(o => { if (o.isMesh && o.material === m) { o.visible = false; o.userData.off = true; } }); }
   fit(ac, s, a) {
-    if (ac.bays) ac.bays.load = null; const bm = a.b; if (bm && ac.bays) { const [g, r, L] = bombOf(bm, s.eng.type === 'prop'); this.bay = new BayLoad(ac.bays, bm[1], bm[2], g, r, L); this.root.add(this.bay.root); this.doors = ac.bays.t; }
+    if (ac.bays) ac.bays.load = null; const bm = a.b, B = ac.bays, out = {}; if (B) {
+      const make = bm && (o => { const [g, r, L] = bombOf(bm, s.eng.type === 'prop'); return new BayLoad(o, bm[1], bm[2], g, r, L); }), rg = missileG(3.66, .09, 'white', '#b9bdba', 1.2), load = B.load = new T.Group(); load.visible = B.k > .001; this.root.add(load); this.doors = B.t;
+      if (B.mis) { const { load: q, slots } = packBays(B, a.rd?.[1] || 0, make, bm?.[1]); this.bay = q; this.mis = new Missiles(B, slots, rg, .09, a.ir?.[1] || 0, missileG(2.9, .064, 'white', 'dark', 1.5)); load.add(this.mis.root); for (const k of ['ir', 'rd']) if (a[k]?.[1] > this.mis[k].length) out[k] = [a[k][0], a[k][1] - this.mis[k].length]; } else if (make) this.bay = make(B); if (this.bay) { load.add(this.bay.root); this.bay.root.visible = true; } }
     // What does not fit inside hangs under the wings of the aircraft that really carry more there
-    if (INSIDE.test(s.id)) { a = { tk: a.tk }; if (this.bay?.over && BAYS[s.id].max) a.b = [bm[0], this.bay.over, bm[2], bm[3]]; } if (s.id === 'p8') { a = { ...a }; delete a.b; } const old = s.eng.type === 'prop', hb = s.b / 2, swing = s.row?.swing, side = [];
+    if (INSIDE.test(s.id)) { a = { tk: a.tk, ...out }; if (this.bay?.over && BAYS[s.id].max) a.b = [bm[0], this.bay.over, bm[2], bm[3]]; } if (s.id === 'p8') { a = { ...a }; delete a.b; } const old = s.eng.type === 'prop', hb = s.b / 2, swing = s.row?.swing, side = [];
     // One unit is what hangs on one pylon: a missile, a pod or up to three bombs
     const add = (kind, n, per, g, r, L) => { let left = n; while (left > 0) { for (const q of [-1, 1]) { const c = Math.min(per, left); if (c <= 0) break; left -= c; (side[q > 0 ? 1 : 0] ||= []).push({ kind, c, g, r, L }); } } };
     if (a.tk) { const [, tn, , tr, tl] = a.tk; if (tn === 1) this.centre = { kind: 'tk', c: 1, g: tankG(tr, tl), r: tr, L: tl }; else add('tk', tn, 1, tankG(tr, tl), tr, tl); }
@@ -125,12 +127,14 @@ export class Rack {
   }
   // Takes one weapon off and tells where it hung, in body axes, with its shape. Bombs under the wings go before those inside
   take(kind) {
-    let u = null; for (const q of this.units) if (q.kind === kind && q.left > 0 && (!u || q.left / q.n > u.left / u.n || q.left / q.n === u.left / u.n && q.side !== this.last)) u = q; if (!u) { if (kind !== 'b' || !this.bay?.left) return null; const p = this.bay.take(); p.g = this.bay.g; return p; }
+    let u = null; for (const q of this.units) if (q.kind === kind && q.left > 0 && (!u || q.left / q.n > u.left / u.n || q.left / q.n === u.left / u.n && q.side !== this.last)) u = q; if (!u) { if (kind !== 'b') return this.mis?.take(kind) || null; if (!this.bay?.left) return null; const p = this.bay.take(); p.g = this.bay.g; return p; }
     this.last = u.side; u.left--; const m = u.M[kind === 'rk' ? 0 : u.left] || u.M[0], p = m.position.clone(); if (u.to !== this.root) p.add(u.to.position); if (kind !== 'rk' || !u.left && u.n < 3) m.visible = false; p.g = u.g; return p;
   }
   // The next bomb comes out of the bay, so the doors have to be open
   get inside() { return !!this.bay?.left && !this.units.some(q => q.kind === 'b' && q.left > 0); }
+  // Where the next missile of a kind hangs: 'main' or 'side' for a bay, otherwise nothing
+  bayOf(kind) { if (this.units.some(q => q.kind === kind && q.left > 0)) return; const q = this.mis?.next(kind); return q && (q.a ? q.a.q > 0 ? 'sideR' : 'sideL' : 'main'); }
   get ready() { return !this.inside || this.bay.ready(); }
   step(dt) { this.bay?.step(dt); for (const q of this.pivots) { const a = q.w.rotation.y; if (a !== q.a) { q.a = a; q.h.position.copy(q.p).applyAxisAngle(UP, a).add(q.w.position); } } }
-  refill() { this.bay?.fill(); for (const u of this.units) { u.left = u.n; for (const m of u.M) m.visible = true; } }
+  refill() { this.bay?.fill(); this.mis?.fill(); for (const u of this.units) { u.left = u.n; for (const m of u.M) m.visible = true; } }
 }

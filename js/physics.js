@@ -55,7 +55,7 @@ export class Flight {
     this.fuel = spec.mass.fuel * (opt.fuel ?? .45); this.infiniteFuel = !!opt.infiniteFuel;
     this.pos = new Vector3(); this.vel = new Vector3(); this.q = new Quaternion(); this.w = [0, 0, 0];
     this.in = { pitch: 0, roll: 0, yaw: 0, throttle: 0, brake: 0, reverse: false, trimRate: 0 };
-    this.aim = null; this.aimKeys = { pitch: false, roll: false }; this.trim = 0; this.flap = 0; this.flapPos = 0; this.gearDown = true; this.gearPos = 1; this.spoiler = false; this.spoilerArm = false; this.spoilerPos = 0; this.bayPos = 0; this.bayHold = false; this.park = false;
+    this.aim = null; this.aimKeys = { pitch: false, roll: false }; this.trim = 0; this.flap = 0; this.flapPos = 0; this.gearDown = true; this.gearPos = 1; this.spoiler = false; this.spoilerArm = false; this.spoilerPos = 0; this.bayPos = this.sideL = this.sideR = 0; this.bayHold = false; this.park = false;
     this.surf = { e: 0, a: 0, r: 0 };
     this.eng = spec.eng.y.map(() => ({ n1: 21, ab: 0, thrust: 0, fail: false, rev: 0 }));
     this.noz = this.nozCmd = 0; this.hb = 0; this.hT = 0; this.sb = null; if (spec.gear.none) this.gearDown = false;

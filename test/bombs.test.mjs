@@ -4,7 +4,7 @@ globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext:
 const T = await import('three'), { FLEET } = await import('../js/fleet.js'), { Flight, KT } = await import('../js/physics.js'), { buildAircraft } = await import('../js/airframe.js'), { ARMS } = await import('../js/arms.js'), { Rack, options, bombOf } = await import('../js/loadout.js'), { BAYS } = await import('../js/bays.js'), { Combat } = await import('../js/combat.js');
 let good = 0, bad = 0; const ok = (m, c, x = '') => { if (c) good++; else { bad++; console.log(`  FAIL ${m} ${x}`); } }, only = process.argv[2]?.split(','), dt = 1 / 60;
 // Aircraft whose real bombs hang inside, written down apart from the table of the game
-const INSIDE = 'f22 f35 su57 x47b b2 b21 b1b b52 b17 lanc moss p8'.split(' '); ok('bays belong to the right aircraft', Object.keys(BAYS).sort().join() === [...INSIDE].sort().join());
+const INSIDE = 'f22 f35 su57 j20 x47b b2 b21 b1b b52 b17 lanc moss p8'.split(' '); ok('bays belong to the right aircraft', Object.keys(BAYS).sort().join() === [...INSIDE].sort().join());
 const env = { height: () => 0, surface: () => 'ground', wind: () => [0, 0, 0], turb: 0 }, world = { ...env, map: {}, data: { airports: {}, sites: [] } }, snd = any(), ids = Object.keys(ARMS).filter(id => options(id).w.b?.length && (!only || only.includes(id)));
 for (const id of ids) {
   const s = FLEET[id], ac = buildAircraft(id), bay = ac.bays; ok(`${id} has a bay only if the real one does`, !!bay === INSIDE.includes(id)); ok(`${id} light copy has no bay`, !buildAircraft(id, null, true).bays);
@@ -21,6 +21,17 @@ for (const id of ids) {
     if (!row[4]) { run(25); ok(`${name}: the cross is right`, cross && hits.length && hits[0].distanceTo(cross) < s.L * .5 + 6, `${hits[0]?.distanceTo(cross || f.pos).toFixed(1)} m`); }
     // The rest of the load
     for (let i = 0; i < n && P.ammo.b; i++) { C.bomb(P); run(1.2); } run(8); ok(`${name}: the whole load can be dropped`, P.ammo.b === 0 && !rack.inside && !rack.take('b'), P.ammo.b); rack.refill(); ok(`${name}: loaded again`, rack.bay ? rack.bay.left === rack.bay.n : rack.units.every(u => u.left === u.n)); C.stop(); ok(`${name}: nothing stays in the air`, C.real.every(q => !q.visible)); ac.root.remove(rack.root); ac.root.updateMatrixWorld(true);
+  }
+}
+// Missiles inside: what hangs in the bays, and the way it leaves
+for (const [id, side, inMain, withBombs] of [['f22', 2, 6, 2], ['f35', 0, 4, 2], ['su57', 0, 4, 4], ['j20', 2, 4, 4]].filter(q => !only || only.includes(q[0]))) {
+  const s = FLEET[id], ac = buildAircraft(id), w = options(id).w;
+  for (const b of [undefined, ...(w.b || [])]) for (const kind of ['rd', 'ir']) {
+    const arms = { ...ARMS[id], b }, name = `${id} ${kind}${b ? ' with ' + b[0] : ''}`, rack = new Rack(ac, s, arms), scene = new T.Scene(), f = new Flight(s, env, { assist: true, fuel: .5, infiniteFuel: true }), C = new Combat({ scene, world, env, snd, cam: new T.PerspectiveCamera(), say() {} }), hung = k => rack.units.filter(u => u.kind === k).reduce((n, u) => n + u.n, 0); if (!b) delete arms.b;
+    ok(`${name}: main bays`, rack.mis.rd.length === (b ? withBombs : inMain), rack.mis.rd.length); ok(`${name}: flanks`, rack.mis.ir.length === side && ac.bays.arms.length === side, rack.mis.ir.length); for (const k of ['rd', 'ir']) ok(`${name}: every ${k} can be seen`, rack.mis[k].length + hung(k) === arms[k][1], rack.mis[k].length + hung(k));
+    f.gearDown = false; f.place({ x: 0, z: 0, y: 3000, hdg: 0, speed: 230 }); f.vel.y = 0; f.gearPos = 0; C.start(f, 'free', 'normal', 'air', { arms, rack }); const P = C.player, t = { alive: true, ground: true, c: new T.Vector3(0, 3000, -6000), vel: new T.Vector3(), d: { r: 1 }, name: 'x' }, run = u => { for (let i = 0; i < u / dt; i++) { f.pos.addScaledVector(f.vel, dt); C.tgt = null; C.step(dt); ac.bays.move(f); } }; run(.1); C.pickWeapon = () => kind;
+    for (let i = 0; i < arms[kind][1]; i++) { const at = rack.bayOf(kind), n = C.missiles.length; C.tgt = t; C.lock = 1; P.cool = 0; C.secondary(P); ok(`${name} ${i}: waits for the doors`, !at === C.missiles.length > n && P.ammo[kind] === arms[kind][1] - i - (at ? 0 : 1)); let k = 0, open = 1; while (C.missiles.length === n && k++ < 200) { run(dt); open = at === 'main' ? f.bayPos : at ? f[at] : 1; } const m = C.missiles.at(-1); ok(`${name} ${i}: fires`, C.missiles.length > n && open >= 1 && P.ammo[kind] === arms[kind][1] - i - 1); if (!m) break; const l = m.p.clone().sub(f.pos); ok(`${name} ${i}: starts at the aircraft`, l.length() < s.L && m.s?.visible); if (at === 'main') { run(.25); ok(`${name} ${i}: drops clear before the motor starts`, m.t === 0 && m.p.y < f.pos.y + l.y - .8, (m.p.y - f.pos.y - l.y).toFixed(2)); } C.missiles.forEach(q => { q.t = 99; }); run(.2); }
+    ok(`${name}: empty`, P.ammo[kind] === 0 && !rack.take(kind)); run(5); ok(`${name}: doors close`, !f.bayPos && !f.sideL && !f.sideR); rack.refill(); ok(`${name}: loaded again`, rack.mis[kind].every(q => q.m.visible)); C.stop(); rack.mis.free(); ac.root.remove(rack.root); ac.root.updateMatrixWorld(true);
   }
 }
 console.log(`${good} checks passed${bad ? `, ${bad} FAILED` : ''}`); process.exit(bad ? 1 : 0);
