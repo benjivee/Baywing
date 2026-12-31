@@ -81,7 +81,7 @@ export class Builder {
       a.me.quaternion.setFromAxisAngle(a.ax, r * (a.sign || 1)); }
   }
   gearLights(f, dt, night, t) { const Q = this.q;
-    this.gear?.forEach(g => g.move(f, dt)); this.brakes?.forEach(k => k.move(f)); void Q; void night; void t;
+    this.gear?.forEach(g => g.move(f, dt)); this.brakes?.forEach(k => k.move(f)); this.bays?.move(f); void Q; void night; void t;
     if (!this.lm) return; this.lm.material.uniforms.uS.value = Math.min(.9, .12 + f.s.b * .012) * (1 + night * .8);
     const c = this.lm.geometry.attributes.color; this.lights.forEach((l, i) => { let v = 0; if (l.kind === 'nav') v = .25 + night * .9; else if (l.kind === 'strobe') { const q = (t + (l.c[0] > .9 && l.c[1] < .5 ? .5 : 0)) % 1.15; v = q < .05 || (q > .13 && q < .17) ? 3.4 : 0; } else if (l.kind === 'land') v = (f.gearPos > .9 || f.pos.y < 3000) && f.lightsOn !== false ? .8 + night * 1.6 : 0; else if (l.kind === 'form') v = night * .25; const B = f.body; if (B?.v && (Math.abs(l.p.x) > (l.p.x < 0 ? B.cut[0] : B.cut[1]) * f.s.b / 2 + .1 || B.lost.has('tail') && l.p.z > f.s.L * .3)) v = 0; if (l.kind === 'land') v = -v; c.setXYZ(i, l.c[0] * v * l.s, l.c[1] * v * l.s, l.c[2] * v * l.s); }); c.needsUpdate = true;
   }

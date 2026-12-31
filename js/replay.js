@@ -2,7 +2,7 @@
 import { Vector3, Quaternion } from 'three';
 import { snap, unsnap } from './damage.js';
 const STEP = .05, KEEP = 300, SHOW = 45, mix = (a, b, t) => a + (b - a) * t;
-const COPY = ['flapPos', 'gearPos', 'spoilerPos', 'noz', 'hb', 'fuel', 'nzF', 'mach', 'cl', 'qbar', 'tas', 'ias', 'gs', 'agl', 'ra', 'thr', 'shake', 'alpha', 'vs', 'lidPos', 'hookPos', 'ext'];
+const COPY = ['flapPos', 'gearPos', 'spoilerPos', 'bayPos', 'noz', 'hb', 'fuel', 'nzF', 'mach', 'cl', 'qbar', 'tas', 'ias', 'gs', 'agl', 'ra', 'thr', 'shake', 'alpha', 'vs', 'lidPos', 'hookPos', 'ext'];
 export class Replay {
   constructor() { this.on = false; this.clear(); }
   clear() { this.L = []; this.pre = []; this.ev = []; this.acc = 0; this.on = false; this.after = null; }
