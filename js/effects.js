@@ -1,10 +1,11 @@
 // What the air and the ground show around an aircraft: contrails, vapour over the wings, dust, spray, tyre smoke and lightning.
 // Every effect comes from the flight model or the weather: temperature, damp, lift per square metre, speed and surface.
+import { having } from './fleet/all.js';
 import * as T from 'three';
 import { Trail } from './models.js';
 import { Tracers } from './fx.js';
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), smooth = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, V = () => new T.Vector3(), rnd = (a, b) => a + Math.random() * (b - a);
-const SOOT = new Set(['b52', 'e3', 'mig29', 'mig31', 'f111', 'tor', 'conc', 'su25', 'b707']); // older engines that leave a brown trail at high power
+const SOOT = new Set(['b52', 'e3', 'mig29', 'mig31', 'f111', 'tor', 'conc', 'su25', ...having('soot')]); // older engines that leave a brown trail at high power
 export class Effects {
   constructor(scene, smoke) { this.scene = scene; this.smoke = smoke; this.trails = []; this.p = V(); this.v = V(); this.a = 0; this.bolts = new Tracers(scene, 140); this.boltT = 0; this.boltL = []; this.acc = {}; }
   // Puffs of smoke or dust. Colours above 1 glow.

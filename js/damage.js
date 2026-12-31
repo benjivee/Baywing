@@ -7,8 +7,10 @@
 // f.body.sys holds the systems: hydraulics, fires, leaks, jammed controls.
 import { breakWing, breakTail, breakEngine, breakProp, breakLeg } from './contact.js';
 import { lookOf } from './looks.js';
+import { engineSet } from './engines.js';
 import { shapeOf } from './shapes.js';
 import { specOf } from './specs.js';
+import { having, pick as pickNew } from './fleet/all.js';
 const KT = .514444, G = 9.80665, clamp = (x, a, b) => x < a ? a : x > b ? b : x, lerp = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a), pick = a => a[Math.random() * a.length | 0];
 export const SIDES = ['L', 'R'], SEG = [0, .4, .72, 1];
 
@@ -36,8 +38,9 @@ const OWN = {
   b52: { rest: .4, hyd: 4, ctl: 'boost', back: .5 }, b2: { rest: .4, hyd: 4 }, b21: { rest: .4, hyd: 4 }, sr71: { tough: .75, rest: .2, burn: .35, bottles: 0, hyd: 4, back: 0 }, u2: { tough: .55, rest: .12, burn: .8, hyd: 1, ctl: 'cable', back: 1 },
   b738: { back: .55, hyd: 3 }, b38m: { back: .55 }, p8: { back: .55 }, b744: { hyd: 4 }, b748: { hyd: 4 }, a388: { hyd: 2, back: .5 }, a359: { hyd: 2, back: .5 }, a35k: { hyd: 2, back: .5 }, conc: { rest: .26, burn: 1.05 }, c5: { hyd: 4 }, c17: { hyd: 4 }, c130: { tough: 1.45 }, c23: { hyd: 1, ctl: 'cable', back: 1 }, a225: { hyd: 4 }, a124: { hyd: 4 }, e2: { hyd: 2 }, cl415: { hyd: 2 },
   x1: { burn: 1.5, hyd: 1, ctl: 'cable', back: 1 }, x15: { burn: 1.6, bottles: 0 }, x43: { tough: .6, hyd: 0, ctl: 'cable', back: 1 }, prot: { tough: .8, rest: .18, hyd: 1, ctl: 'cable', back: 1 }, joby: { hyd: 0, seal: 1, burn: .8, ctl: 'cable', back: 1, bottles: 0 }, x47b: { hyd: 1 }, x37b: { hyd: 0, ctl: 'cable', back: 1 }, do31: { hyd: 2, burn: 1.2 },
+  ...pickNew('dm'),
 };
-const RADIAL = new Set(['dhc2', 'a1', 'a6m', 'fw190', 'dc3', 'b17']), WATER = new Set(['spit', 'p51', 'bf109', 'hurri', 'lanc', 'moss']);
+const RADIAL = new Set(['dhc2', 'a1', 'a6m', 'fw190', 'dc3', 'b17', ...having('rad')]), WATER = new Set(['spit', 'p51', 'bf109', 'hurri', 'lanc', 'moss', ...having('wat')]);
 // Damage each part takes, in the same points as the guns in arms.js, for an airframe of five tonnes
 const CAP = { w0: 74, w1: 52, w2: 32, ail: 15, flap: 20, elev: 15, stab: 32, rud: 15, fin: 34, nose: 46, fuse: 104, tail: 60, eng: 50, prop: 26, tank: 30, elec: 15, gear: 30 };
 
@@ -66,7 +69,7 @@ export function modelOf(s) {
   at.nose = [0, 0, s.eye ? Math.max(s.eye[2] + .2, q.z0 + s.L * .06) : q.z0 + s.L * .12]; at.fuse = [0, 0, q.z0 * .1]; at.tankC = [0, 0, q.z1 * .12]; at.tail = [0, s.h * .1, q.z1 * .72]; at.elec = [0, 0, q.z0 * .55];
   // Engines
   const E = r.E?.[0]; M.eng = s.eng.y.map((x, n) => { const ax = Math.abs(x), [y, z, c] = wingAt(ax), nz = X.noz?.find(k => Math.abs(Math.abs(k[0]) - ax) < .4) || X.noz?.[0];
-    if (E === 'pod' || E === 'pair') return [x, y - r.E[2] * 1.15, z - r.E[3] * .12, r.E[2], r.E[3]]; if (E === 'wprop') return [x, y, z - r.E[3] * .1, r.E[2], r.E[3]]; if (E === 'over') return [x, s.h * .5, z + c, .5, 2.4]; if (E === 'top') return [x, y + 1.1, z + c * .3, r.E[2], r.E[3]]; if (E === 'under') return [x, y - 1, z + c * .45, .9, 6]; if (E === 'hog') return [x, s.h * .55, q.z1 * .35, .65, 3]; if (E === 'box' || E === 'box6') return [x, -s.h * .45, q.z1 * .35, .7, s.L * .14]; if (E === 'tilt') return [x, y, z + c * .4, .6, 3.4]; if (E === 'joby') return [x, y, z, .3, 1]; if (E === 'do31') return [x, y - .5, z + c * .3, .6, 3.4];
+    if (E === 'set') { const e = engineSet(r)[n]; return [e.x, e.y, e.m + (e.p === -1 ? -e.len / 2 : e.len / 2) + q.z0, e.r, e.len]; } if (E === 'pod' || E === 'pair') return [x, y - r.E[2] * 1.15, z - r.E[3] * .12, r.E[2], r.E[3]]; if (E === 'wprop') return [x, y, z - r.E[3] * .1, r.E[2], r.E[3]]; if (E === 'over') return [x, s.h * .5, z + c, .5, 2.4]; if (E === 'top') return [x, y + 1.1, z + c * .3, r.E[2], r.E[3]]; if (E === 'under') return [x, y - 1, z + c * .45, .9, 6]; if (E === 'hog') return [x, s.h * .55, q.z1 * .35, .65, 3]; if (E === 'box' || E === 'box6') return [x, -s.h * .45, q.z1 * .35, .7, s.L * .14]; if (E === 'tilt') return [x, y, z + c * .4, .6, 3.4]; if (E === 'joby') return [x, y, z, .3, 1]; if (E === 'do31') return [x, y - .5, z + c * .3, .6, 3.4];
     if (nz) return [x, nz[1], nz[2] + nz[4] - cg - s.L * .13, nz[3] * 1.05, s.L * .24]; if (prop) return [x, 0, q.z0 + s.L * .09, s.w * .45, s.L * .15]; if (s.kind === 'airliner' && !/bwb|sst/.test(r.body || '')) return [x, s.h * .28, q.z1 * .42, Math.max(.4, s.w * .22), s.L * .12]; return [x, 0, q.z1 * (r.body === 'bwb' ? .1 : .7), s.w * .3, s.L * .2]; });
   M.eng.forEach((e, n) => { at['eng' + n] = e.slice(0, 3); M.has.add('eng' + n); if (prop) { at['prop' + n] = [e[0], e[1], ax0(e, q, s)]; M.has.add('prop' + n); } }); function ax0(e, q_, s_) { return s_.eng.n === 1 ? q_.z0 + .15 : e[2] - e[4] * .5; }
   M.pod = /^(pod|pair|over|wprop|top|hog|tilt|joby)$/.test(E || '') || s.kind === 'airliner' && !prop && !/bwb|sst/.test(r.body || ''); M.onWing = /^(pod|pair|over|wprop|top|under|tilt|mid)$/.test(E || '');

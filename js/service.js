@@ -3,6 +3,7 @@ import * as T from 'three';
 import { prop, propMat } from './props.js';
 import { Actor } from './crew.js';
 import { lidOf } from './equip.js';
+import { having } from './fleet/all.js';
 import { hpOf, nameOf, modelOf } from './damage.js';
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), ease = t => t * t * (3 - 2 * t);
 const MIL = s => !/^(ga|air|biz)$/.test(s.cat);
@@ -51,12 +52,12 @@ export class Service {
 
 // ---- Engine start, step by step ----
 // Older jets need a cart with power and air; aircraft with their own small turbine start alone. Pistons are primed and cranked by battery
-const TURBOPROP = /^(pc6|c130|a400|c23|e2|v22|v280|cl415)$/, OLD_JET = /^(b52|sr71|x15|x1|xb70|do31|mig21|f4|a4|su25)$/;
+const TURBOPROP = /^(pc6|c130|a400|c23|e2|v22|v280|cl415)$/, CART = new Set(having('cart')), OLD_JET = /^(b52|sr71|x15|x1|xb70|do31|mig21|f4|a4|su25)$/;
 export class Startup {
   constructor(o) { this.o = o; this.on = false; this.L = []; this.wave = 0; }
   static can(s) { return !/rocket|scram/.test(s.eng.type) && !s.drop; }
   // How this type is started
-  static kind(s) { return modelOf(s).electric ? 'electric' : s.eng.type === 'prop' && !TURBOPROP.test(s.id) ? 'piston' : /^(pc6|c23|v280)$/.test(s.id) ? 'battery' : OLD_JET.test(s.id) ? 'cart' : 'apu'; }
+  static kind(s) { return modelOf(s).electric ? 'electric' : s.eng.type === 'prop' && !s.eng.turbine && !TURBOPROP.test(s.id) ? 'piston' : /^(pc6|c23|v280)$/.test(s.id) || s.eng.type === 'prop' && s.mass.max < 9000 ? 'battery' : OLD_JET.test(s.id) || CART.has(s.id) ? 'cart' : 'apu'; }
   begin(f) {
     const s = f.s, k = this.kind = Startup.kind(s), E = f.eng, ops = f.ops = { bat: false, pump: false, prime: false, air: 0, gen: false }, L = this.L = [], add = (id, name, run, ok, prog) => L.push({ id, name, run, ok, prog }); this.on = true; this.f = f; f.off = true; for (const e of E) { e.fail = true; e.n1 = 0; }
     add('park', 'Parking brake on', () => { f.park = true; }, () => f.park || !!ops.go); add('bat', k === 'electric' ? 'Main battery on' : 'Battery on', () => { ops.bat = true; }, () => ops.bat);

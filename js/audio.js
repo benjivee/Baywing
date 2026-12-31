@@ -1,10 +1,12 @@
 // Synthesised sound: turbofan roar and whine, afterburner, piston and turbine propellers, rockets, electric rotors, airflow, tyres, warnings and spoken callouts.
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+import { having, pick } from './fleet/all.js';
 // Piston engines: cylinders, full-power rpm, propeller gearing, and whether the cylinders sit in a circle.
-const PISTON = { c152: [4, 2550, 1], c172: [4, 2700, 1], pa28: [4, 2700, 1], da40: [4, 2700, 1], pa18: [4, 2700, 1], be35: [6, 2700, 1], sr22: [6, 2700, 1], m7: [6, 2700, 1], dhc2: [9, 2300, .67, 1], dc3: [14, 2700, .56, 1], b17: [9, 2500, .56, 1], lanc: [12, 3000, .42], spit: [12, 3000, .48], hurri: [12, 3000, .48], p51: [12, 3000, .48], moss: [12, 3000, .42], bf109: [12, 2600, .59], fw190: [14, 2700, .54, 1], a6m: [14, 2750, .58, 1], a1: [18, 2800, .44, 1] };
+const PISTON = { c152: [4, 2550, 1], c172: [4, 2700, 1], pa28: [4, 2700, 1], da40: [4, 2700, 1], pa18: [4, 2700, 1], be35: [6, 2700, 1], sr22: [6, 2700, 1], m7: [6, 2700, 1], dhc2: [9, 2300, .67, 1], dc3: [14, 2700, .56, 1], b17: [9, 2500, .56, 1], lanc: [12, 3000, .42], spit: [12, 3000, .48], hurri: [12, 3000, .48], p51: [12, 3000, .48], moss: [12, 3000, .42], bf109: [12, 2600, .59], fw190: [14, 2700, .54, 1], a6m: [14, 2750, .58, 1], a1: [18, 2800, .44, 1], ...pick('pi') };
+const HOT = new Set(having('soot'));
 // What makes one aircraft sound unlike another, worked out from its engines. Big fans whine low, small ones high.
 function profile(s) {
-  const E = s.eng, prop = E.type === 'prop', rocket = E.type === 'rocket' || E.type === 'scram', p = PISTON[s.id], T = E.mil || 6e4, high = E.bypass === 'high', size = clamp(Math.pow(6e4 / T, .22), .6, 1.7), hot = !!E.ab || /^(conc|x59|b52|u2|e3|xb70|do31|b1b)$/.test(s.id), electric = s.id === 'joby', year = !!s.steam;
+  const E = s.eng, prop = E.type === 'prop', rocket = E.type === 'rocket' || E.type === 'scram', p = PISTON[s.id], T = E.mil || 6e4, high = E.bypass === 'high', size = clamp(Math.pow(6e4 / T, .22), .6, 1.7), hot = !!E.ab || /^(conc|x59|b52|u2|e3|xb70|do31|b1b)$/.test(s.id) || HOT.has(s.id), electric = s.id === 'joby', year = !!s.steam;
   return { id: s.id, loud: prop ? clamp(Math.pow((E.power || 1e5) * E.n / 1.2e6, .2), .5, 1) : 1, prop, rocket, electric, turbine: !!E.turbine || prop && !p && !electric, cyl: p?.[0] || 6, rpm: p?.[1] || (electric ? 1100 : 1200), gear: p?.[2] || 1, radial: !!p?.[3], old: year, whine: electric ? .5 : E.turbine || prop && !p ? .6 : 0,
     fan: (high ? 1900 : 2900) * size, second: high ? 1.62 : 1.41, roar: clamp(Math.pow(T * E.n / 12e4, .18), .7, 1.4), tone: clamp(size * (high ? .85 : 1.1), .6, 1.6), tear: high ? .12 : .3, buzz: high, crackle: hot ? 1 : 0 };
 }

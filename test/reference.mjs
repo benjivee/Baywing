@@ -3,7 +3,9 @@
 // w: weight for the climb figure, kg   dry: top speed without afterburner   lim: the ceiling is a certified or operating limit, so the aircraft may be able to go higher
 // Checked on 2026-12-28 against the aircraft's Wikipedia page where the row ends with 1. The others are commonly quoted figures that were not looked up again.
 // A missing figure is one that is not published, or that we could not find.
+import { pick } from '../js/fleet/all.js';
 export const REF = {
+  ...pick('ref'),
   c172: { vmax: [230, 0], vs: 87, roc: 3.7, ceil: 4100, src: 1 }, c152: { vmax: [203, 0], vs: 79, roc: 3.6, ceil: 4500, src: 1 }, pa28: { vmax: [244, 0], vs: 94, roc: 3.4, ceil: 4300, src: 1 }, be35: { vmax: [336, 0], vs: 94, roc: 5.7, ceil: 5400 }, sr22: { vmax: [343, 0], vs: 111, roc: 6.5, ceil: 5300, src: 1 },
   da40: { vmax: [279, 1500], vs: 91, roc: 5.7, ceil: 5000, src: 1 }, pa18: { vmax: [209, 0], vs: 69, roc: 4.9, ceil: 5800, src: 1 }, dhc2: { vmax: [255, 1500], vs: 97, roc: 5.2, ceil: 5500, src: 1 }, pc6: { vmax: [259, 3000], vs: 96, roc: 5.1, ceil: 8197, src: 1 }, m7: { vmax: [264, 0], vs: 80, roc: 6, ceil: 6100, src: 1 },
   cj4: { vmax: [835, 9500], vs: 154, roc: 19.6, ceil: 13716 }, cx: { vmax: [979, 10700], vs: 200, roc: 18.5, ceil: 15545, src: 1 }, g75: { vmax: [982, 10700], ceil: 15545, src: 1 }, g650: { vmax: [982, 10700], ceil: 15545 }, g700: { vmax: [990, 10700], ceil: 15545 }, f7x: { vmax: [953, 10700], ceil: 15545, src: 1 }, e55p: { vmax: [859, 10000], vs: 170, roc: 20, ceil: 13716, src: 1 }, hdjt: { vmax: [782, 9100], vs: 170, roc: 20.8, ceil: 13100, src: 1 }, lj75: { vmax: [861, 11000], roc: 22, ceil: 15545, src: 1 }, pc24: { vmax: [815, 8500], vs: 154, roc: 20.1, ceil: 13716, src: 1 },

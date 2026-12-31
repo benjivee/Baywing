@@ -2,6 +2,7 @@
 // carry its paint, lie flush when shut and turn about a hinge line on the airframe. Places are measured in metres from the nose and the centre line.
 import * as T from 'three';
 import { V, clamp, frame, patch, inset, cut, leaf, well, hinged, outSign, ram, bar } from './mech.js';
+import { pick } from './fleet/all.js';
 const D = Math.PI / 180, lerp = (a, b, t) => a + (b - a) * t;
 
 // on: the side the panel lies on (u upper, d lower, s both flanks)   m: from and to along the fuselage   w: from and to across, for s the height
@@ -37,6 +38,7 @@ const ROW = {
   b52: { n: 7, a: .2, b: .6, gap: 3, max: 50 }, b1b: { n: 4, a: .16, b: .72, h: [.58, .74], max: 55 }, u2: { n: 2, a: .36, b: .52, max: 55 },
   cj4: { n: 3, g: [0], a: .2, b: .56 }, cx: { n: 5, g: [0], a: .18, b: .62 }, g75: { n: 3, g: [0], a: .2, b: .6 }, g650: { n: 3, g: [0], a: .2, b: .6 }, g700: { n: 3, g: [0], a: .2, b: .6 }, f7x: { n: 3, a: .2, b: .6 }, e55p: { n: 2, a: .22, b: .54 }, lj75: { n: 1, a: .28, b: .5 }, pc24: { n: 2, g: [0], a: .2, b: .56 },
 };
+Object.assign(AT, pick('at')); Object.assign(ROW, pick('row'));
 // Control surfaces that open like a pair of jaws
 const JAWS = { a10: ['ail', 55], b2: ['ail', 48], b21: ['ail', 48] };
 

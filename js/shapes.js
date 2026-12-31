@@ -6,9 +6,9 @@
 //   lo: other solid parts, mirrored left and right: [m, x, y, half width, half height, squareness]. An intake is open at the front, and rake slants its lip
 //   can: glass canopy [m, y, half width, half height]   gl: painted windows, as side-view outlines [m, y]; y = 9 means the top centreline
 //   noz: jet nozzles [x, y, m, radius, length]
+import { stab, elev, rud, fix, air, lo } from './outline.js';
+import { pick } from './fleet/all.js';
 const D = Math.PI / 180, lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
-const stab = (...S) => ({ S, k: 'stab' }), elev = (...S) => ({ S, k: 'elev' }), rud = (...S) => ({ S, k: 'rud' }), fix = (...S) => ({ S, k: '' });
-const air = (rake, ...L) => ({ L, air: 1, rake }), lo = (...L) => ({ L });
 
 const SHAPE = {
   f16: { mark: 0, body: [[0, -.02, .02, .02], [.5, -.01, .145, .145], [1.2, .02, .29, .3], [2.2, .06, .42, .45], [3.2, .1, .5, .55], [4.2, .13, .56, .6], [5.4, .13, .64, .61, 2.2], [7, .12, .84, .6, 2.7], [9, .1, .93, .6, 3.1], [11, .06, .86, .59, 2.8], [12.4, .02, .64, .59, 2.2], [13.3, 0, .55, .55]],
@@ -148,6 +148,8 @@ const SHAPE = {
   a388: { nose: 'a380', nl: 9.4, tl: 25, H: 24.09, fe: 1.6, ss: 15.18, wing: { k: .37, ct: 3.9 } },
 };
 
+Object.assign(SHAPE, pick('sh'));
+
 // Nose and tail profiles for tube fuselages: [share of the length, top, bottom, half width], as shares of the half height and half width
 const NOSE = {
   b7: [[0, -.3, -.3, 0], [.03, -.13, -.5, .2], [.12, .07, -.71, .42], [.25, .24, -.86, .63], [.35, .38, -.92, .74], [.5, .72, -.97, .86], [.68, .91, -1, .95], [1, 1, -1, 1]],
@@ -163,7 +165,7 @@ const TAIL = [[0, 1, -1, 1], [.25, 1, -.84, .96], [.5, .97, -.44, .8], [.75, .89
 
 function tube(s, o) {
   const hw = s.w / 2, hh = s.h / 2, sec = ([m, t, b, w], n = 2) => [m, (t + b) / 2 * hh, Math.max(.03, w * hw), Math.max(.03, (t - b) / 2 * hh), n], n = o.sq || 2, N = NOSE[o.nose], k = o.up || 0;
-  return [...N.map(([u, ...q]) => sec([u * o.nl, ...q], u > .5 ? n : 2)), ...TAIL.map((q, i) => { const a = q.map((v, j) => lerp(v, RAMP[i][j], k)); a[0] = s.L - o.tl * (1 - a[0]); return sec(a, i < 3 ? n : 2); })];
+  return [...N.map(([u, ...q]) => sec([u * o.nl, ...q], u > .5 ? n : 2)), ...TAIL.map((q, i) => { const a = q.map((v, j) => lerp(v, RAMP[i][j], k)); a[0] = (o.fl || s.L) - o.tl * (1 - a[0]); return sec(a, i < 3 ? n : 2); })];
 }
 // Swept wing with a straight inner trailing edge, sized to the published area and span and placed on the centre of gravity
 function sweptWing(s, o, w, cg) {

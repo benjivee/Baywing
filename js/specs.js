@@ -2,10 +2,11 @@
 // Figures that the game flies with stay in fleet.js. This file only adds what a pilot would read on the aircraft's card.
 import { KT, FT, G, isa, maxDry, waveCD } from './physics.js';
 import { indK } from './aero.js';
+import { GROUPS, NEW, having, pick } from './fleet/all.js';
 
-export const COUNTRY = { us: 'United States', uk: 'United Kingdom', de: 'Germany', ru: 'Russia', su: 'Soviet Union', fr: 'France', eu: 'Europe', cn: 'China', jp: 'Japan', se: 'Sweden', ca: 'Canada', ch: 'Switzerland', at: 'Austria', br: 'Brazil', ua: 'Ukraine', fruk: 'France and United Kingdom' };
+export const COUNTRY = { us: 'United States', uk: 'United Kingdom', de: 'Germany', ru: 'Russia', su: 'Soviet Union', fr: 'France', eu: 'Europe', cn: 'China', jp: 'Japan', se: 'Sweden', ca: 'Canada', ch: 'Switzerland', at: 'Austria', br: 'Brazil', ua: 'Ukraine', fruk: 'France and United Kingdom', cz: 'Czechoslovakia', it: 'Italy', in: 'India', kr: 'South Korea', pkcn: 'Pakistan and China', nl: 'Netherlands', frde: 'France and Germany' };
 // Classes used by the filter in the aircraft browser
-export const CLASS = { fighter: 'Fighters', attack: 'Attack', bomber: 'Bombers', recon: 'Reconnaissance and patrol', transport: 'Transports', airliner: 'Airliners', biz: 'Business jets', light: 'Light aircraft', research: 'Research and experimental', vtol: 'Vertical takeoff' };
+export const CLASS = { fighter: 'Fighters', attack: 'Attack', bomber: 'Bombers', recon: 'Reconnaissance and patrol', transport: 'Transports', airliner: 'Airliners', biz: 'Business jets', light: 'Light aircraft', trainer: 'Trainers and aerobatic aircraft', research: 'Research and experimental', vtol: 'Vertical takeoff' };
 // id: [country, class, what it is, first flight, crew, engine]
 const D = {
   c172: ['us', 'light', 'Light touring aircraft', 1955, 1, 'Lycoming IO-360 piston'], c152: ['us', 'light', 'Two-seat trainer', 1977, 1, 'Lycoming O-235 piston'], pa28: ['us', 'light', 'Light touring aircraft', 1960, 1, 'Lycoming O-360 piston'], be35: ['us', 'light', 'Fast touring aircraft', 1945, 1, 'Continental IO-520 piston'], sr22: ['us', 'light', 'Composite touring aircraft', 2000, 1, 'Continental IO-550 piston'],
@@ -22,8 +23,9 @@ const D = {
   sr71: ['us', 'recon', 'Strategic reconnaissance aircraft', 1964, 2, 'P&W J58 turbojet with afterburner'], u2: ['us', 'recon', 'High-altitude reconnaissance aircraft', 1955, 1, 'GE F118 turbofan'], e3: ['us', 'recon', 'Airborne early warning', 1972, 4, 'P&W TF33 turbofan'], e2: ['us', 'recon', 'Carrier early warning', 1960, 5, 'Allison T56 turboprop'], p8: ['us', 'recon', 'Maritime patrol aircraft', 2009, 9, 'CFM56-7B turbofan'], v22: ['us', 'vtol', 'Tiltrotor transport', 1989, 4, 'Rolls-Royce AE 1107C turboshaft'], v280: ['us', 'vtol', 'Tiltrotor transport', 2017, 4, 'GE T64 turboshaft'], be200: ['ru', 'transport', 'Amphibian water bomber', 1998, 2, 'Progress D-436TP turbofan'], cl415: ['ca', 'transport', 'Amphibian water bomber', 1993, 2, 'P&W Canada PW123 turboprop'], do31: ['de', 'vtol', 'Vertical takeoff transport', 1967, 2, 'Pegasus and RB162 lift engines'],
   x15: ['us', 'research', 'Hypersonic rocket plane', 1959, 1, 'Reaction Motors XLR99 rocket'], x1: ['us', 'research', 'Supersonic rocket plane', 1946, 1, 'Reaction Motors XLR11 rocket'], x47b: ['us', 'research', 'Unmanned combat aircraft', 2011, 0, 'P&W F100-220U turbofan'], x37b: ['us', 'research', 'Unmanned spaceplane', 2006, 0, 'None for the glide home'], x59: ['us', 'research', 'Quiet supersonic demonstrator', 2025, 1, 'GE F414 turbofan with afterburner'], xb70: ['us', 'research', 'Supersonic bomber prototype', 1964, 2, 'GE YJ93 turbojet with afterburner'], x43: ['us', 'research', 'Unmanned scramjet', 2001, 0, 'Hydrogen scramjet'], prot: ['us', 'research', 'High-altitude research aircraft', 1998, 2, 'Williams FJ44-2 turbofan'], ovt: ['us', 'research', 'Supersonic airliner project', 0, 2, 'Boom Symphony turbofan'], joby: ['us', 'vtol', 'Electric air taxi', 2017, 1, 'Electric motors'],
 };
+Object.assign(D, pick('d'));
 // Aircraft that fly from a carrier: a hook and folding or short wings, or a vertical landing
-export const CARRIER = new Set(['f18', 'f14', 'f35', 'raf', 'a6m', 'a1', 'av8b', 'e2', 'x47b', 'v22', 'v280']);
+export const CARRIER = new Set(['f18', 'f14', 'f35', 'raf', 'a6m', 'a1', 'av8b', 'e2', 'x47b', 'v22', 'v280', ...having('nav')]);
 export const specOf = id => { const d = D[id]; return { country: d[0], cls: d[1], type: d[2], year: d[3], crew: d[4], engine: d[5], carrier: CARRIER.has(id) }; };
 
 // Figures worked out from the same formulas the aircraft flies by. Weight: empty, usual payload and half fuel.
@@ -37,6 +39,7 @@ export function figures(s) {
 }
 // The company whose name each aircraft is known by
 const MAKER = { Airbus: 'a223 a320 a21x a333 a339 a359 a35k a388 a400 a332f', Boeing: 'b738 b38m b744 b748 b77w b779 b789 f18 b52 c17 b76f b77f b17 e3 p8 x37b', 'Aérospatiale and BAC': 'conc', Cessna: 'c172 c152 cj4 cx', Piper: 'pa28 pa18', Beechcraft: 'be35', Cirrus: 'sr22', Diamond: 'da40', 'De Havilland Canada': 'dhc2', 'De Havilland': 'moss', Pilatus: 'pc6 pc24', Maule: 'm7', Bombardier: 'g75', Gulfstream: 'g650 g700', Dassault: 'f7x raf m2000', Embraer: 'e55p', Honda: 'hdjt', Learjet: 'lj75', 'General Dynamics': 'f16 f111', 'McDonnell Douglas': 'f15 av8b', 'Lockheed and Lockheed Martin': 'f22 f35 c130 c5 sr71 u2 x59', Grumman: 'f14 e2', Eurofighter: 'ef2k', Saab: 'gripen', Sukhoi: 'su57 su35 su25', Mikoyan: 'mig29 mig31', Chengdu: 'j20', 'Northrop Grumman': 'b2 b21 x47b', Rockwell: 'b1b', 'Fairchild Republic': 'a10', Panavia: 'tor', Douglas: 'a1 dc3', Antonov: 'a124 a225', Short: 'c23', Supermarine: 'spit', 'North American': 'p51 x15 xb70', Messerschmitt: 'bf109', Mitsubishi: 'a6m', 'Focke-Wulf': 'fw190', Hawker: 'hurri', Avro: 'lanc', Bell: 'v22 v280 x1', Beriev: 'be200', Canadair: 'cl415', Dornier: 'do31', NASA: 'x43', 'Scaled Composites': 'prot', Boom: 'ovt', Joby: 'joby' };
+for (const id in NEW) MAKER[NEW[id].mk] = MAKER[NEW[id].mk] ? MAKER[NEW[id].mk] + ' ' + id : id;
 const madeBy = {}; for (const [m, l] of Object.entries(MAKER)) for (const id of l.split(' ')) madeBy[id] = m;
 export const makerOf = id => madeBy[id], MAKERS = Object.keys(MAKER).sort((a, b) => a.localeCompare(b));
 // The groups in the hangar. An aircraft can be in more than one: a Spitfire is a fighter, an interceptor and has a propeller

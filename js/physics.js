@@ -35,16 +35,16 @@ export function powerLeft(e, at) { const c = isa(e.crit || 0).sigma, r = at.sigm
 // Full thrust without afterburner, all engines, in newtons. V is true airspeed.
 export function maxDry(e, at, M, V = M * at.a) {
   switch (e.type) {
-    case 'prop': { const k = powerLeft(e, at), P = e.power * k * e.eta * (e.vt ? 1 - .2 * (1 - smooth(.4 * e.vt, .9 * e.vt, V)) : 1) * (1 - .7 * smooth(.68, .9, M)), T0 = e.static * Math.pow(k * k * at.sigma, 1 / 3), V0 = P / Math.max(1, T0); return e.n * P / Math.cbrt(V * V * V + V0 * V0 * V0 + .01) * (e.fade ? 1 + (e.fade[2] - 1) * smooth(e.fade[0], e.fade[1], V) : 1); } // power-limited at speed, momentum-limited when slow. Blades lose bite in a slow climb and when their tips go supersonic
+    case 'prop': { const k = powerLeft(e, at), P = e.power * k * e.eta * (e.vt ? 1 - (e.bite ?? .2) * (1 - smooth(.4 * e.vt, .9 * e.vt, V)) : 1) * (1 - .7 * smooth(.68, .9, M)), T0 = e.static * Math.pow(k * k * at.sigma, 1 / 3), V0 = P / Math.max(1, T0); return e.n * P / Math.cbrt(V * V * V + V0 * V0 * V0 + .01) * (e.fade ? 1 + (e.fade[2] - 1) * smooth(e.fade[0], e.fade[1], V) : 1); } // power-limited at speed, momentum-limited when slow. Blades lose bite in a slow climb and when their tips go supersonic
     case 'rocket': return e.n * e.mil;
     case 'scram': return e.n * e.mil * smooth(4, 6, M) * Math.max(0, 1 - Math.max(0, M - e.Mx) * 1.2) * Math.min(1.5, at.sigma / .0126);
   }
   const mid = e.mid ? 1 + (e.mid - 1) * smooth(.12, .3, M) * smooth(.5, .85, at.sigma) : 1; // thrust in a low climb, matched to the published climb rate
   const hot = mid * (1 - .22 * smooth(.3, 1, M) * smooth(.45, .95, at.sigma)); // thick warm air at speed heats the engine to its limit
   if (e.bypass === 'high') return e.n * e.mil * mid * Math.pow(at.sigma, e.lap || .85) * Math.max(.3, 1 - .72 * M + .36 * M * M);
-  if (!e.Mx) return e.n * e.mil * hot * Math.pow(at.sigma, .72) * Math.min(1.55, 1 - .15 * M + .38 * M * M) * (M > 1.5 ? Math.max(.2, 1 - (M - 1.5) * .75) : 1);
+  if (!e.Mx) return e.n * e.mil * hot * Math.pow(at.sigma, e.lap || .72) * Math.min(1.55, 1 - .15 * M + .38 * M * M) * (M > 1.5 ? Math.max(.2, 1 - (M - 1.5) * .75) : 1);
   const r = M < .9 ? 1 - .15 * M + .38 * M * M : M < e.Mx ? 1.173 + (e.rMx - 1.173) * (M - .9) / (e.Mx - .9) : e.rMx * Math.max(.05, 1 - (M - e.Mx) * 3); // intake matched to its design Mach number
-  return e.n * e.mil * hot * Math.pow(at.sigma, .72) * r * (e.hi ? 1 + (e.hi - 1) * smooth(.75 * e.Mx, .98 * e.Mx, M) : 1); // hi: extra intake thrust near top speed, see TOP in fleet.js
+  return e.n * e.mil * hot * Math.pow(at.sigma, e.lap || .72) * r * (e.hi ? 1 + (e.hi - 1) * smooth(.75 * e.Mx, .98 * e.Mx, M) : 1); // hi: extra intake thrust near top speed, see TOP in fleet.js
 }
 
 const heavyRot = s => (s.kind === 'airliner' ? 9 : 14) * DEG;
@@ -164,7 +164,7 @@ export class Flight {
     }
     if (a.at) {
       const err = a.spd - this.ias, acc = (this.ias - (this.lastIas ?? this.ias)) / dt; this.lastIas = this.ias; this.accF = (this.accF || 0) + (acc - (this.accF || 0)) * Math.min(1, dt * 1.5);
-      if (a.flare && this.ra < 9) this.in.throttle = Math.max(0, this.in.throttle - dt * .25);
+      if (a.flare && this.ra < (this.vRef < 40 ? .6 : 9)) this.in.throttle = Math.max(0, this.in.throttle - dt * .25);
       else { const want = clamp(err * .12, -1.2, 1.2); this.in.throttle = clamp(this.in.throttle + clamp((want - this.accF) * .09, -.16, .16) * dt * (this.s.eng.ab ? .7 : 1), 0, this.s.eng.ab ? .85 : 1); }
     } else this.lastIas = null;
     if (this.s.airbus && this.alpha > 12.5 * DEG && this.ra > 30 && !this.onGround) { if (!this.afloor) this.events.push('afloor'); this.afloor = true; this.in.throttle = 1; } else if (this.alpha < 9 * DEG) this.afloor = false;
@@ -244,6 +244,7 @@ export class Flight {
       let pc = i.roll * L.p * Math.min(1, .35 + this.qbar / (s.kind === 'light' ? 1700 : 9000));
       if (ap && this.apBank !== null) pc = clamp((this.apBank - this.phi) * (s.kind === 'airliner' ? .8 : 1.6), -L.p * .5, L.p * .5);
       else if (L.bank < 2) { const soft = 33 * DEG; if (Math.abs(i.roll) < .03 && Math.abs(this.phi) > soft) pc = -Math.sign(this.phi) * (Math.abs(this.phi) - soft) * .6; pc = clamp(pc, (-L.bank - this.phi) * 1.2, (L.bank - this.phi) * 1.2); }
+      if (!ap && this.vRef < 40 && Math.abs(i.roll) < .03) pc = clamp(-this.phi * 1.2, -.06, .06); // the first aeroplanes had no stability of their own: hands off, the help keeps the wings level
       if (want && !this.aimKeys.roll) pc = clamp(want.roll * (s.kind === 'airliner' ? .9 : 2.6), Math.max(-L.p, L.bank < 2 ? (-L.bank - this.phi) * 1.2 : -9), Math.min(L.p, L.bank < 2 ? (L.bank - this.phi) * 1.2 : 9));
       if (s.kind === 'fighter') pc *= clamp(1.25 - this.alpha / (40 * DEG), .25, 1);
       const lost = this.body.sys.on, tl = s.law === 'fbw' ? .4 : .15; if (lost && this.air > .6) this.pI = clamp((this.pI || 0) + (pc - p) * dt * .8, -tl, tl); else this.pI = 0; // trims out what a hurt wing does, as far as it can. The rest is up to the pilot.
@@ -332,7 +333,7 @@ export class Flight {
     const hc = s.c / (2 * V), hbb = s.b / (2 * V), deep = smooth(as, as + .35, Math.abs(al)), eff = (1 - .45 * sep) * sc.ce, ea = (1 - .72 * out) * sc.ce * dg.ail, te = eff * this.wash() * dg.elev, tr = eff * this.wash() * dg.rud, fin = (1 - (jet ? .3 : .55) * deep) * dg.fin, damp = Math.max(0, fin), early = s.habit.warn * .1, Clb = this.Clb = clamp(A.Clb + A.ClbCL * cl, -.3, .05);
     const sh = this.buffet = Math.max(sc.buf, s.spoilerCL || s.brake?.surf ? 0 : .07 * this.spoilerPos * Math.min(1, this.qbar / 12000) * (this.onGround ? 0 : 1), .32 * smooth(.92 - early, 1.02, Math.abs(al) / as) * Math.min(1, this.qbar / 5000) * (this.onGround ? 0 : 1)), jig = sh * (Math.sin(this.t * 37) + Math.sin(this.t * 53.7 + 1));
     // Propeller: torque rolls the aircraft, the spiral slipstream and the harder-biting downgoing blade swing the nose left, and the disc is a gyroscope
-    let pR = 0, pY = 0, pP = 0; if (s.eng.torque && s.eng.om) { const f = Math.max(0, T) * s.eng.dia, on = this.eng[0].dead ? 0 : 1; pR = -on * s.eng.power * Math.pow(clamp((this.eng[0].n1 - 21) / 79, 0, 1), 1.8) * Math.min(1, this.at.sigma * 1.3) / s.eng.om * (this.onGround ? .3 : .8); pY = -f * (.035 * Math.max(0, 1 - V / 90) + .12 * Math.sin(al) * (this.onGround ? .4 : 1)); const H = s.eng.gyro * clamp(this.eng[0].n1 / 100, 0, 1); pP = -r * H; pY += q * H; }
+    let pR = 0, pY = 0, pP = 0; if (s.eng.torque && s.eng.om) { const f = Math.max(0, T) * s.eng.dia, on = this.eng[0].dead ? 0 : 1; pR = -on * s.eng.torque * s.eng.power * Math.pow(clamp((this.eng[0].n1 - 21) / 79, 0, 1), 1.8) * Math.min(1, this.at.sigma * 1.3) / s.eng.om * (this.onGround ? .3 : .8); pY = -f * s.eng.torque * (.035 * Math.max(0, 1 - V / 90) + .12 * Math.sin(al) * (this.onGround ? .4 : 1)); const H = s.eng.gyro * clamp(this.eng[0].n1 / 100, 0, 1); pP = -r * H; pY += q * H; }
     const tab = s.eng.torque && s.eng.om ? s.rig : null; if (tab) { pR += tab.r * qS; pY += tab.y * qS; } // fixed tabs, bent on the ground so that the aircraft flies straight in a normal cruise
     const tip = sy.on && !this.onGround ? (sy.tip || 0) * this.nzF * .7 : 0; pR += tip; // one wing heavier with fuel than the other
     this.mR = pR - tip * .5; this.mY = pY + yawT * .9;

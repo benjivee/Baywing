@@ -3,6 +3,7 @@ import { rowOf } from './airframe.js';
 import * as T from 'three';
 import { ARMS, GUNS } from './arms.js';
 import { FLEET } from './fleet.js';
+import { pick } from './fleet/all.js';
 import { Kit, propMat } from './props.js';
 import { equip, TANKS } from './equip.js';
 import { BAYS, BayLoad, Missiles, packBays } from './bays.js';
@@ -15,8 +16,9 @@ const BOMBS = {
   spit: [['GP 500 lb', 1, 227, 1]], p51: [['AN-M65', 2, 454, 1]], bf109: [['SC 50', 4, 50, 2]], fw190: [['SC 500', 1, 500, 1]], hurri: [['GP 500 lb', 2, 227, 1]], b17: [['AN-M30', 24, 45, 4], ['AN-M65', 6, 454, 1]], lanc: [['MC 1000 lb', 12, 454, 2], ['HC 4000 lb', 1, 1814, 1]], moss: [['HC 4000 lb', 1, 1814, 1]], x47b: [['GBU-39', 8, 113, 1]],
 };
 const ROCKETS = { f16: ['Hydra 70', 38], f18: ['Zuni', 8], av8b: ['Hydra 70', 38], f111: ['Hydra 70', 38], mig29: ['S-8', 40], su35: ['S-8', 40], m2000: ['SNEB', 36], hurri: ['RP-3', 8], spit: ['RP-3', 4] };
+Object.assign(BOMBS, pick('b2')); Object.assign(ROCKETS, pick('rk2'));
 // Weapons carried inside the aircraft, so nothing shows on the wings
-export const INSIDE = /^(f22|f35|su57|j20|b2|b21|b1b|b52|b17|lanc|moss|x47b)$/;
+export const INSIDE = new RegExp(`^(f22|f35|su57|j20|b2|b21|b1b|b52|b17|lanc|moss|x47b${Object.keys(pick('bay')).map(k => '|' + k).join('')})$`);
 // Ammunition belts. ap: change of armour penetration, dmg: change of damage, trace: share of shots that glow
 export const BELTS = { std: { name: 'Standard', ap: 1, dmg: 1, trace: 1, note: 'Mixed belt with tracers' }, tracer: { name: 'Tracer', ap: .8, dmg: .92, trace: 1.7, note: 'Bright tracers that are easy to aim with' }, ap: { name: 'Armour-piercing', ap: 1.8, dmg: .85, trace: .7, note: 'For tanks, bunkers and ships' }, stealth: { name: 'Stealth', ap: 1, dmg: 1, trace: 0, note: 'No tracers, so nobody sees where it comes from' } };
 export const RANGES = [200, 300, 400, 500, 600, 800, 900, 1000, 1200];
@@ -31,6 +33,7 @@ export function options(id) {
 }
 // Usual fuel in percent where 45 is too little: enough to take off, climb by hand to top speed (or to the normal cruise) and have a useful amount left (test/limits.test.mjs)
 const FUEL = { a10: 60, su25: 75, av8b: 60, spit: 60, bf109: 65, fw190: 60, hurri: 60, do31: 60, v22: 60, v280: 75, sr71: 65, xb70: 60, f16: 60, f18: 60, raf: 60, ef2k: 60, su57: 60, su35: 60, j20: 60, mig31: 60, x59: 60, tor: 70, f15: 75, f22: 75, f14: 75, f111: 75, gripen: 80, mig29: 80, m2000: 85 };
+Object.assign(FUEL, pick('fu'));
 export function defaults(id) {
   const a = ARMS[id], s = FLEET[id], c = { fuel: s.drop ? 100 : FUEL[id] || 45, paint: 0 }; if (!a) return c; Object.assign(c, { gun: 100, belt: 'std', conv: s.eng.type === 'prop' ? 400 : 900, fl: a.fl || 0, ch: equip(id).ch || 0, tk: 0, vert: false }); for (const k of KINDS) if (a[k]) c[k] = a[k][1]; return c;
 }

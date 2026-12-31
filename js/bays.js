@@ -1,5 +1,6 @@
 // Bomb bays: holes cut out of the skin with their doors, and how the bombs hang inside, for the aircraft that carry bombs inside the body.
 // Places are measured in metres from the nose and the centre line. Real aircraft without a bay have no entry and carry everything under the wings.
+import { pick } from './fleet/all.js';
 import * as T from 'three';
 import { V, clamp, stroke, frame, patch, cut, leaf, well, hinged, outSign, ram } from './mech.js';
 import { Kit, propMat } from './props.js';
@@ -23,6 +24,7 @@ export const BAYS = {
   lanc: { t: 2.6, ej: 0, b: [{ m: [3.2, 12.2], x: [-.78, .78], d: 1.0, lay: 1 }] },
   moss: { t: 1.8, ej: 0, max: () => 2, b: [{ m: [2.7, 5.75], x: [-.46, .46], d: .95, lay: 1 }] },
   p8: { t: 1.6, ej: 2, b: [{ m: [23.2, 26.6], x: [-.78, .78], d: 1.15 }] },
+  ...pick('bay'),
 };
 export const ejects = s => BAYS[s.id]?.ej ?? (s.eng.type === 'prop' ? 0 : 2.5);
 

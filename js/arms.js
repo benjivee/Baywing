@@ -1,3 +1,4 @@
+import { pick } from './fleet/all.js';
 // What each military aircraft carries. Loads are typical published fits, simplified for the game.
 // guns: [type, barrels, total rounds, where: n nose, w wings, spacing m]   ir, rd, ag: heat-seeking, radar and ground-attack missiles [name, count]
 // rk: rockets [name, count]   b: bombs [name, count, kg each, dropped per press]   fl: flares   tur: self-defence turrets
@@ -22,6 +23,7 @@ export const ARMS = {
   a6m: { guns: [['h20', 2, 200, 'w', 2.4], ['rifle', 2, 1360, 'n', .3]], b: ['Type 97', 2, 60, 1] }, fw190: { guns: [['h20', 4, 780, 'w', 1.9], ['mg13', 2, 950, 'n', .3]], b: ['SC 250', 1, 250, 1] }, hurri: { guns: [['rifle', 8, 2660, 'w', 2.4]], b: ['GP 250 lb', 2, 113, 1] },
   b17: { guns: [['hmg', 2, 730, 'n', .3]], b: ['AN-M64', 12, 227, 2], tur: 'hmg' }, lanc: { guns: [['rifle', 2, 2000, 'n', .3]], b: ['MC 500 lb', 14, 227, 2], tur: 'rifle' }, moss: { guns: [['h20', 4, 600, 'n', .5], ['rifle', 4, 2000, 'n', .4]], rk: ['RP-3', 8], b: ['MC 500 lb', 4, 227, 2] },
   x47b: { b: ['GBU-32', 2, 454, 1], fl: 30 }, p8: { ag: ['Harpoon', 4], fl: 60 },
+  ...pick('ar'),
 };
 // Who you meet, by the kind of aircraft you fly
 const WAR = ['bf109', 'fw190', 'a6m', 'spit', 'p51', 'hurri'], SLOW = ['su25', 'a10', 'av8b'], JET = ['mig29', 'su35', 'm2000', 'f16', 'f15', 'gripen', 'ef2k', 'raf', 'f18'];

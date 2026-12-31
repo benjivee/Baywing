@@ -17,6 +17,7 @@
 //   only the complete list of airports it may use   away  airports it may fly to but not start from
 //   hist the rule in words, shown to the player
 // home: recommended airports   notes: for the aircraft page   est: 1 when the distances are estimates and not published figures
+import { pick } from '../fleet/all.js';
 const W = t => t.split(' ');
 
 // Hubs where every slot is given out and light aircraft are in practice not accepted. A choice made for the game, not an official list
@@ -114,5 +115,6 @@ export const PROFILES = {
   x59: { to: 1500, ld: 1500, min: 2400, w: 45, est: 1, range: 1500, hist: 'Only the factory and the NASA test base.', only: W('KPMD KEDW'), home: W('KPMD KEDW'), why: { KPMD: 'Built here, and first flight in 2025', KEDW: 'NASA Armstrong flies it from here' } }, xb70: { to: 2300, sim: 3900, ld: 2700, min: 3000, w: 60, range: 6900, est: 1, hist: 'Only the airfields it really used.', only: W('KPMD KEDW KNFW KFFO'), home: W('KEDW KPMD'), why: { KPMD: 'Built here, and first flight in 1964', KEDW: 'Flight tests', KNFW: 'Shown at Carswell in 1966', KFFO: 'Last flight, to the museum, in 1969' } },
   x43: { ld: 0, w: 0, est: 1, hist: 'Only the base its carrier aircraft flew from.', only: ['KEDW'], home: ['KEDW'], notes: ['It has no landing gear. It is dropped over the Pacific and ends in the sea.'] }, prot: { to: 900, ld: 900, w: 23, est: 1, at: 'reg ga intl mil', home: W('KMHV'), notes: ['A research aircraft that has visited airfields on several continents. Its base is Mojave.'] },
   ovt: { to: 3000, ld: 2200, min: 2800, w: 45, big: 1, range: 7870, est: 1, home: W('KGSO KJFK EGLL KSFO RJTT'), hist: 'Planned for large international airports. It has not flown, so there is no real history.', notes: ['All figures are the maker\'s projections or estimates.'], at: 'hub intl' },
+  ...pick('ap'),
   joby: { to: 30, ld: 30, w: 15, vert: 1, est: 1, range: 160, at: 'reg ga intl hub mil', cc: W('US AE JP KR GB'), home: W('KOAR KEDW OMDB KJFK'), hist: 'Countries where it is tested or where services are planned.', notes: ['Takes off vertically, but the short range keeps it near one city.'] },
 };

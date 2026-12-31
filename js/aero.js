@@ -1,6 +1,7 @@
 // What makes each aircraft fly like itself. The tail volumes, damping, stall pattern and inertia are worked out
 // from the outline in shapes.js; roll rates and stall habits that are well documented come from the table below.
 import { shapeOf } from './shapes.js';
+import { pick } from './fleet/all.js';
 const D = Math.PI / 180, KT = .514444, G = 9.80665, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), smooth = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 
 // roll: best roll rate in degrees per second (published or commonly quoted, rounded).
@@ -15,6 +16,7 @@ const HABITS = {
   c130: { roll: 26 }, c17: { roll: 24 }, c5: { roll: 13 }, a400: { roll: 30 }, a124: { roll: 12 }, a225: { roll: 9 }, c23: { roll: 32 },
   spit: { roll: 105, rv: 175, k: 1.1, sharp: .8, drop: .5, warn: 1.8 }, p51: { roll: 95, rv: 260, sharp: 1.6, drop: 1.5, warn: .7 }, bf109: { roll: 85, rv: 200, k: 1.06, sharp: .9, drop: .5, slat: 1 }, a6m: { roll: 90, rv: 160, k: 1.25, sharp: .8, drop: .4 }, fw190: { roll: 160, rv: 225, k: .85, sharp: 1.9, drop: 2.2, warn: .5 }, hurri: { roll: 75, rv: 190, sharp: .7, drop: .5, warn: 1.4, carb: 1 }, dc3: { roll: 22, sharp: 1.2, drop: 1.1 }, b17: { roll: 18, sharp: .7, drop: .3 }, lanc: { roll: 18, sharp: .7, drop: .4 }, moss: { roll: 80, rv: 220, sharp: 1.2, drop: 1.2 },
   sr71: { roll: 45 }, u2: { roll: 16, sharp: 1.5, drop: 1.2, warn: .6 }, e3: { roll: 18 }, e2: { roll: 34 }, cl415: { roll: 25 }, be200: { roll: 25 },
+  ...pick('hb'),
 };
 
 // Area, arm and slope of the tail surfaces. Everything is measured from the centre of gravity.
@@ -48,10 +50,10 @@ export function characterise(s) {
     A.Clp = keep(-A.CLa / 12 * (1 + 3 * tr) / (1 + tr) * .82, A.Clp, .55, 1.5);
     const wy = r.wy ?? (kind === 'fighter' && s.eng.type !== 'prop' ? .1 : -.8); A.Clb = clamp(-(r.g[5] * .0115 + (wy > .5 ? .045 : wy < -.5 ? -.025 : 0)), -.14, .03); if (r.tail === 'n') A.Clb = -.02;
     // Heavy engines out on the wing make an aircraft slow to start and stop a roll
-    if (['pod', 'wprop', 'pair', 'tilt', 'joby'].includes(r.E?.[0])) { const m0 = s.mass.empty + s.mass.payload + .4 * s.mass.fuel, me = s.eng.type === 'prop' ? s.eng.power / 1000 * (r.electric ? .35 : .62) + 60 : s.eng.mil / (G * 5.4); s.I[0] = m0 * (s.b * .21 / 2) ** 2 + s.eng.y.reduce((a, y) => a + me * y * y, 0); s.I[2] = Math.max(s.I[2], s.I[0] * .55 + s.I[1] * .8); }
+    if (['pod', 'wprop', 'pair', 'tilt', 'joby'].includes(r.E?.[0]) || r.E?.[0] === 'set' && Math.max(...s.eng.y) > s.b * .1) { const m0 = s.mass.empty + s.mass.payload + .4 * s.mass.fuel, me = s.eng.type === 'prop' ? s.eng.power / 1000 * (r.electric ? .35 : .62) + 60 : s.eng.mil / (G * 5.4); s.I[0] = m0 * (s.b * .21 / 2) ** 2 + s.eng.y.reduce((a, y) => a + me * y * y, 0); s.I[2] = Math.max(s.I[2], s.I[0] * .55 + s.I[1] * .8); }
     if (h.roll) { s.limits.p = h.roll * D; }
     // Ailerons sized so that full stick gives the quoted roll rate at a typical fighting or cruising speed
-    if (h.k) A.K *= h.k; if (h.rv) s.stiff = .6125 * (h.rv * KT) ** 2;
+    if (h.el) A.Cde *= h.el; if (h.k) A.K *= h.k; if (h.rv) s.stiff = .6125 * (h.rv * KT) ** 2;
     const Vr = h.rv ? h.rv * KT : (s.eng.type === 'prop' ? Math.min(s.v.cruise, 200) : s.v.cruise) * KT, need = Math.abs(A.Clp) * s.limits.p * s.b / (2 * Vr) * 1.12; if (!r.vt) A.Cda = clamp(need, A.Cda * .3, A.Cda * 2.4);
   }
   A.ClbCL = -.22 * Math.sin(2 * sweep) * (jet ? .6 : .75); A.Cnda = -.18 * (big ? .5 : jet ? .35 : 1); // swept wings roll away from a sideslip; a lowered aileron drags its wing back
@@ -70,7 +72,7 @@ export function characterise(s) {
   // A propeller is a gyroscope: its spin turns a pitch into a yaw
   if (s.eng.type === 'prop' && s.eng.dia && !r?.vt) { const R = s.eng.dia / 2, m = 2.6 * s.eng.blades * R ** 2.2 + (s.eng.turbine ? 0 : 3), om = s.eng.dia > 3 ? 1450 / 60 * 2 * Math.PI * (s.eng.turbine ? .75 : 1) : 2500 / 60 * 2 * Math.PI; s.eng.gyro = m * R * R / 3 * om; s.eng.om = om;
     // The ground crew bends small fixed tabs until the aircraft flies straight, hands off, in an easy cruise
-    const V = s.v.climb * KT, qs = .6125 * V * V * s.S, CL = (s.mass.empty + s.mass.payload + .45 * s.mass.fuel) * G / qs, T = (A.CD0 + A.K * CL * CL) * qs; s.rig = { r: .8 * T * V / s.eng.eta / om / qs, y: T * s.eng.dia * (.035 * Math.max(0, 1 - V / 90) + .12 * Math.sin((CL - A.CL0) / A.CLa)) / qs }; }
+    const V = s.v.climb * KT, qs = .6125 * V * V * s.S, CL = (s.mass.empty + s.mass.payload + .45 * s.mass.fuel) * G / qs, T = (A.CD0 + A.K * CL * CL) * qs; s.rig = { r: .8 * s.eng.torque * T * V / s.eng.eta / om / qs, y: s.eng.torque * T * s.eng.dia * (.035 * Math.max(0, 1 - V / 90) + .12 * Math.sin((CL - A.CL0) / A.CLa)) / qs }; }
 }
 
 // Lift curve and drag that change with the speed of sound: a supersonic wing drags much more when it pulls

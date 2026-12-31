@@ -4,6 +4,7 @@
 import * as T from 'three';
 import { V, UP, clamp, smooth, stroke, frame, patch, cut, leaf, well, hinged, outSign, stay, ram, bar, box, join } from './mech.js';
 import { lathe } from './models.js';
+import { having, pick } from './fleet/all.js';
 const D = Math.PI / 180;
 
 // How each aircraft folds its gear. n: nose or tail leg, m: main legs, x: further main legs behind them (747, A380)
@@ -30,9 +31,10 @@ const GEAR = {
   sr71: { n: { d: 'f', w: N2 }, m: { d: 'i', dr: 'legdoor', w: [[-.62, 0], [0, 0], [.62, 0]], ww: .42, ss: 1.12 } }, u2: { n: { d: 'f', w: N2 }, m: { d: 'f' } }, e3: { m: { tilt: 6 } }, e2: { n: { d: 'a', w: N2 }, m: { d: 'f', tw: 90, dr: 'pair' } }, v22: { n: { d: 'a' }, m: { d: 'a', dr: 'pair' } }, v280: { n: { d: 'a' }, m: { d: 'a', dr: 'pair' } }, be200: { n: { d: 'f' }, m: { d: 'a', dr: 'side2' } }, cl415: { n: { d: 'f', w: N2 }, m: { d: 'f', dr: 'bare', out: 9, at: [-1.32, 1.3], to: [.16, 1, -.25], par: 1, sh: .34 } }, do31: { n: { d: 'a' }, m: { d: 'a', dr: 'pair' } },
   x15: { n: { d: 'a', w: N2, dr: 'side' } }, x1: { n: { d: 'a', dr: 'pair' }, m: { d: 'i', dr: 'legdoor' } }, x37b: { n: { d: 'f' }, m: { d: 'f', dr: 'side' } }, x59: { n: { d: 'a' }, m: { d: 'f', dr: 'side' } }, xb70: { n: { d: 'a', dr: 'pair' }, m: { d: 'a', w: FOUR, dr: 'pair' } }, prot: { n: { d: 'f' }, m: { d: 'f', frk: 1, dr: 'pair' } }, joby: { n: { d: 'f' }, m: { d: 'i', dr: 'legdoor' } },
 };
+Object.assign(GEAR, pick('gt'));
 // Fixed gear. spring: a sprung bar, oleo: strut under the wing, bungee: hinged tubes with rubber cord, spat: wheel covers
-const FIXED = { c172: { m: 'spring' }, c152: { m: 'spring' }, m7: { m: 'spring' }, sr22: { m: 'spring', spat: 1 }, da40: { m: 'spring', spat: 1 }, pa28: { m: 'oleo', spat: 1 }, pa18: { m: 'bungee' }, dhc2: { m: 'bungee', fat: 1 }, pc6: { m: 'bungee', fat: 1 } };
-const TAILFIX = new Set(['spit', 'bf109', 'hurri', 'dc3', 'lanc']);
+const FIXED = { c172: { m: 'spring' }, c152: { m: 'spring' }, m7: { m: 'spring' }, sr22: { m: 'spring', spat: 1 }, da40: { m: 'spring', spat: 1 }, pa28: { m: 'oleo', spat: 1 }, pa18: { m: 'bungee' }, dhc2: { m: 'bungee', fat: 1 }, pc6: { m: 'bungee', fat: 1 }, ...pick('fx') };
+const TAILFIX = new Set(['spit', 'bf109', 'hurri', 'dc3', 'lanc', ...having('tf')]);
 
 const wheelM = () => new T.MeshStandardMaterial({ vertexColors: true, roughness: .72, metalness: .12, envMapIntensity: .5 });
 const tint = (g, c) => { const n = g.attributes.position.count, a = new Float32Array(n * 3), k = new T.Color(c); for (let i = 0; i < n; i++) a.set([k.r, k.g, k.b], i * 3); g.setAttribute('color', new T.BufferAttribute(a, 3)); return g; };

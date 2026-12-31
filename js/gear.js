@@ -2,11 +2,12 @@
 // touch something, with their strength. All of it is worked out from data the aircraft already has: weight, balance, where the
 // wheels are, what it was built for and when.
 import { specOf, CARRIER } from './specs.js';
+import { having, pick } from './fleet/all.js';
 const G = 9.80665, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 // Legs that are a sprung bar of steel or composite, or rubber cord, in place of an oil and gas strut. They give the landing back.
-const SPRUNG = new Set(['c172', 'c152', 'pa18', 'da40', 'sr22', 'pc6']);
+const SPRUNG = new Set(['c172', 'c152', 'pa18', 'da40', 'sr22', 'pc6', ...having('spr')]);
 // Sink rate the gear is built to take again and again, in m/s. Civil rules ask for 10 ft/s, naval jets are built for about 24.
-const SINK = { c17: 4.6, c130: 3.6, a400: 3.6, pa18: 3.6, dhc2: 3.6, m7: 3.6, pc6: 3.8, c23: 3.4, a1: 5.5, a6m: 4.6, x15: 4.6, u2: 2.6, v22: 4.6, v280: 4.6, av8b: 4.3 };
+const SINK = { c17: 4.6, c130: 3.6, a400: 3.6, pa18: 3.6, dhc2: 3.6, m7: 3.6, pc6: 3.8, c23: 3.4, a1: 5.5, a6m: 4.6, x15: 4.6, u2: 2.6, v22: 4.6, v280: 4.6, av8b: 4.3, ...pick('sink') };
 
 // Force of the strut when pressed in by d metres: gas gets stiffer the more it is squeezed, then the strut hits its stop
 export const strut = (L, d) => L.k * d * (1 + 2.5 * (d / L.stroke) ** 2) + (d > L.stroke ? L.k * 14 * (d - L.stroke) : 0);

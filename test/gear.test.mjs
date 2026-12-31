@@ -6,7 +6,8 @@ const T = await import('three'), { FLEET } = await import('../js/fleet.js'), { F
 const dt = 1 / 120, G = 9.80665, KT = .514444, [n, of] = (process.argv[2] || '1/1').split('/').map(Number), only = process.argv[3]?.split(','), env = { height: () => 0, surface: () => 'runway', wind: () => [0, 0, 0], turb: 0 };
 let good = 0, bad = 0; const ok = (m, c, x = '') => { if (c) good++; else { bad++; console.log(`  FAIL ${m} ${x}`); } };
 // What the real aircraft have, written down apart from the tables of the game
-const NO_BRAKE = 'raf c130 c23 e2 v22 v280 joby cl415 do31 sr71 conc xb70 x1 x43 x59 ovt prot c172 c152 pa28 be35 sr22 da40 pa18 dhc2 pc6 m7 spit p51 bf109 a6m fw190 hurri moss dc3 b17 lanc'.split(' '), FIXED = 'c172 c152 pa28 sr22 da40 pa18 dhc2 pc6 m7'.split(' '), SURFACES = 'f22 f35 su57 su35 j20'.split(' ');
+import { NEW } from '../js/fleet/all.js';
+const NO_BRAKE = 'raf c130 c23 e2 v22 v280 joby cl415 do31 sr71 conc xb70 x1 x43 x59 ovt prot c172 c152 pa28 be35 sr22 da40 pa18 dhc2 pc6 m7 spit p51 bf109 a6m fw190 hurri moss dc3 b17 lanc'.split(' ').concat(Object.keys(NEW).filter(k => !NEW[k].br)), FIXED = 'c172 c152 pa28 sr22 da40 pa18 dhc2 pc6 m7'.split(' ').concat(Object.keys(NEW).filter(k => NEW[k].r.fix)), SURFACES = 'f22 f35 su57 su35 j20'.split(' ').concat(Object.keys(NEW).filter(k => NEW[k].br?.surf));
 const air = (id, v) => { const f = new Flight(FLEET[id], env, { assist: true, fuel: .5 }); f.gearDown = false; f.place({ x: 0, z: 0, y: 3000, hdg: 0, speed: v }); f.gearPos = 0; return f; };
 
 for (const id of Object.keys(FLEET).filter((_, i) => i % of === n - 1).filter(i => !only || only.includes(i))) {
