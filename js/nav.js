@@ -8,7 +8,7 @@ export const NAV = [
     ['training', 'Training', 'All exercises, from first lesson to emergencies', 'training']]],
   ['aircraft', 'Aircraft', 'Choose, inspect and prepare', [
     ['hangar', 'Aircraft Hangar', 'Walk around it and try its controls', 'hangar'],
-    ['select', 'Aircraft Selection', 'All 101 aircraft with search and filters', 'select'],
+    ['select', 'Aircraft Selection', 'All 200 aircraft with search and filters', 'select'],
     ['info', 'Aircraft Information', 'Every figure of the selected aircraft', 'info'],
     ['paint', 'Aircraft Customization', 'Paint schemes', 'paint'],
     ['config', 'Aircraft Configuration', 'Fuel, weapons and countermeasures', 'config']]],

@@ -63,10 +63,15 @@ export { GUNS };
 // Each entry is [name, paint row as in fleet.js]. The first is always the aircraft's own.
 const MIL = [['Forest and tan', 'sea'], ['Olive', 'olive'], ['Grey-green', 'gr'], ['Navy grey', 'navy'], ['Light grey', 'grey'], ['Night black', 'black'], ['Winter white', 'whitex'], ['Bare metal', 'bare'], ['High visibility orange', 'orange'], ['Desert', 'desert'], ['Forest', 'forest'], ['Arctic', 'arctic'], ['Night', 'night'], ['Splinter', 'splinter'], ['Aggressor', 'aggressor']];
 const LINES = ['Alcatra', 'Pacific Crown', 'Redwood', 'Sierra Air', 'Bluewater', 'Pacifica', 'Overture'];
+// The later types fly only for the airlines (all invented) that had them, by number in LIV: propeller and early jet lines of their time and region
+const NAMES = [...LINES, 'Meridian', 'Golden State', 'Transmeridian', 'Aeronord', 'Volga', 'Islander', 'British Crescent'], OPERATES = {
+  comet: [13, 7], b707: [9, 8, 13, 7], vc10: [13, 7], caravelle: [7, 10], viscount: [13, 10, 12], constellation: [9, 8, 7], tu144: [11], b727: [2, 9, 8, 3], l1011: [9, 8, 13], md11: [1, 9, 4], b752: [0, 9, 8, 13], md82: [3, 10, 8, 2], a346: [12, 7, 13], e190: [4, 10, 6], crj9: [5, 2, 0], atr72: [12, 7, 4], dash8: [4, 10, 12, 5], bae146: [8, 13, 10],
+};
 const GA = [['Teal and gold', '#0f5c53', '#e0b13c'], ['Blue and red', '#1d4f91', '#c23b2e'], ['Burgundy and sand', '#7a1f2b', '#c8a24a'], ['Yellow and black', '#1a1a1a', '#1a1a1a', '#f2b21c'], ['Red and cream', '#a3241c', '#ffffff', '#f0ede4'], ['Green and amber', '#16613c', '#d9a441'], ['Black and red', '#22272c', '#c4161c']];
 export function paints(id) {
   const r = rowOf(id), own = [['Factory finish', null]]; if (!r) return own; const p = r.paint || ['biz'], k = p[0];
   if (k === 'mil') { const mark = p[2]; return [...own, ...MIL.filter(m => m[1] !== p[1]).map(([n, c]) => [n, ['mil', c, mark]])]; }
+  if (OPERATES[id]) return [...own, ...OPERATES[id].filter(i => i !== p[1]).map(i => [NAMES[i], ['liv', i]])];
   if (k === 'liv') return [...own, ...LINES.map((n, i) => [n, ['liv', i]]).filter((_, i) => i !== p[1])]; if (k === 'ga') return [...own, ...GA.filter(g => g[1] !== p[1] || g[2] !== p[2]).map(([n, ...c]) => [n, ['ga', ...c]])];
   if (k === 'frt') return [...own, ['Teal and orange', ['frt', '#0d5c63', '#e4572e']], ['Brown and gold', ['frt', '#5b3420', '#f2b21c']], ['Gold and red', ['frt', '#d8a200', '#c4161c']]].filter((q, i) => !i || q[1][1] !== p[1]); return own;
 }

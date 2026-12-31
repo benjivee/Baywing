@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<!-- Looks at cockpits: seat.html?ids=f16,b738&w=620&h=380&per=3&yaw=0&pitch=0 . Run tools/look.mjs with PAGE=seat to save pictures -->
+<meta charset="utf-8"><title>Cockpit views</title><body style="margin:0;background:#3a4046">
+<script type="importmap">{"imports":{"three":"../vendor/three/three.module.min.js","three/addons/utils/":"../vendor/three/"}}</script>
+<script type="module">
+import * as T from 'three';
+import { FLEET } from '../js/fleet.js';
+import { Flight } from '../js/physics.js';
+import { Cockpit } from '../js/cockpit.js';
+const Q = new URLSearchParams(location.search), n = (k, d) => +(Q.get(k) ?? d), ids = Q.get('ids').split(','), W = n('w', 620), H = n('h', 380), per = n('per', 3), out = document.createElement('canvas'), g = out.getContext('2d'); out.width = W * per; out.height = H * Math.ceil(ids.length / per); g.font = '14px sans-serif'; document.body.append(out);
+const r = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(W, H, false); r.toneMapping = T.ACESFilmicToneMapping; r.setClearColor(0x9db8d0); await document.fonts?.ready;
+const sky = { sun: new T.Vector3(-.4, .7, -.3).normalize(), dir: new T.DirectionalLight(0xfff1de, 3.4), hemi: new T.HemisphereLight(0xcfe0f0, 0x6f6a5c, 1), night: 0 };
+ids.forEach((id, i) => { try { const s = FLEET[id], f = new Flight(s, { height: () => 0, surface: () => 'runway', wind: () => [0, 0, 0], turb: 0 }); f.place({ x: 0, z: 0, y: 900, hdg: .4, speed: (s.v.climb || 100) * .52 }); for (const e of f.eng) e.n1 = 85; f.derive?.(.01); const c = new Cockpit(s), look = { fov: n('fov', c.fov), aspect: W / H, pitch: c.eyePitch + n('pitch', 0), yaw: n('yaw', 0) }; for (let k = 0; k < 6; k++) c.update(f, .02, null, sky, look, new T.Quaternion(), true); r.render(c.scene, c.cam); g.drawImage(r.domElement, i % per * W, Math.floor(i / per) * H); } catch (e) { console.error(id, e.stack); } g.fillStyle = '#111'; g.fillText(id, i % per * W + 6, Math.floor(i / per) * H + 16); });
+window.sheet = out.toDataURL('image/jpeg', .88);
+</script>

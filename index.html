@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Contrail flight simulator</title>
-<meta name="claude:search" content="Contrail is a 3D flight simulator and air combat game that runs in the browser. Dogfight computer pilots, bomb ships and tanks, and dodge missiles over a fictional map, the Tarrow Isles, with War Thunder style mouse aim. Fly 101 aircraft: fighters, bombers, warbirds, airliners, private jets and rocket planes. Fly anywhere on the real Earth, and train in ten environments: countryside, winter, desert, mountains, jungle, coasts, islands, Arctic. Working cockpits, an autopilot with automatic landing, weather and time of day. Also called a plane game, flight sim or flying game.">
+<meta name="claude:search" content="Contrail is a 3D flight simulator and air combat game that runs in the browser. Dogfight computer pilots, bomb ships and tanks, and dodge missiles over a fictional map, the Tarrow Isles, with War Thunder style mouse aim. Fly 200 aircraft: fighters, bombers, warbirds, airliners, private jets and rocket planes. Fly anywhere on the real Earth, and train in ten environments: countryside, winter, desert, mountains, jungle, coasts, islands, Arctic. Working cockpits, an autopilot with automatic landing, weather and time of day. Also called a plane game, flight sim or flying game.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=B612+Mono&family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
@@ -25,7 +25,7 @@
       <div id="who"><button type="button" id="help1" class="plain">Keys</button></div>
     </header>
     <div id="sub" hidden><button type="button" id="back" class="plain"></button><nav id="crumbs" aria-label="Breadcrumb"></nav><nav id="pages" aria-label="Pages"></nav></div>
-    <div id="stage" title="Drag to look around, scroll to zoom"></div>
+    <div id="stage" title="Drag to look around, scroll to zoom"><p id="building" role="status" hidden></p></div>
 
     <section class="pane" id="p-home" aria-label="Main menu"></section>
 
@@ -45,8 +45,8 @@
     </section>
 
     <section class="pane wide" id="p-select" aria-labelledby="t-select" hidden>
-      <div class="head"><h2 id="t-select" data-title tabindex="-1"></h2><p id="found" role="status"></p><button type="button" id="f-clear" class="plain">Clear filters</button></div>
-      <div class="filters"><input id="find" type="search" placeholder="Search 101 aircraft" aria-label="Search all aircraft" autocomplete="off" spellcheck="false"><select id="f-maker" aria-label="Manufacturer"></select><select id="f-type" aria-label="Aircraft type"></select><select id="f-country" aria-label="Country"></select><select id="f-extra" aria-label="Equipment"><option value="">Any equipment</option><option value="armed">Armed</option><option value="unarmed">Unarmed</option><option value="carrier">Carrier capable</option><option value="vtol">Vertical takeoff</option><option value="sea">Lands on water</option></select><select id="f-sort" aria-label="Sort by"><option value="">Usual order</option><option value="name">Name</option><option value="year">First flight</option><option value="speed">Top speed</option><option value="weight">Weight</option></select></div>
+      <div class="head"><h2 id="t-select" data-title tabindex="-1"></h2><p id="found" role="status"></p><p id="avail"></p><button type="button" id="f-clear" class="plain">Clear filters</button></div>
+      <div class="filters"><input id="find" type="search" placeholder="Search 200 aircraft" aria-label="Search all aircraft" autocomplete="off" spellcheck="false"><select id="f-maker" aria-label="Manufacturer"></select><select id="f-type" aria-label="Aircraft type"></select><select id="f-country" aria-label="Country"></select><select id="f-period" aria-label="Period of history"></select><select id="f-extra" aria-label="Equipment"><option value="">Any equipment</option><option value="armed">Armed</option><option value="unarmed">Unarmed</option><option value="carrier">Carrier capable</option><option value="vtol">Vertical takeoff</option><option value="sea">Lands on water</option></select><select id="f-sort" aria-label="Sort by"><option value="">Usual order</option><option value="name">Name</option><option value="year">First flight</option><option value="speed">Top speed</option><option value="weight">Weight</option></select></div>
       <div id="cat" role="radiogroup" aria-label="Category"></div>
       <div class="grid" id="grid" role="radiogroup" aria-label="Aircraft"></div>
       <div class="foot"><p id="chosen" role="status"></p><button type="button" id="use">Use this aircraft</button></div>

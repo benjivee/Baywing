@@ -26,8 +26,9 @@ export const ARMS = {
   ...pick('ar'),
 };
 // Who you meet, by the kind of aircraft you fly
-const WAR = ['bf109', 'fw190', 'a6m', 'spit', 'p51', 'hurri'], SLOW = ['su25', 'a10', 'av8b'], JET = ['mig29', 'su35', 'm2000', 'f16', 'f15', 'gripen', 'ef2k', 'raf', 'f18'];
+const GREAT = ['camel', 'dr1'], WAR = ['bf109', 'fw190', 'a6m', 'spit', 'p51', 'hurri', 'p47', 'f4u', 'yak3', 'p38'], EARLY = ['mig15', 'f86', 'hunter', 'mig19', 'f100', 'tunnan', 'vampire', 'meteor', 'f9f'], COLD = ['mig21', 'f4', 'f104', 'miragef1', 'draken', 'f5', 'f8', 'mig23', 'lightning', 'viggen', 'su15', 'f106'], SLOW = ['su25', 'a10', 'av8b'], JET = ['mig29', 'su35', 'm2000', 'f16', 'f15', 'gripen', 'ef2k', 'raf', 'f18'];
 // rank: a chosen generation of opponents instead of the usual ones
-export const RANKS = { auto: 'Matched to your aircraft', war: 'Second World War', attack: 'Attack jets', jet: 'Fourth-generation fighters', new: 'Newest fighters' };
-const POOL = { war: WAR, attack: SLOW, jet: JET, new: ['f22', 'su57', 'j20', 'f35', 'ef2k', 'raf'] };
-export function rivals(s, rank) { const pool = POOL[rank] || (s.eng.type === 'prop' ? WAR : /^(a10|su25|av8b)$/.test(s.id) ? [...SLOW, 'mig29'] : JET), L = pool.filter(i => i !== s.id), red = L.slice().sort(() => Math.random() - .5).slice(0, 2), ally = L.find(i => !red.includes(i)); return { red, blue: s.kind === 'fighter' && pool.includes(s.id) ? s.id : ally, war: pool === WAR }; }
+export const RANKS = { auto: 'Matched to your aircraft', great: 'First World War', war: 'Second World War', early: 'First jet fighters', cold: 'Cold War jets', attack: 'Attack jets', jet: 'Fourth-generation fighters', new: 'Newest fighters' };
+const POOL = { great: GREAT, war: WAR, early: EARLY, cold: COLD, attack: SLOW, jet: JET, new: ['f22', 'su57', 'j20', 'f35', 'ef2k', 'raf'] };
+const TRAIN = /^(l39|t37|magister|hawk|alphajet)$/;
+export function rivals(s, rank) { const pool = POOL[rank] || (GREAT.includes(s.id) ? GREAT : /^(me262|he162)$/.test(s.id) || s.eng.type === 'prop' ? WAR : EARLY.includes(s.id) || TRAIN.test(s.id) ? EARLY : COLD.includes(s.id) || /^(a6|arrow|mig25)$/.test(s.id) ? COLD : /^(a10|su25|av8b)$/.test(s.id) ? [...SLOW, 'mig29'] : JET), L = pool.filter(i => i !== s.id), red = L.slice().sort(() => Math.random() - .5).slice(0, 2), ally = L.find(i => !red.includes(i)) || L[0]; return { red, blue: s.kind === 'fighter' && pool.includes(s.id) ? s.id : ally, war: pool === WAR || pool === GREAT }; }

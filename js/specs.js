@@ -42,7 +42,9 @@ const MAKER = { Airbus: 'a223 a320 a21x a333 a339 a359 a35k a388 a400 a332f', Bo
 for (const id in NEW) MAKER[NEW[id].mk] = MAKER[NEW[id].mk] ? MAKER[NEW[id].mk] + ' ' + id : id;
 const madeBy = {}; for (const [m, l] of Object.entries(MAKER)) for (const id of l.split(' ')) madeBy[id] = m;
 export const makerOf = id => madeBy[id], MAKERS = Object.keys(MAKER).sort((a, b) => a.localeCompare(b));
-// The groups in the hangar. An aircraft can be in more than one: a Spitfire is a fighter, an interceptor and has a propeller
-const inType = t => a => t.test(D[a.id][2]), cls = (...c) => a => c.includes(D[a.id][1]), TRAINER = new Set(['c152', 'c172', 'pa28', 'da40']);
-export const ROLES = { fighter: ['Fighters', cls('fighter')], interceptor: ['Interceptors', inType(/intercept/i)], attack: ['Attack Aircraft', cls('attack')], bomber: ['Bombers', cls('bomber')], trainer: ['Trainers', a => TRAINER.has(a.id)], prop: ['Propeller Aircraft', a => a.eng.type === 'prop'], transport: ['Transport Aircraft', cls('transport')], airliner: ['Airliners', cls('airliner')], biz: ['Business Jets', cls('biz')], special: ['Special and Experimental', cls('recon', 'vtol', 'research')] };
+// The groups in the hangar, one for each aircraft: js/fleet/all.js
+export const ROLES = Object.fromEntries(Object.entries(GROUPS).map(([k, [t, L]]) => { const S = new Set(L); return [k, [t, a => S.has(a.id)]]; }));
+export const isInterceptor = id => /intercept/i.test(D[id][2]);
+// Periods of history by the year of the first flight: [name, from, to]
+export const PERIODS = { pioneer: ['Pioneers and First World War', 1903, 1918], between: ['Between the wars', 1919, 1938], ww2: ['Second World War', 1939, 1945], jet: ['Early jet age', 1946, 1959], cold: ['Cold War', 1960, 1991], modern: ['Modern', 1992, 9999] };
 export const roleOf = a => Object.keys(ROLES).find(k => ROLES[k][1](a));

@@ -1,6 +1,6 @@
 # Contrail
 
-A flight simulator with air combat that runs in the browser. Fly 101 aircraft, and fight in 36 of them.
+A flight simulator with air combat that runs in the browser. Fly 200 aircraft, and fight in 36 of them.
 
 The main world is the **real Earth**: one continuous globe with real heights, coasts, roads, buildings and 45,592 airports, loaded while you fly (see below).
 
@@ -64,7 +64,7 @@ Then open http://localhost:8080, and choose **Live**. The relay can also run on 
 The game opens in a 3D hangar with the main menu beside the aircraft. Six sections hold everything, at most two steps deep:
 
 - **Fly**: Free Flight, Quick Flight (starts at once), Flight Challenges, Training
-- **Aircraft**: Hangar (walk round it and move its controls), Selection (all 101 with search, manufacturer, type, country and equipment filters, favourites and recently flown), Information, Customization (paint), Configuration (fuel, weapons, gun belts, chaff and flares, saved for each aircraft)
+- **Aircraft**: Hangar (walk round it and move its controls), Selection (all 200 with search, manufacturer, type, country and equipment filters, favourites and recently flown), Information, Customization (paint), Configuration (fuel, weapons, gun belts, chaff and flares, saved for each aircraft)
 - **World**: Global Map, Airport Selection, Military Airfields, Flight Planning, Saved Routes
 - **Missions**: Missions, Dogfights and Ground Attack over the Tarrow Isles, Combat Scenarios, Landing Challenges
 - **Career**: Pilot Profile, Statistics, Achievements, Flight Records, Career Progress. Counted from real flights of at least 20 seconds and kept in the browser
