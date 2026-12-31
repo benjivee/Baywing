@@ -1,6 +1,7 @@
 // The timetable of the simulated traffic: who flies where and when, all over the Earth. It is worked out and never stored: the same
 // date always gives the same flights, so an aircraft that was left behind is where it should be when the player comes back.
-// Airline routes and operators are real ones (OpenFlights, 2014), the times and flight numbers are not. Everything here is simulated.
+// Airline routes are real ones (OpenFlights, 2014), the times and flight numbers are not. No airline is named, because none of these
+// flights exists: an airline flight has only its number. Everything here is simulated.
 import { TYPES, perfOf } from './types.js';
 import { RAD, R0, wrap, near } from '../geo.js';
 import { known } from '../field.js';
@@ -23,7 +24,7 @@ const GA = { US: 1, CA: .6, GB: .7, DE: .7, FR: .7, CH: .7, AT: .5, NL: .5, BE: 
 export class Timetable {
   // air: the airports of the world. text: assets/earth/traffic.txt
   constructor(air, text) {
-    const [head, ids, lines, types, ...rows] = text.split('\n'); if (!/^Contrail traffic 1/.test(head)) throw new Error('traffic list'); this.air = air; this.head = head; this.ports = ids.split(' ').map(i => air.get(i)); this.lines = lines.split(';').map(l => { const [icao, name, call] = l.split('|'); return { icao, name, call: call || name }; }); this.kinds = types.split(' ').map(t => TYPES[t]); this.locals_ = new Map();
+    const [head, ids, lines, types, ...rows] = text.split('\n'); if (!/^Contrail traffic 1/.test(head)) throw new Error('traffic list'); this.air = air; this.head = head; this.ports = ids.split(' ').map(i => air.get(i)); this.lines = lines.split(';').map(l => { return { icao: l.split('|')[0] }; }); this.kinds = types.split(' ').map(t => TYPES[t]); this.locals_ = new Map();
     const V = this.ports.map(a => a ? vec(a.lat, a.lon) : [0, 0, 1]), r36 = s => parseInt(s, 36); let n = 0; for (const r of rows) for (let i = 0; i < r.length; i++) if (r.charCodeAt(i) === 32) n++; n += rows.length;
     const F = this.from = new Uint16Array(n), T = this.to = new Uint16Array(n), L = this.line = new Int16Array(n), C = this.code = new Uint8Array(n), N = this.n3 = new Float32Array(n * 3), M = this.m3 = new Float32Array(n * 3), D = this.len = new Float32Array(n), ty = this.ty = []; const dep = [], rt = [], u = [], pr = [], dur = []; let k = 0;
     rows.forEach((row, a) => { if (!row || !this.ports[a]) return; for (const q of row.split(' ')) {
@@ -38,7 +39,7 @@ export class Timetable {
   // One flight of departure number i on a day (counted from 1970)
   flight(i, day) {
     const k = this.rt[i], t = this.typeOf(i), l = this.line[k], L = l >= 0 ? this.lines[l] : null, num = L ? 7000 + floor(hash(i, 5) * 2900) : 10 + floor(hash(i, 5) * 980), from = this.ports[this.from[k]], to = this.ports[this.to[k]], w = NAMES[t.group] || 'Charter';
-    return { id: `s${i}.${day}`, i, day, sim: true, type: t, cls: t.cls, from, to, stops: [], dep: day * DAY + this.dep[i], dur: this.dur[i], u: this.u[i], len: this.len[k], call: L ? `${L.icao}${num}` : `${w} ${num}`, spoken: L ? `${L.call.toLowerCase().replace(/(^|[ -])\w/g, c => c.toUpperCase())} ${num}` : `${w} ${num}`, operator: L ? L.name : t.mil ? 'Military' : t.group === 'cargo' ? 'Cargo operator' : 'Private', heavy: t.wake === 'H' || t.wake === 'J', real: !!L };
+    return { id: `s${i}.${day}`, i, day, sim: true, type: t, cls: t.cls, from, to, stops: [], dep: day * DAY + this.dep[i], dur: this.dur[i], u: this.u[i], len: this.len[k], call: L ? `${num}` : `${w} ${num}`, spoken: L ? `Flight ${num}` : `${w} ${num}`, operator: L ? 'Airline' : t.mil ? 'Military' : t.group === 'cargo' ? 'Cargo operator' : 'Private', heavy: t.wake === 'H' || t.wake === 'J', real: !!L };
   }
   runs(i, day) { return hash(i, day, 9) < this.pr[i]; }
   // Every flight in the air (or a little before or after) at a time, in the whole world. fn(i, day, how far along 0 to 1). part: [from, to] of the list
