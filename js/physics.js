@@ -244,7 +244,7 @@ export class Flight {
       let pc = i.roll * L.p * Math.min(1, .35 + this.qbar / (s.kind === 'light' ? 1700 : 9000));
       if (ap && this.apBank !== null) pc = clamp((this.apBank - this.phi) * (s.kind === 'airliner' ? .8 : 1.6), -L.p * .5, L.p * .5);
       else if (L.bank < 2) { const soft = 33 * DEG; if (Math.abs(i.roll) < .03 && Math.abs(this.phi) > soft) pc = -Math.sign(this.phi) * (Math.abs(this.phi) - soft) * .6; pc = clamp(pc, (-L.bank - this.phi) * 1.2, (L.bank - this.phi) * 1.2); }
-      if (!ap && this.vRef < 40 && Math.abs(i.roll) < .03) pc = clamp(-this.phi * 1.2, -.06, .06); // the first aeroplanes had no stability of their own: hands off, the help keeps the wings level
+      if (!ap && this.vRef < 50 && Math.abs(i.roll) < .03 && Math.abs(this.phi) < 35 * DEG) pc = clamp(-this.phi * 1.2, -.06, .06); // the first aeroplanes had no stability of their own: hands off, the help keeps the wings level
       if (want && !this.aimKeys.roll) pc = clamp(want.roll * (s.kind === 'airliner' ? .9 : 2.6), Math.max(-L.p, L.bank < 2 ? (-L.bank - this.phi) * 1.2 : -9), Math.min(L.p, L.bank < 2 ? (L.bank - this.phi) * 1.2 : 9));
       if (s.kind === 'fighter') pc *= clamp(1.25 - this.alpha / (40 * DEG), .25, 1);
       const lost = this.body.sys.on, tl = s.law === 'fbw' ? .4 : .15; if (lost && this.air > .6) this.pI = clamp((this.pI || 0) + (pc - p) * dt * .8, -tl, tl); else this.pI = 0; // trims out what a hurt wing does, as far as it can. The rest is up to the pilot.

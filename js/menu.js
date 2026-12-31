@@ -22,7 +22,7 @@ import { SPOTS } from './hangar.js';
 import { describe } from './earth/compat.js';
 import { options, configOf, preset, presetsOf, PRESETS_, KIND_NAME, BELTS, RANGES, weights, paints, armsFor, tankBlocked } from './loadout.js';
 const $ = id => document.getElementById(id), n = (v, d = 0) => v.toLocaleString('en', { maximumFractionDigits: d, minimumFractionDigits: d }), clamp = (x, a, b) => Math.min(b, Math.max(a, x));
-const CAT = { ga: 'Propeller', biz: 'Business jets', air: 'Airliners', fgt: 'Fighters', bmb: 'Bombers and attack', crg: 'Cargo', his: 'Historical', spc: 'Special', exp: 'Experimental' };
+const CAT = { ga: 'Propeller aircraft', biz: 'Business jets', air: 'Airliners', fgt: 'Fighters', bmb: 'Bombers and attack', crg: 'Cargo aircraft', his: 'Historical aircraft', spc: 'Special aircraft', exp: 'Experimental aircraft' };
 const TOD = [[6, 'Sunrise'], [9, 'Morning'], [12.5, 'Midday'], [16, 'Afternoon'], ['golden', 'Golden hour'], [19, 'Sunset'], [22, 'Night']];
 const PLAY = ['world', 'battle', 'train'], EARTHLY = ['map', 'airport', 'route', 'spawn'];
 // The steps of a flight setup: [name, icon]. Which of them a flight has is decided in stepsOf

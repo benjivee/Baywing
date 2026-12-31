@@ -4,7 +4,7 @@ globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext:
 const T = await import('three'), { FLEET } = await import('../js/fleet.js'), { Flight, KT } = await import('../js/physics.js'), { buildAircraft } = await import('../js/airframe.js'), { ARMS } = await import('../js/arms.js'), { Rack, options, bombOf } = await import('../js/loadout.js'), { BAYS } = await import('../js/bays.js'), { Combat } = await import('../js/combat.js');
 let good = 0, bad = 0; const ok = (m, c, x = '') => { if (c) good++; else { bad++; console.log(`  FAIL ${m} ${x}`); } }, only = process.argv[2]?.split(','), dt = 1 / 60;
 // Aircraft whose real bombs hang inside, written down apart from the table of the game
-const INSIDE = 'f22 f35 su57 j20 x47b b2 b21 b1b b52 b17 lanc moss p8'.split(' '); ok('bays belong to the right aircraft', Object.keys(BAYS).sort().join() === [...INSIDE].sort().join());
+const INSIDE = 'f22 f35 su57 j20 x47b b2 b21 b1b b52 b17 lanc moss p8 tu95 tu160 vulcan f117 b29'.split(' '); ok('bays belong to the right aircraft', Object.keys(BAYS).sort().join() === [...INSIDE].sort().join());
 const env = { height: () => 0, surface: () => 'ground', wind: () => [0, 0, 0], turb: 0 }, world = { ...env, map: {}, data: { airports: {}, sites: [] } }, snd = any(), ids = Object.keys(ARMS).filter(id => options(id).w.b?.length && (!only || only.includes(id)));
 for (const id of ids) {
   const s = FLEET[id], ac = buildAircraft(id), bay = ac.bays; ok(`${id} has a bay only if the real one does`, !!bay === INSIDE.includes(id)); ok(`${id} light copy has no bay`, !buildAircraft(id, null, true).bays);
