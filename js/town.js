@@ -1,4 +1,5 @@
 // Towns: roads and streets that lie on the land, and the shapes that buildings are put together from.
+import { mirU, WET_GLSL } from './mirror.js';
 import * as T from 'three';
 import { WIDE_GLSL } from './gfx.js';
 const hash = v => { const s = Math.sin(v * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -9,9 +10,9 @@ export class Roads {
   constructor(world, v) {
     this.w = world; this.group = new T.Group(); world.group.add(this.group); this.cells = new Map(); const S = world.S, n = v.getUint32(0, true); let o = 4;
     for (let i = 0; i < n; i++) { const w = v.getUint16(o, true) / 10, c = v.getUint16(o + 2, true), P = []; o += 4; for (let k = 0; k < c; k++, o += 4) P.push([v.getUint16(o, true) / 65535 * S - S / 2, v.getUint16(o + 2, true) / 65535 * S - S / 2]); this.add(P, w, w === 9); }
-    const mat = (walk) => { const m = new T.MeshLambertMaterial({ color: 0xffffff, polygonOffset: true, polygonOffsetFactor: walk ? -1.5 : -2.5, polygonOffsetUnits: walk ? -10 : -18 }), u = world.u; m.onBeforeCompile = s => { Object.assign(s.uniforms, { uDet: u.uDet, uWet: u.uWet, uSnow: u.uSnow, uNight: u.uNight, uHor: u.uHor, uSunDir: u.uSunDir, uSunCol: u.uSunCol, tLit: u.tLit, uS: u.uS, tSurf: u.tSurf }, world.wide.u);
+    const mat = (walk) => { const m = new T.MeshLambertMaterial({ color: 0xffffff, polygonOffset: true, polygonOffsetFactor: walk ? -1.5 : -2.5, polygonOffsetUnits: walk ? -10 : -18 }), u = world.u; m.onBeforeCompile = s => { Object.assign(s.uniforms, { uDet: u.uDet, uWet: u.uWet, uSnow: u.uSnow, uNight: u.uNight, uHor: u.uHor, uSunDir: u.uSunDir, uSunCol: u.uSunCol, tLit: u.tLit, uS: u.uS, tSurf: u.tSurf, uTime: u.uTime, uZen: u.uZen }, mirU, world.wide.u);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 iR;varying vec4 vR;varying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvR=iR;vW=position;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vR;varying vec3 vW;uniform sampler2D uDet,tLit;uniform highp sampler2DArray tSurf;uniform float uWet,uSnow,uNight,uS;uniform vec3 uHor,uSunDir,uSunCol;vec3 glow;\n' + WIDE_GLSL).replace('#include <map_fragment>', `
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vR;varying vec3 vW;uniform sampler2D uDet,tLit;uniform highp sampler2DArray tSurf;uniform float uWet,uSnow,uNight,uS;uniform vec3 uHor,uSunDir,uSunCol,uZen;uniform float uTime;vec3 glow;\n' + WIDE_GLSL + WET_GLSL).replace('#include <map_fragment>', `
 float hw=abs(vR.z),s=abs(vR.x),d=distance(vW,cameraPosition),n1=texture2D(uDet,vW.xz/37.).r,n2=texture2D(uDet,vW.xz/5.3).r,px=fwidth(vR.x)*1.2+.01;bool town=vR.z>0.;float L=vR.w,ends=min(vR.y,L-vR.y);vec4 pv=mix(vec4(.5),texture(tSurf,vec3(vW.xz/2.3,5.)),exp(-d/60.));vec3 c;
 ${walk ? `c=mix(vec3(.27,.262,.245),vec3(.235,.23,.215),n1)*(.85+.3*n2);vec2 j=abs(fract(vR.xy/1.5)-.5)*1.5;c*=1.-.3*exp(-d/50.)*(1.-smoothstep(.02,.05,min(j.x,j.y)));if(!town){c=vec3(.21,.18,.13)*(.7+.6*n2);if(s>hw+.6+n1*2.2)discard;}else c*=1.-.5*smoothstep(.35,.0,abs(s-hw-.1));` : `c=mix(vec3(.066,.066,.068),vec3(.105,.103,.10),n1*.7+n2*.3);
 // Darker where tyres run, patched here and there, and painted lines that stop before a crossing
@@ -22,7 +23,7 @@ c*=1.+(pv.b-.5)*1.1;c*=1.-.45*uWet;c=mix(c,vec3(.66,.70,.76),uSnow*${walk ? '.85
 // Street lamps: a pool of light every 38 metres, on one side and then the other
 float k=vR.y/38.,sd=mod(floor(k),2.)*2.-1.;vec2 q=vec2((fract(k)-.5)*38.,vR.x-sd*hw);glow=town?uNight*c*vec3(1.,.70,.38)*(1.5*exp(-dot(q,q)/70.)+.03):vec3(0.);`)
         .replace('#include <aomap_fragment>', 'vec2 li=texture2D(tLit,vW.xz/uS+.5).rg;reflectedLight.directDiffuse*=wsh(vW,vec3(0.,1.,0.))*li.r;reflectedLight.indirectDiffuse*=li.g;')
-        .replace('#include <opaque_fragment>', '{vec3 V=normalize(cameraPosition-vW),H=normalize(V+uSunDir);float F=pow(1.-max(V.y,0.),5.);outgoingLight+=uHor*F*(.08+.5*uWet)+uSunCol*pow(max(H.y,0.),40.+80.*uWet)*(.01+.10*uWet)*step(0.,uSunDir.y);}outgoingLight+=glow;\n#include <opaque_fragment>'); };
+        .replace('#include <opaque_fragment>', '{vec3 V=normalize(cameraPosition-vW),H=normalize(V+uSunDir);float F=pow(1.-max(V.y,0.),5.);outgoingLight+=uHor*F*.08+uSunCol*pow(max(H.y,0.),40.)*.01*step(0.,uSunDir.y);}outgoingLight+=glow;outgoingLight=wetGround(outgoingLight,vW,vW.xz,puddle(vW.xz)' + (walk ? '*.45' : '') + ');\n#include <opaque_fragment>'); };
       m.customProgramCacheKey = () => 'road' + walk; return m; }; this.mat = [mat(true), mat(false)];
   }
   add(P, w, country) { const x = P[P.length >> 1], step = country ? 40 : 1e9; for (let i = 0; i < P.length - 1; i += country ? step : P.length - 1) { const q = P.slice(i, country ? i + step + 1 : undefined), m = q[q.length >> 1], k = Math.floor(m[0] / CELL) + '_' + Math.floor(m[1] / CELL); let c = this.cells.get(k); if (!c) this.cells.set(k, c = { x: (Math.floor(m[0] / CELL) + .5) * CELL, z: (Math.floor(m[1] / CELL) + .5) * CELL, list: [] }); c.list.push([q, w, country]); } void x; }

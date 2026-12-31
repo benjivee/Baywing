@@ -16,11 +16,12 @@ export class Smoke {
     this.n = n; this.i = 0; this.L = Array.from({ length: n }, () => ({ t: 1, l: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s: 1, g: 1, a: 1, r: 1, G: 1, b: 1, lit: 1, rot: 0, drag: 1, up: 0 })); this.bits = []; this.pv = new T.Vector3(); this.pp = new T.Vector3(); const g = this.geo = quad(); this.A = inst(g, 'iA', n, 4); this.B = inst(g, 'iB', n, 4); this.C = inst(g, 'iC', n, 3); g.instanceCount = 0;
     this.u = { uLit: { value: new T.Color(1, 1, 1) }, uSunW: { value: SUN }, tN: { value: noise() }, uNear: { value: 900 }, tFront: frontU.tFront, uFront: frontU.uFront }; this.order = [];
     this.me = new T.Mesh(g, new T.ShaderMaterial({ uniforms: this.u, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.OneFactor, blendDstAlpha: T.OneMinusSrcAlphaFactor,
-      vertexShader: `attribute vec4 iA,iB;attribute vec3 iC;uniform vec3 uSunW;uniform float uFront,uNear;varying vec2 p;varying vec4 c;varying vec3 q,L;varying float bk,vz;
-void main(){p=position.xy;c=iB;q=iC;float s=sin(iC.x),k=cos(iC.x);vec4 m=viewMatrix*vec4(iA.xyz,1.);vz=-m.z;if((vz<uNear)!=(uFront>0.)){gl_Position=vec4(0.,0.,2.,1.);return;}vec3 l=normalize((viewMatrix*vec4(uSunW,0.)).xyz);bk=max(dot(normalize(m.xyz),l),0.);L=vec3(k*l.x+s*l.y,-s*l.x+k*l.y,l.z);c.a*=smoothstep(iA.w*.3,iA.w*1.6+4.,-m.z);m.xy+=vec2(k*p.x-s*p.y,s*p.x+k*p.y)*iA.w;gl_Position=projectionMatrix*m;}`,
+      vertexShader: `attribute vec4 iA,iB;attribute vec3 iC;uniform vec3 uSunW;uniform float uFront,uNear;varying vec2 p;varying vec4 c;varying vec3 q,L;varying float bk,vz;varying vec3 pz;
+void main(){p=position.xy;c=iB;pz=vec3(projectionMatrix[2][2],projectionMatrix[3][2],clamp(iA.w*.4,.15,5.));q=iC;float s=sin(iC.x),k=cos(iC.x);vec4 m=viewMatrix*vec4(iA.xyz,1.);vz=-m.z;if((vz<uNear)!=(uFront>0.)){gl_Position=vec4(0.,0.,2.,1.);return;}vec3 l=normalize((viewMatrix*vec4(uSunW,0.)).xyz);bk=max(dot(normalize(m.xyz),l),0.);L=vec3(k*l.x+s*l.y,-s*l.x+k*l.y,l.z);c.a*=smoothstep(iA.w*.3,iA.w*1.6+4.,-m.z);m.xy+=vec2(k*p.x-s*p.y,s*p.x+k*p.y)*iA.w;gl_Position=projectionMatrix*m;}`,
       // Each puff is a ball of billows: noise eats into its edge as it ages, the sun lights one side, and fire cools from white to red to soot.
-      fragmentShader: `varying vec2 p;varying vec4 c;varying vec3 q,L;varying float bk,vz;uniform vec3 uLit;uniform sampler2D tN;uniform highp sampler2D tFront;uniform float uFront;
-void main(){float r=dot(p,p);if(r>1.)discard;if(uFront>0.&&gl_FragCoord.z>texelFetch(tFront,ivec2(gl_FragCoord.xy),0).r)discard;vec2 u=p*.23+q.xx*vec2(.37,.71);vec4 a0=texture2D(tN,u),a1=texture2D(tN,p*.52-q.xx*vec2(.53,.19)+q.z*.12);float d=a0.b*.62+a1.a*.38,e=1.-sqrt(r)-(1.-d)*(.58+(q.y<.5?.55:.26)*q.z);float a=smoothstep(-.02,.42,e)*c.a;if(a<.004)discard;
+      fragmentShader: `varying vec2 p;varying vec4 c;varying vec3 q,L;varying float bk,vz;varying vec3 pz;uniform vec3 uLit;uniform sampler2D tN;uniform highp sampler2D tFront;uniform float uFront;
+void main(){float r=dot(p,p);if(r>1.)discard;float so=1.;if(uFront>0.){float zf=texelFetch(tFront,ivec2(gl_FragCoord.xy),0).r;if(gl_FragCoord.z>zf)discard;so=clamp((pz.y/(zf*2.-1.+pz.x)-vz)/pz.z,0.,1.);} // fades where it meets the ground
+vec2 u=p*.23+q.xx*vec2(.37,.71);vec4 a0=texture2D(tN,u),a1=texture2D(tN,p*.52-q.xx*vec2(.53,.19)+q.z*.12);float d=a0.b*.62+a1.a*.38,e=1.-sqrt(r)-(1.-d)*(.58+(q.y<.5?.55:.26)*q.z);float a=smoothstep(-.02,.42,e)*c.a*so;if(a<.004)discard;
 if(q.y<.5){float lum=max(c.r,max(c.g,c.b)),h=clamp(e*1.9+d*.5-.18-q.z*.75,0.,1.);vec3 f=mix(vec3(.9,.16,.02),vec3(1.,.46,.10),smoothstep(.08,.45,h));f=mix(f,vec3(1.,.82,.5),smoothstep(.45,.95,h));f*=lum*(.12+1.25*h*h);float soot=smoothstep(.30,.02,h);gl_FragColor=vec4(mix(f,vec3(.02),soot*.8)*a,a*mix(.35,.9,soot));return;}
 vec3 n=normalize(vec3(p*1.05+(a0.rg-.5)*1.5+(a1.rg-.5)*.7,sqrt(1.-r)*.9+.12));float w=dot(n,L)*.5+.5,oc=.55+.6*d;vec3 col=c.rgb*uLit*(.42+.98*w*w)*oc;col*=1.+pow(bk,8.)*1.6*(1.-smoothstep(0.,.5,a));gl_FragColor=vec4(col*a,a);}` })); this.me.frustumCulled = false; this.me.renderOrder = 29; this.me.layers.enable(FRONT); scene.add(this.me); // far smoke is drawn with the scene and takes its haze. Near smoke is drawn late, or it would take the haze of whatever lies behind it
   }
@@ -49,7 +50,10 @@ export class Tracers {
 }
 
 // A fuel and shrapnel explosion. s: size, 1 for a small aircraft. vel: speed carried on by the fireball. where: 'air', 'ground' or 'water'
+// Told about every explosion: cars nearby are thrown about, people run (street.js)
+export const boomed = { f: null };
 export function explode(S, p, s, vel, where, d = 0) {
+  boomed.f?.(p, s, where);
   const n = d > 9000 ? .4 : 1, r = (a, b) => a + Math.random() * (b - a), v = S.pv2 ||= new T.Vector3(), q = S.pp2 ||= new T.Vector3(), k = Math.sqrt(s), cx = vel ? vel.x : 0, cy = vel ? vel.y : 0, cz = vel ? vel.z : 0, ball = () => { const a = r(0, 6.283), u = r(-1, 1), w = Math.sqrt(1 - u * u); return v.set(Math.cos(a) * w, u, Math.sin(a) * w); };
   if (where === 'water') { // a white column, a skirt of spray and falling drops
     for (let i = 0; i < 20 * n; i++) { q.set(p.x + r(-2, 2) * s, 1, p.z + r(-2, 2) * s); S.add(q, v.set(r(-3, 3) * s, r(14, 40) * k, r(-3, 3) * s), 2.2 * s, r(1.8, 3.4), [.86, .92, .95], 2.4, .8, 1, .9, -11); }

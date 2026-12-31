@@ -6,7 +6,7 @@ import { setMagvar } from '../instruments.js';
 import { KT, FT, DEG, isa, wrapPi } from '../physics.js';
 import { alt, spd, U } from '../units.js';
 import { ownWeather, weatherOf, climate } from '../conditions.js';
-import { Leg, near, mercX, mercY, RAD, place, wrap } from './geo.js';
+import { goldenAt, Leg, near, mercX, mercY, RAD, place, wrap } from './geo.js';
 import { codeOf, known } from './field.js';
 import { farEnds } from './field.js';
 import { liveWeather } from './weather.js';
@@ -117,7 +117,7 @@ export class EarthFlight {
   // Open water for a seaplane
   water(e) { const W = this.w; for (let r = 300; r < 14000; r += 500) for (let a = 0; a < 6.2; a += .4) { const x = e.x + sin(a) * r, z = e.z - cos(a) * r; if (W.surface(x, z) !== 'water') continue; for (let h = 0; h < 3.1; h += .5) { let ok = true; for (let d = 0; d <= 1500 && ok; d += 150) for (const s of [-50, 0, 50]) if (W.surface(x + sin(h) * d + cos(h) * s, z - cos(h) * d + sin(h) * s) !== 'water') { ok = false; break; } if (ok) return { x, z, hdg: h }; } } return null; }
   // Date and time at the start: now, or the chosen hour of sun time there
-  clock() { const o = this.o, W = this.w, P = this.P, a = W.air.get(P.from); if (P.now) W.date = new Date(); else W.setHour(+o.prefs.time, a.lon); this.sun(true); }
+  clock() { const o = this.o, W = this.w, P = this.P, a = W.air.get(P.from); if (P.now) W.date = new Date(); else if (o.prefs.golden) W.date = goldenAt(a.lat, a.lon); else W.setHour(+o.prefs.time, a.lon); this.sun(true); }
   sun(all) {  const W = this.w, sky = this.o.sky, p = this.on && this.o.f && all !== true ? this.o.f.pos : { x: 0, z: 0 }, was = (this.s0 ||= new T.Vector3()).copy(sky.sun); W.sunAt(p.x, p.z, sky.sun); const g = W.ll(p.x, p.z); sky.hour = W.hourAt(g[1]); if (all || was.distanceTo(this.sD ||= new T.Vector3(9, 9, 9)) > .004) { (this.sD ||= new T.Vector3()).copy(sky.sun); sky.lastAlt = -1; } }
   // Weather when the flight begins
   weather() { return climate(this.live || weatherOf(this.o.prefs, this.w.ends.find(e => e.id === this.w.map.first)?.crs || 0), this.w.map.clim); }

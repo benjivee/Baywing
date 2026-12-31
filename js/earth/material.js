@@ -2,12 +2,13 @@
 // The land and water parts follow the terrain material in world.js, but read their colours from map tiles.
 import * as T from 'three';
 import { WIDE_GLSL } from '../gfx.js';
+import { mirU, WET_GLSL } from '../mirror.js';
 export const LIFT = `float lift_(vec2 p){float d=distance(p,cameraPosition.xz);return d*d/12742000.*(1.-smoothstep(26000.,60000.,d));}`;
 const V4 = (...a) => ({ value: new T.Vector4(...a) }), N = v => ({ value: v });
 // u: uniforms of the whole world. E: uniforms of the whole Earth (uLod, uOff, tCoast)
 export function groundMat(u, E, white, black, low) {
   const m = new T.MeshLambertMaterial({ color: 0xffffff }), own = { map0: N(white), map1: N(white), uUv0: V4(1, 1, 0, 0), uUv1: V4(1, 1, 0, 0), uF: N(1), uBase: N(new T.Vector2(1, 1)), uPh: N(new T.Vector2(0, 0)), uUp: N(new T.Vector3(0, 1, 0)), uMo: N(0), uAge: N(0), uTile: V4(0, 0, 1, 1), uIce: N(0), tMk: N(black), uMk: V4(1, 1, 0, 0), uMkOn: N(0), tRd: N(black), uRd: V4(1, 1, 0, 0), uRdOn: N(0) }; m.userData.own = own;
-  m.onBeforeCompile = s => { Object.assign(s.uniforms, u, E, own);
+  m.onBeforeCompile = s => { Object.assign(s.uniforms, u, E, own, mirU);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
 varying vec3 vW;varying vec2 vU;varying float vAlt;attribute vec2 aH;uniform vec3 uUp;uniform float uMo,uLod,uAge;float lft;
 ${LIFT}`).replace('#include <begin_vertex>', `vec3 transformed=position;vU=uv;{vec3 w0=(modelMatrix*vec4(position,1.)).xyz;float E=uMo*uLod,k=uMo>0.?max(1.-uAge,smoothstep(.72*E,.96*E,distance(w0,cameraPosition))):0.;transformed+=uUp*(aH.y-aH.x)*k;vAlt=mix(aH.x,aH.y,k);vW=(modelMatrix*vec4(transformed,1.)).xyz;lft=lift_(vW.xz);vW.y+=lft;}`)
@@ -24,8 +25,12 @@ vec3 c=texture2D(t,vU*q.xy+q.zw).rgb;
 vec3 c=texture2D(t,vU*q.xy+q.zw,-.5).rgb;
 #endif
 return mix(c,pow(c,vec3(.80))*.92,b);}
-float wWater,edge_,coast_;vec3 wGlow,wN;vec4 mk_;vec2 PW;`)
+float wWater,edge_,coast_;vec3 wGlow,wN;vec4 mk_;vec2 PW;float road_;
+#ifndef LOW
+${WET_GLSL}
+#endif`)
       .replace('#include <map_fragment>', `
+road_=0.;
 PW=vW.xz+uOff;float dist=distance(vW,cameraPosition),ph=mix(uPh.x,uPh.y,uF);vec3 c=uF>=1.?pic(map1,uUv1,uBase.y):mix(pic(map0,uUv0,uBase.x),pic(map1,uUv1,uBase.y),uF);
 vec4 co=texture2D(tCoast,(uTile.xy+vU)*uTile.z);coast_=(co.r*255.-128.)*2.;vec3 mk=vec3(0.);
 // Water: from the map of the coasts and lakes where it is here, else from the outline of the continents, the height and the colour
@@ -62,7 +67,7 @@ if(wWater<.99){
  vec3 gc=mix(vec3(.085,.085,.08),mix(vec3(.09,.115,.045),vec3(.17,.14,.09),n3),smoothstep(.42,.55,n2));base=mix(base,mix(gc,base,.5),town*exp(-dist/2600.)*.7*(1.-ph));
  float gk=(1.-rock)*(1.-sand)*(1.-town)*(1.-white);base*=mix(vec3(1.),mix(vec3(.88,.95,.84),vec3(1.14,1.05,.86),smoothstep(.36,.64,n2*.5+n3*.5)),gk*.7*kf);
 #ifndef NOROAD
- if(uRdOn>.5&&dist<9000.){vec4 r=texture2D(tRd,vU*uRd.xy+uRd.zw);base=mix(base,r.rgb/max(r.a,.01)*.62*(.85+.3*n2),r.a*.92*(1.-ph)*smoothstep(9000.,5000.,dist));}
+ if(uRdOn>.5&&dist<9000.){vec4 r=texture2D(tRd,vU*uRd.xy+uRd.zw);base=mix(base,r.rgb/max(r.a,.01)*.62*(.85+.3*n2),r.a*.92*(1.-ph)*smoothstep(9000.,5000.,dist));road_=smoothstep(.35,.7,r.a);}
 #endif
  diffuseColor.rgb=base*max(1.+l*1.1*(1.-.6*white),.12)*(1.-.4*uWet);wN=normalize(wN+vec3(bump.x,0.,bump.y)*1.4*(1.-.5*white));
  if(uSnow>.01){float sk=smoothstep(.55,.32,1.-wN.y+(n2-.5)*.18+(1.-uSnow)*.5)*(1.-.45*wood*(1.-.5*uSnow))*(1.-.4*town)*smoothstep(-.35,.25,.3-l+uSnow*.3)*smoothstep(.45,.05,mk.r);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.74,.78,.84)*(.9+.12*l)*mix(1.,clamp(.5+2.4*sqrt(lum)*.62,.45,1.1),.8),sk*(1.-.18*ph));wN=normalize(mix(wN,normalize(wN+vec3(0.,1.2,0.)),sk*.5));}
@@ -103,6 +108,11 @@ if(U>5.){float cap=smoothstep(1.85-U*.045,2.7-U*.045,wa.z*.9+wb.z*.35+(gust-.5)*
 vec3 H=normalize(V+uSunDir);vec2 zh=-H.xz/H.y,dz=zh-sl;float D=exp(-dot(dz,dz)/(2.*var))/(6.28318*var),Fh=.02+.98*pow(1.-max(dot(V,H),0.),5.);vec3 spec=uSunCol*min(D*Fh/(4.*pow(H.y,4.)*max(nv,.09)),70.)*.30*smoothstep(-.01,.05,uSunDir.y)*cs*lit;
 vec3 wat=mix(body,sk,F)+spec;wat=mix(wat,uSunCol*(.16*up+.012)*cs+uZen*.6,clamp(foam,0.,1.)*.85);outgoingLight=mix(outgoingLight,wat,wWater);}
 outgoingLight+=wGlow;
+#ifndef LOW
+#ifndef NOROAD
+if(road_>.02&&uWet>.04&&wWater<.5)outgoingLight=mix(outgoingLight,wetGround(outgoingLight,vW,PW,puddle(PW)),road_);
+#endif
+#endif
 #include <opaque_fragment>`); };
   if (low) m.defines = { ...m.defines, LOW: 1 }; m.customProgramCacheKey = () => 'earth'; return m;
 }

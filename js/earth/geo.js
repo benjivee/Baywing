@@ -71,6 +71,8 @@ const jd = new JulianDate(), m3 = new Matrix3(), v3 = new Cartesian3();
 // Direction to the sun in the Earth's frame at a moment (Date)
 export function sunEcef(date) { JulianDate.fromDate(date, jd); const p = Simon1994PlanetaryPositions.computeSunPositionInEarthInertialFrame(jd, v3), M = Transforms.computeTemeToPseudoFixedMatrix(jd, m3); Matrix3.multiplyByVector(M, p, v3); const l = hypot(v3.x, v3.y, v3.z); return [v3.x / l, v3.y / l, v3.z / l]; }
 // Declination of the sun, and the longitude where it is noon now (radians)
+// The moment today when the evening sun stands 4.5 degrees high over a place (radians)
+export function goldenAt(lat, lon, day = new Date()) { let t = Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate(), 18) - lon / RAD / 15 * 36e5; for (let i = 0; i < 4; i++) { const { dec, lon: s } = sunOver(new Date(t)), H = Math.acos(Math.min(1, Math.max(-1, (Math.sin(4.5 * RAD) - Math.sin(lat) * Math.sin(dec)) / Math.max(1e-6, Math.cos(lat) * Math.cos(dec))))); t += wrap(H - (lon - s)) / (2 * Math.PI) * 864e5; } return new Date(t); }
 export function sunOver(date) { const s = sunEcef(date); return { dec: Math.asin(s[2]), lon: atan2(s[1], s[0]) }; }
 
 // ---- Web Mercator tiles ----

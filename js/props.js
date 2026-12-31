@@ -1,5 +1,6 @@
 // Vehicles and equipment for hangars, airfields and the carrier deck. Each is one small mesh with painted corners, so
 // dozens can be drawn in a single call. Fronts point along -z and everything stands on y = 0. Metres.
+import { shapeOfCar } from './cars.js';
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 const C = new T.Color(), PI = Math.PI;
@@ -67,8 +68,11 @@ export const PROPS = {
   deckTug: k => { k.box(1.8, .6, 3.0, 0, .3, 0, 'yellow'); k.box(1.0, .35, .7, .3, .9, .7, 'black'); k.box(1.82, .1, 3.02, 0, .55, 0, 'black'); k.wheels(.8, [-.95, .95], .3, .24); },
   crane: k => { k.box(2.8, 1.0, 7, 0, .6, 0, 'yellow'); cab(k, 1.4, 1.5, 1.6, 1.6, -2.4, 'yellow'); k.rod([.5, 1.8, 2.6], [.5, 6.5, -5.5], .28, 'yellow', 8); k.rod([.5, 6.5, -5.5], [.5, 4.2, -5.5], .03, 'black'); k.box(.4, .4, .4, .5, 3.9, -5.5, 'dark'); k.wheels(1.25, [-2.2, 2.2], .7, .5); },
 };
+// Vehicles that also drive about take their shape from cars.js: [kind, paint]
+const REAL = { fuelTruck: ['tanker', '#e6e8e7'], bowser: ['tanker', '#4b5136'], van: ['apvan', '#e9ebea'], bus: ['bus', '#e6e7e2'], lorry: ['lorry', '#4b5136'], baggage: ['tug', '#e6e8e7'] };
+const real = ([kind, paint]) => { const g = shapeOfCar(kind).clone(), M = g.attributes.aM, c = g.attributes.color, q = new T.Color(paint); for (let i = 0; i < M.count; i++) if (M.getX(i) === 1) c.setXYZ(i, c.getX(i) * q.r, c.getY(i) * q.g, c.getZ(i) * q.b); g.deleteAttribute('aM'); g.deleteAttribute('aW'); return g; };
 const cache = {};
-export function prop(name) { if (!cache[name]) { const k = new Kit(); PROPS[name](k); cache[name] = k.done(); } return cache[name]; }
+export function prop(name) { if (!cache[name]) { if (REAL[name]) cache[name] = real(REAL[name]); else { const k = new Kit(); PROPS[name](k); cache[name] = k.done(); } } return cache[name]; }
 let shared; export const propMat = () => shared ||= new T.MeshStandardMaterial({ vertexColors: true, roughness: .62, metalness: .12, envMapIntensity: .6 });
 // One mesh for all copies of a prop. at: [x, y, z, heading in radians, scale]
 export function scatter(name, at, mat = propMat()) {
