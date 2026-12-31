@@ -7,6 +7,7 @@ import { LOOK, lookOf } from './looks.js';
 import { shapeOf, section, angleAt, roundTip } from './shapes.js';
 import { buildGear } from './undercarriage.js';
 import { buildBrakes } from './airbrakes.js';
+import { buildBays } from './bays.js';
 import { Builder, canopy, V, D, lerp, loft, panel, outward, st, lathe, cyl, rr, M, paint, common, pilot, missile } from './models.js';
 // How propellers look: shape of the blade, tips, stripe and colour
 const PROP = { c172: ['ga', '#e8e8e4', '#a8b0b4'], c152: ['ga', '#c23b2e', '#a8b0b4'], pa28: ['ga', '#e8e8e4'], be35: ['ga', '#e8e8e4'], sr22: ['ga', '#e8e8e4'], da40: ['ga', '#c23b2e'], pa18: ['ga', '#c23b2e', '#a8b0b4'], dhc2: ['ga', '#d8a81c'], pc6: ['ga', '#c23b2e'], m7: ['ga', '#e8e8e4', '#a8b0b4'], a1: ['square', '#d8b01c'], c130: ['sci', '#c9a21c'], a400: ['sci', '#d8d8d4'], c23: ['ga', '#d8b01c'], spit: ['war', '#d8b01c'], p51: ['square', '#d8b01c'], bf109: ['war', null, '#23281f'], a6m: ['slim', '#c23b2e', '#8a8d8c'], fw190: ['war', null, '#23281f'], hurri: ['war', '#d8b01c'], dc3: ['slim', '#d8b01c', '#8f9496'], b17: ['war', '#d8b01c'], lanc: ['slim', '#d8b01c'], moss: ['war', '#d8b01c'], e2: ['sci', '#d8b01c'], v22: ['tilt', '#d8b01c'], v280: ['tilt', '#d8b01c'], cl415: ['square', '#e8e8e4'], joby: ['sci', '#e8e8e4', '#e8e8e4'] };
@@ -289,7 +290,7 @@ export function buildAircraft(id, coat, clean, lite = clean) {
   // ---- Landing gear and airbrakes: cut into the finished skin ----
   { const ax = Math.abs(s.gear.mains?.[0][0] || 0), R = s.gear.wr; if (ax > hw * 1.02 && wy >= .6 && !X.sp && !s.gear.fixed && !s.gear.none && id !== 'cl415' && E[0] !== 'wprop' && !r.bike && !r.bikeH && !r.bikeU) { const zm = s.gear.mains[0][1], y = Math.max(-hh * .5, s.gear.y + R * 2.4), k = kd === 'fighter' ? .62 : 1.3; b.both(q => b.add(loft([[-R * 5, y + R * .2, hw * .3, .05], [-R * 2.4, y, ax - hw * .45, R * k, 2.6], [R * 3.4, y, ax - hw * .45, R * k, 2.6], [R * 6, y + R * .3, hw * .3, .05]], { rings: 18, seg: 20 }).translate(q * hw * .5, 0, zm), 'body2')); } } // fairings beside the body for high-wing aircraft whose wheels need a home
   b.clean = clean; buildGear(b, s, { big, war, ga, hw, hh, wy, wingY, le, ch, X, z0, L, WS });
-  if (!clean) buildBrakes(b, s, { WS, z0, hb });
+  if (!clean) buildBrakes(b, s, { WS, z0, hb }); if (!clean && !lite) buildBays(b, s, { z0 });
 
   // ---- Lights ----
   const t = WS?.[WS.length - 1] || st(hb, 0, 0, 1), k = Math.min(1, .35 + s.b / 60); b.both(q => { b.light(t.p.x * q, t.p.y, t.p.z + t.c * .15, q > 0 ? [.05, 1, .25] : [1, .06, .04], 'nav', .8); if (r.c !== 'his') b.light(t.p.x * q, t.p.y, t.p.z + t.c * .4, [1, 1, 1], 'strobe', k); b.light(q * (tube || r.c === 'biz' ? hw * 1.2 : .5), tube ? yw : -hh * .6, P ? Math.min(le(hw), 0) : z(.3), [1, .96, .85], 'land', k); }); if (P && r.c !== 'his' && !s.gear.none) b.light(0, hh * 1.03, z(.45), [1, .1, .06], 'strobe', .6);

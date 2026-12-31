@@ -5,7 +5,8 @@ import { ARMS, GUNS } from './arms.js';
 import { FLEET } from './fleet.js';
 import { Kit, propMat } from './props.js';
 import { equip, TANKS } from './equip.js';
-const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), V = (x, y, z) => new T.Vector3(x, y, z);
+import { BAYS, BayLoad } from './bays.js';
+const UP = new T.Vector3(0, 1, 0), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), V = (x, y, z) => new T.Vector3(x, y, z);
 
 // Second choices of bombs and rockets besides the usual load in arms.js: [name, most it carries, kg each, dropped per press]
 const BOMBS = {
@@ -15,7 +16,7 @@ const BOMBS = {
 };
 const ROCKETS = { f16: ['Hydra 70', 38], f18: ['Zuni', 8], av8b: ['Hydra 70', 38], f111: ['Hydra 70', 38], mig29: ['S-8', 40], su35: ['S-8', 40], m2000: ['SNEB', 36], hurri: ['RP-3', 8], spit: ['RP-3', 4] };
 // Weapons carried inside the aircraft, so nothing shows on the wings
-export const INSIDE = /^(f22|f35|su57|j20|b2|b21|b1b|b52|b17|lanc|moss|x47b|f111)$/;
+export const INSIDE = /^(f22|f35|su57|j20|b2|b21|b1b|b52|b17|lanc|moss|x47b)$/;
 // Ammunition belts. ap: change of armour penetration, dmg: change of damage, trace: share of shots that glow
 export const BELTS = { std: { name: 'Standard', ap: 1, dmg: 1, trace: 1, note: 'Mixed belt with tracers' }, tracer: { name: 'Tracer', ap: .8, dmg: .92, trace: 1.7, note: 'Bright tracers that are easy to aim with' }, ap: { name: 'Armour-piercing', ap: 1.8, dmg: .85, trace: .7, note: 'For tanks, bunkers and ships' }, stealth: { name: 'Stealth', ap: 1, dmg: 1, trace: 0, note: 'No tracers, so nobody sees where it comes from' } };
 export const RANGES = [200, 300, 400, 500, 600, 800, 900, 1000, 1200];
@@ -70,44 +71,66 @@ export function paints(id) {
 // ---- Weapons under the wings ----
 const geo = {}, G = (key, f) => geo[key] ||= (() => { const k = new Kit(); f(k); return k.done(); })();
 const missileG = (L, r, c, nose, fin = 2.6) => G(`m${L}${r}${c}`, k => { k.cyl(r, L * .86, 0, 0, L * .07, c, 'z', 14); k.cyl(r, L * .1, 0, 0, -L * .41, nose, 'z', 14, r * .82); k.cyl(r * .82, L * .05, 0, 0, -L * .485, nose, 'z', 14, r * .1); k.cyl(r * .7, .02, 0, 0, L * .505, 'black', 'z', 12); k.cyl(r * 1.01, .05, 0, 0, -L * .22, 'yellow', 'z', 14); for (let i = 0; i < 4; i++) for (const [z, s, l] of [[-L * .27, fin * .8, L * .05], [L * .42, fin, L * .1]]) { const a = Math.PI / 4 + i * Math.PI / 2, d = r * (1 + s / 2); k.put(new T.BoxGeometry(.012, r * s, l).rotateZ(-a).translate(Math.sin(a) * d, Math.cos(a) * d, z), c === 'white' ? '#c9ccca' : c); } });
-const bombG = (kg, old) => G(`b${kg}${old}`, k => { const q = Math.cbrt(kg / 227), r = (old ? .2 : .136) * q, L = (old ? 1.35 : 2.0) * q, c = old ? '#5a5c3c' : 'olive', S = old ? [[-.5, .02], [-.44, .55], [-.3, .95], [.12, 1], [.3, .7], [.42, .3], [.5, .2]] : [[-.5, .05], [-.4, .5], [-.24, .92], [-.05, 1], [.12, .96], [.32, .6], [.5, .42]]; k.put(new T.LatheGeometry(S.map(([z, w]) => new T.Vector2(w * r, z * L)), 16).rotateX(Math.PI / 2), c); k.cyl(r * .93, .06, 0, 0, -L * .23, 'yellow', 'z', 16); for (let i = 0; i < 4; i++) { const a = Math.PI / 4 + i * Math.PI / 2; k.put(new T.BoxGeometry(.015, r * 1.25, L * .2).rotateZ(-a).translate(Math.sin(a) * r * .85, Math.cos(a) * r * .85, L * .4), c); } });
+const mk54G = G('mk54', k => { k.cyl(.162, 2.1, 0, 0, .05, '#4d5358', 'z', 20); k.put(new T.SphereGeometry(.162, 18, 10).scale(1, 1, 1.4).translate(0, 0, -1), '#c9a13a'); k.cyl(.162, .4, 0, 0, 1.3, '#3f4549', 'z', 20, .07); for (let i = 0; i < 4; i++) k.put(new T.BoxGeometry(.012, .22, .16).rotateZ(i * Math.PI / 2 + Math.PI / 4).translate(Math.sin(i * Math.PI / 2 + Math.PI / 4) * .1, Math.cos(i * Math.PI / 2 + Math.PI / 4) * .1, 1.38), '#3f4549'); });
+// The British 4,000 lb blast bomb: a plain drum without fins
+const cookieG = G('cookie', k => { k.cyl(.38, 2.5, 0, 0, 0, '#3f4a35', 'z', 28); k.cyl(.38, .12, 0, 0, -1.31, '#3f4a35', 'z', 28, .3); k.cyl(.34, .1, 0, 0, 1.3, '#33383c', 'z', 28); k.cyl(.384, .06, 0, 0, -.9, '#a92119', 'z', 28); for (const z of [-.45, .45]) k.cyl(.386, .03, 0, 0, z, '#2f3829', 'z', 28); });
+const bombG = (kg, old) => G(`b${kg}${old}`, k => { const q = Math.cbrt(kg / 227), r = (old ? .178 : .136) * q, L = (old ? 1.35 : 2.0) * q, c = old ? '#5a5c3c' : 'olive', S = old ? [[-.5, .02], [-.44, .55], [-.3, .95], [.12, 1], [.3, .7], [.42, .3], [.5, .2]] : [[-.5, .05], [-.4, .5], [-.24, .92], [-.05, 1], [.12, .96], [.32, .6], [.5, .42]]; k.put(new T.LatheGeometry(S.map(([z, w]) => new T.Vector2(w * r, z * L)), 16).rotateX(Math.PI / 2), c); k.cyl(r * .93, .06, 0, 0, -L * .23, 'yellow', 'z', 16); for (let i = 0; i < 4; i++) { const a = Math.PI / 4 + i * Math.PI / 2; k.put(new T.BoxGeometry(.015, r * 1.25, L * .2).rotateZ(-a).translate(Math.sin(a) * r * .85, Math.cos(a) * r * .85, L * .4), c); } });
 const podG = n => G('p' + n, k => { const r = n > 19 ? .26 : .2; k.cyl(r, 1.55, 0, 0, 0, '#8d9294', 'z', 20); k.cyl(r * .98, .12, 0, 0, -.82, '#6d7274', 'z', 20, r * .8); for (let i = 0; i < 7; i++) { const a = i * Math.PI / 3; k.cyl(.035, .02, i < 6 ? Math.cos(a) * r * .5 : 0, i < 6 ? Math.sin(a) * r * .5 : 0, -.885, 'black', 'z', 8); } });
 const tankG = (r, L) => G(`t${r}${L}`, k => { k.put(new T.LatheGeometry([[-.5, .01], [-.46, .3], [-.36, .72], [-.2, .97], [0, 1], [.18, .96], [.34, .7], [.46, .28], [.5, .01]].map(([z, w]) => new T.Vector2(w * r, z * L)), 20).rotateX(Math.PI / 2), '#a7adb0'); for (const z of [-.2, .18]) k.cyl(r * .985, .03, 0, 0, z * L, '#7c8386', 'z', 20); if (L > 3) for (const q of [-1, 1]) k.put(new T.BoxGeometry(r * 1.5, .02, L * .08).translate(q * r * .9, 0, L * .42), '#8d9497'); });
 const torpG = G('torp', k => { k.cyl(.285, 3.1, 0, 0, .1, '#4d5358', 'z', 20); k.put(new T.SphereGeometry(.285, 20, 12).scale(1, 1, 1.5).translate(0, 0, -1.45), '#8f2f22'); k.cyl(.285, .7, 0, 0, 1.95, '#3f4549', 'z', 20, .1); for (let i = 0; i < 4; i++) k.put(new T.BoxGeometry(.02, .42, .3).rotateZ(i * Math.PI / 2).translate(Math.sin(-i * Math.PI / 2) * .24, Math.cos(i * Math.PI / 2) * .24, 2.1), '#3f4549'); });
 const railG = G('rail', k => { k.cyl(.04, 1.5, 0, 0, .1, '#4a4d48', 'z', 8); k.cyl(.075, .35, 0, 0, -.78, '#4f5139', 'z', 10, .02); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; k.put(new T.BoxGeometry(.01, .16, .25).rotateZ(a).translate(Math.sin(-a) * .1, Math.cos(a) * .1, .72), '#4a4d48'); } });
 
+// Shape, radius and length of a bomb from a row of armsFor
+export function bombOf(a, old) { const q = Math.cbrt(a[2] / 227); return a[4] === 'home' ? [mk54G, .162, 2.72] : a[4] ? [torpG, .285, 4] : old && a[2] > 1500 ? [cookieG, .38, 2.7] : [bombG(a[2], old), (old ? .178 : .136) * q, (old ? 1.35 : 2) * q]; }
+
 export class Rack {
   // ac: from buildAircraft, before it has been moved. arms: from armsFor.
   constructor(ac, s, arms) {
-    this.units = []; this.root = new T.Group(); ac.root.add(this.root); this.hide(ac); this.fit(ac, s, arms);
+    this.units = []; this.pivots = []; this.root = new T.Group(); ac.root.add(this.root); this.hide(ac); this.fit(ac, s, arms);
   }
   // Weapons that are part of the model make way for the chosen ones
   hide(ac) { const m = ac.m?.msl; if (m) ac.root.traverse(o => { if (o.isMesh && o.material === m) { o.visible = false; o.userData.off = true; } }); }
   fit(ac, s, a) {
-    if (INSIDE.test(s.id)) a = { tk: a.tk }; if (s.id === 'p8') { a = { ...a }; delete a.b; } const old = s.eng.type === 'prop', hb = s.b / 2, swing = s.row?.swing, side = [];
+    if (ac.bays) ac.bays.load = null; const bm = a.b; if (bm && ac.bays) { const [g, r, L] = bombOf(bm, s.eng.type === 'prop'); this.bay = new BayLoad(ac.bays, bm[1], bm[2], g, r, L); this.root.add(this.bay.root); this.doors = ac.bays.t; }
+    // What does not fit inside hangs under the wings of the aircraft that really carry more there
+    if (INSIDE.test(s.id)) { a = { tk: a.tk }; if (this.bay?.over && BAYS[s.id].max) a.b = [bm[0], this.bay.over, bm[2], bm[3]]; } if (s.id === 'p8') { a = { ...a }; delete a.b; } const old = s.eng.type === 'prop', hb = s.b / 2, swing = s.row?.swing, side = [];
     // One unit is what hangs on one pylon: a missile, a pod or up to three bombs
     const add = (kind, n, per, g, r, L) => { let left = n; while (left > 0) { for (const q of [-1, 1]) { const c = Math.min(per, left); if (c <= 0) break; left -= c; (side[q > 0 ? 1 : 0] ||= []).push({ kind, c, g, r, L }); } } };
     if (a.tk) { const [, tn, , tr, tl] = a.tk; if (tn === 1) this.centre = { kind: 'tk', c: 1, g: tankG(tr, tl), r: tr, L: tl }; else add('tk', tn, 1, tankG(tr, tl), tr, tl); }
     if (a.ir) add('ir', a.ir[1], 1, missileG(2.9, .064, 'white', 'dark'), .064, 2.9); if (a.rd) add('rd', a.rd[1], 1, missileG(3.7, .09, 'white', '#b9bdba'), .09, 3.7); if (a.ag) add('ag', a.ag[1], s.id === 'a10' ? 3 : 1, missileG(2.5, .15, s.id === 'p8' ? 'white' : 'olive', 'black', 1.7), .15, 2.5);
     if (a.rk) { if (a.rk[1] > 13) add('rk', a.rk[1], a.rk[1] > 28 ? 20 : 7, podG(a.rk[1] > 28 ? 20 : 7), .22, 1.6); else add('rk', a.rk[1], 1, railG, .06, 1.6); }
-    if (a.b) { const kg = a.b[2], r = (old ? .2 : .136) * Math.cbrt(kg / 227); if (a.b[1] === 1) this.centre = { kind: 'b', c: 1, g: a.b[4] ? torpG : bombG(kg, old), r: a.b[4] ? .285 : r, L: 2 }; else add('b', a.b[1], kg > 400 || old ? 1 : Math.max(1, Math.min(3, Math.ceil(a.b[1] / 4))), bombG(kg, old), r, 2); }
-    const hits = this.under(ac), pyl = new Kit(); let n = 0;
-    const F = swing ? [.3, .24, .18, .12, .06] : s.id === 'p8' ? [.62, .5, .2] : old ? [.8, .72, .64, .56, .48, .4, .32] : [.9, .74, .61, .49, .38, .28];
-    for (const q of [0, 1]) { const L = side[q] || [], m = L.length; L.forEach((u, i) => { const f = m > 2 ? F[0] - (F[0] - F[F.length - 1]) * i / (m - 1) : F[Math.min(i + (old ? 0 : 1), F.length - 1)], x = (q ? 1 : -1) * hb * f, at = hits(x); if (!at) return; const drop = u.kind === 'ir' || old && u.kind === 'rk' ? .1 : .2, y = at.y - drop - u.r, z = at.z + at.c * .42; pyl.box(.07, drop + .1, Math.min(1.5, at.c * .6), x, at.y - drop, z, '#7c8488'); this.hang(u, x, y, z); n++; }); }
+    if (a.b) { const kg = a.b[2], [g, r] = bombOf(a.b, old), n = a.b[1], many = s.id === 'b52' ? kg > 800 ? 5 : 9 : s.id === 'f111' ? kg > 400 ? 1 : 6 : kg > 400 || old ? 1 : Math.max(1, Math.min(3, Math.ceil(n / 4))); if (n === 1) this.centre = { kind: 'b', c: 1, g, r, L: 2 }; else add('b', n, many, g, r, bombOf(a.b, old)[2]); }
+    const turn = s.id === 'f111' ? ac.wings.map(w => w.root.parent) : null, was = turn?.map(g => g.rotation.y); turn?.forEach(g => { g.rotation.y = 0; }); const hits = this.under(ac), pyl = new Kit(); let n = 0;
+    const F = s.id === 'f111' ? [0, .62, .42] : s.id === 'moss' ? [.56] : s.id === 'b52' ? [.215, .215] : swing ? [.3, .24, .18, .12, .06] : s.id === 'p8' ? [.62, .5, .2] : old ? [.8, .72, .64, .56, .48, .4, .32] : [.9, .74, .61, .49, .38, .28];
+    for (const q of [0, 1]) { const L = side[q] || [], m = L.length; L.forEach((u, i) => { const f = m > 2 ? F[0] - (F[0] - F[F.length - 1]) * i / (m - 1) : F[Math.min(i + (old ? 0 : 1), F.length - 1)], x = (q ? 1 : -1) * hb * f, at = hits(x); if (!at) return; const drop = u.kind === 'ir' || old && u.kind === 'rk' ? .1 : .2, y = at.y - drop - u.r, z = at.z + at.c * .42; const big = u.c > 3; if (turn) { const h = new T.Group(), w = turn[q ? 0 : 1], k = new Kit(); k.box(.09, drop + .1, 1.7, 0, -drop, 0, '#7c8488'); const m = new T.Mesh(k.done(), propMat()); m.castShadow = true; h.add(m); this.root.add(h); this.pivots.push({ h, w, p: V(x, at.y, z).sub(w.position) }); h.position.set(x, at.y, z); this.hang(u, 0, -drop - u.r, 0, h); return n++; }
+      pyl.box(.07, drop + .1, big ? 4.2 : Math.min(1.5, at.c * .6), x, at.y - drop, z, '#7c8488'); this.hang(u, x, y, z); n++; }); }
     if (this.centre) { const at = hits(0, true); if (at) { pyl.box(.1, .16, .9, 0, at.y - .13, 0, '#7c8488'); this.hang(this.centre, 0, at.y - .13 - this.centre.r, 0); n++; } }
-    hits.done(); if (n) { const p = this.pylons = new T.Mesh(pyl.done(), propMat()); p.castShadow = true; this.root.add(p); }
+    hits.done(); turn?.forEach((g, i) => { g.rotation.y = was[i]; }); if (pyl.g.length) { const p = this.pylons = new T.Mesh(pyl.done(), propMat()); p.castShadow = true; this.root.add(p); }
   }
-  hang(u, x, y, z) { const off = u.c > 1 && u.kind !== 'rk' ? [[-u.r * 1.15, -u.r * .5], [u.r * 1.15, -u.r * .5], [0, -u.r * 2.4]] : [[0, 0]], M = off.slice(0, u.kind === 'rk' ? 1 : u.c).map(([dx, dy]) => { const m = new T.Mesh(u.g, propMat()); m.position.set(x + dx, y + dy, z); m.castShadow = true; this.root.add(m); return m; }); this.units.push({ kind: u.kind, n: u.c, left: u.c, M, side: Math.sign(x) }); }
+  hang(u, x, y, z, to = this.root) {
+    // Several on one pylon: three round a beam, and more of the same behind them
+    const { r, L } = u, rows = Math.ceil(u.c / 3), off = u.c > 1 && u.kind !== 'rk' ? Array.from({ length: u.c }, (_, i) => { const n = Math.floor(i / 3), [dx, dy] = [[-r * 1.2, -r * .5], [r * 1.2, -r * .5], [0, -r * 2.5]][i % 3]; return [dx, dy, (n - (rows - 1) / 2) * L * 1.06]; }) : [[0, 0, 0]], M = off.slice(0, u.kind === 'rk' ? 1 : u.c).map(([dx, dy, dz]) => { const m = new T.Mesh(u.g, propMat()); m.position.set(x + dx, y + dy, z + dz); m.castShadow = true; to.add(m); return m; });
+    // The rack stays behind when the bombs are gone: a beam and the arms that steady each bomb
+    if (u.kind === 'b') { const k = new Kit(); if (u.c > 1) k.box(.1, r * 1.3, L * rows * .85, x, y - r * .3, z, '#5f655f'); for (const m of M) for (const e of [-.13, .13]) if (u.c > 1) k.rod([x, y + r * .2, m.position.z + e * L], [m.position.x, m.position.y + r * .8, m.position.z + e * L], .02, '#4c514d'); else k.box(r * 1.5, .025, .04, x, y + r * .93, z + e * L, '#4c514d'); const m = new T.Mesh(k.done(), propMat()); m.castShadow = true; to.add(m); }
+    this.units.push({ kind: u.kind, n: u.c, left: u.c, M, to, g: u.g, side: Math.sign(x || to.position.x) });
+  }
   // Finds the lower surface of the wing at a distance from the centre line: height, front edge and chord
   under(ac) {
-    const L = [], b = new T.Box3(); ac.root.updateMatrixWorld(true); for (const o of ac.root.children) if (o.isMesh && o.castShadow && !o.material.transparent && !o.userData.off && o.geometry.attributes.position.count > 12) { L.push(o); b.expandByObject(o); }
+    const L = [], b = new T.Box3(); ac.root.updateMatrixWorld(true); for (const o of [...ac.root.children, ...(ac.wings || []).flatMap(w => w.root.children)]) if (o.isMesh && o.castShadow && !o.material.transparent && !o.userData.off && o.geometry.attributes.position.count > 12) { L.push(o); b.expandByObject(o); }
     const ray = new T.Raycaster(), up = V(0, 1, 0), lo = b.min.y - 2, mem = {}; ray.near = 0; ray.far = b.max.y - lo + 5; for (const o of L) o.material.side_ = o.material.side, o.material.side = T.DoubleSide;
     const done = () => { for (const o of L) if (o.material.side_ !== undefined) { o.material.side = o.material.side_; delete o.material.side_; } };
     const f = (x, mid) => { const key = Math.abs(x).toFixed(2); if (mem[key]) return mem[key]; const N = 34, H = [], z0 = b.min.z + (b.max.z - b.min.z) * .12, z1 = b.max.z - (b.max.z - b.min.z) * .12; for (let i = 0; i <= N; i++) { const z = z0 + (z1 - z0) * i / N; ray.set(V(Math.abs(x) + 1e-3, lo, z), up); const h = ray.intersectObjects(L, false)[0]; H.push(h ? h.point.y : null); }
       const st = (z1 - z0) / N; if (mid) { const i = Math.round((0 - z0) / st), y = H[clamp(i, 0, N)]; return y === null ? null : { y, z: 0, c: 2 }; } let best = null, a = -1; for (let i = 0; i <= N + 1; i++) { const on = i <= N && H[i] !== null; if (on && a < 0) a = i; if (!on && a >= 0) { if (!best || i - a > best[1] - best[0]) best = [a, i]; a = -1; } } if (!best) return null; const c = (best[1] - best[0]) * st, m = clamp(Math.round(best[0] + (best[1] - best[0]) * .42), 0, N); return mem[key] = { y: H[m] ?? H[best[0]], z: z0 + best[0] * st, c }; };
     f.done = done; return f;
   }
-  // Takes one weapon off and tells where it hung, in body axes
-  take(kind) { let u = null; for (const q of this.units) if (q.kind === kind && q.left > 0 && (!u || q.left / q.n > u.left / u.n || q.left / q.n === u.left / u.n && q.side !== this.last)) u = q; if (!u) return null; this.last = u.side; u.left--; const m = u.M[kind === 'rk' ? 0 : u.left] || u.M[0], p = m.position; if (kind !== 'rk' || !u.left && u.n < 3) m.visible = false; return p; }
-  refill() { for (const u of this.units) { u.left = u.n; for (const m of u.M) m.visible = true; } }
+  // Takes one weapon off and tells where it hung, in body axes, with its shape. Bombs under the wings go before those inside
+  take(kind) {
+    let u = null; for (const q of this.units) if (q.kind === kind && q.left > 0 && (!u || q.left / q.n > u.left / u.n || q.left / q.n === u.left / u.n && q.side !== this.last)) u = q; if (!u) { if (kind !== 'b' || !this.bay?.left) return null; const p = this.bay.take(); p.g = this.bay.g; return p; }
+    this.last = u.side; u.left--; const m = u.M[kind === 'rk' ? 0 : u.left] || u.M[0], p = m.position.clone(); if (u.to !== this.root) p.add(u.to.position); if (kind !== 'rk' || !u.left && u.n < 3) m.visible = false; p.g = u.g; return p;
+  }
+  // The next bomb comes out of the bay, so the doors have to be open
+  get inside() { return !!this.bay?.left && !this.units.some(q => q.kind === 'b' && q.left > 0); }
+  get ready() { return !this.inside || this.bay.ready(); }
+  step(dt) { this.bay?.step(dt); for (const q of this.pivots) { const a = q.w.rotation.y; if (a !== q.a) { q.a = a; q.h.position.copy(q.p).applyAxisAngle(UP, a).add(q.w.position); } } }
+  refill() { this.bay?.fill(); for (const u of this.units) { u.left = u.n; for (const m of u.M) m.visible = true; } }
 }
