@@ -91,10 +91,10 @@ export class Cockpit {
     const k = small ? .9 : 1; this.glass = new T.Mesh(new T.SphereGeometry(1, 28, 14, 0, Math.PI * 2, 0, Math.PI * .56).scale(.56 * k, .5 * k, 1.35 * k).translate(0, -.12, -.1), m); this.glass.renderOrder = 5; this.glass.frustumCulled = false; this.scene.add(this.glass);
   }
   // Is there a propeller right in front of the pilot? Not on aircraft with engines on the wings or a propeller behind the cabin
-  front() { const e = this.s.eng, E = this.s.row.E; return e.type === 'prop' && (E?.[0] === 'set' ? E[1].some(q => !q.x && q.p > 0) : e.n === 1); }
+  front() { const e = this.s.eng, E = this.s.row?.E; return e.type === 'prop' && (E?.[0] === 'set' ? E[1].some(q => !q.x && q.p > 0) : e.n === 1); }
   // Engines on the wings with their propellers, seen from the seat
   twins() {
-    const s = this.s, E = s.row.E, g = s.geo, [ex, ey, ez] = s.eye; this.more = []; if (s.eng.type !== 'prop' || !E) return; const L = E[0] === 'wprop' ? E[1].map(x => [x, g.yw, g.zr - E[3] * .45, E[2]]) : E[0] === 'set' ? E[1].filter(q => q.x && q.p > 0).map(q => [q.x, q.y, g.z0 + q.m, q.r || .42]) : [], D = s.eng.dia / 2;
+    const s = this.s, E = s.row?.E, g = s.geo, [ex, ey, ez] = s.eye; this.more = []; if (s.eng.type !== 'prop' || !E) return; const L = E[0] === 'wprop' ? E[1].map(x => [x, g.yw, g.zr - E[3] * .45, E[2]]) : E[0] === 'set' ? E[1].filter(q => q.x && q.p > 0).map(q => [q.x, q.y, g.z0 + q.m, q.r || .42]) : [], D = s.eng.dia / 2;
     for (const [x, y, z, R] of L) for (const q of [-1, 1]) { const X = x * q - ex, Y = y - ey, Z = z - ez; this.add('skin', new T.CylinderGeometry(R, R * .62, 1.8, 20).rotateX(Math.PI / 2).translate(X, Y, Z + 1).toNonIndexed()); const p = new T.Group(); for (let i = 0; i < s.eng.blades; i++) { const b = new T.Mesh(box(.14, D, .03, 0, D / 2, 0, 0, .5), this.m.dark); b.rotation.z = i / s.eng.blades * Math.PI * 2; p.add(b); } p.position.set(X, Y, Z); const d = new T.Mesh(new T.RingGeometry(.12, D, 40), new T.MeshBasicMaterial({ color: 0x15171a, transparent: true, opacity: 0, side: T.DoubleSide, depthWrite: false })); d.position.copy(p.position); this.scene.add(p, d); this.more.push([p, d, q > 0 ? s.eng.n - 1 : 0]); }
   }
   // Engine cowling ahead of the windscreen, with the propeller in front of it
