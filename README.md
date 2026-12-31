@@ -239,6 +239,7 @@ Gamepads, joysticks and touch screens also work. The full list is under Controls
 - `js/airfield.js`: buildings, parked aircraft, signs and taxi routes; `js/carrier.js`: the carrier, its catapult and wires
 - `js/training.js`: the exercises, their targets and scores; `js/ground.js`: vehicles, buildings and ships to shoot at
 - `js/thumbs.js` and `assets/hangar/`: the aircraft pictures in the menu. After changing an aircraft's shape, redraw them with `tools/thumbs.mjs`
+- `js/cover.js` and `assets/hangar/cover/`: the loading screen pictures, a random aircraft each time. After changing an aircraft's shape, redraw its picture with `tools/covers.mjs`; a new aircraft also goes in the list in `js/cover.js`
 - `js/hud.js`: the flight display outside the cockpit; `js/audio.js`: all sound
 - `js/main.js`: menu, input, cameras, callouts and the approach logic
 - `js/ramp.js`: other aircraft at the airfields: parked ones stand on springs and are knocked over, torn and burnt, some taxi, take off, fly a circuit and land; `js/mirror.js`: puddles and reflections
