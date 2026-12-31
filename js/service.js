@@ -71,7 +71,7 @@ export class Startup {
   // Runs the next step, or a chosen one when everything before it is done. Returns what to say
   press(id) { const n = this.next; if (!n) return ''; if (id && id !== n.id) { const q = this.L.find(x => x.id === id); return q?.ok() ? 'That is done already.' : `First: ${n.name.toLowerCase()}`; } if (n.prog?.()) return `${n.name}: under way`; n.run(); return n.name; }
   // Why an engine will not start yet, for the engine keys
-  bar() { const n = this.next, o = this.f?.ops; if (!this.on || !n || !o) return ''; if (!o.bat || !o.pump && this.kind !== 'electric' || (this.kind === 'apu' || this.kind === 'cart') && o.air < 1 && !o.airGone || this.kind === 'piston' && !o.prime) return `First: ${n.name.toLowerCase()}. Enter does the next step.`; return ''; }
+  bar() { const n = this.next, o = this.f?.ops; if (!this.on || !n || !o) return ''; if (!o.bat || !o.pump && this.kind !== 'electric' || (this.kind === 'apu' || this.kind === 'cart') && o.air < 1 && !o.airGone || this.kind === 'piston' && !o.prime) return `First: ${n.name.toLowerCase()}. I does the next step.`; return ''; }
   step(dt, f) {
     if (!this.on || f !== this.f) { this.on = false; return; } const o = f.ops; o.air = clamp(o.air + (o.airOn ? dt / 11 : -dt / 6), 0, 1); if (this.wave > 0 && (this.wave -= dt) <= 0) o.ctl = true;
     if (!this.next || f.gs > 8) { this.on = false; f.ops = null; if (f.gs <= 8) this.o.say(`Ready to taxi. Follow the green lights to the runway.`, 6); }

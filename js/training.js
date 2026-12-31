@@ -295,7 +295,7 @@ export class Training {
   event(w) { if (this.id && w) this.deck?.(w); }
   panel(at) {
     const n = performance.now(); if (!at && n - this.markT < 200) return; this.markT = n; const d = this.now, b = this.box; b.hidden = !d; if (!d) return; const rows = d.best === 'kills' && !this.done ? [['Destroyed', this.kills], ['Time', clock(this.t)], ...this.rows] : this.done && this.result ? [] : this.rows;
-    const h = `<small>${d.name}</small>${this.done && this.result ? `<strong>${this.result}</strong>` : ''}<p>${this.obj}${this.done && this.better ? ' Your best so far!' : ''}</p>${rows.length ? `<dl>${rows.map(([a, c]) => `<div><dt>${a}</dt><dd>${c}</dd></div>`).join('')}</dl>` : ''}${this.done ? `<p class="dim">${this.o.coarse ? 'Tap Training for another exercise.' : 'Press 0 for another exercise.'}</p>` : ''}`; if (b.innerHTML !== h) b.innerHTML = h;
+    const h = `<small>${d.name}</small>${this.done && this.result ? `<strong>${this.result}</strong>` : ''}<p>${this.obj}${this.done && this.better ? ' Your best so far!' : ''}</p>${rows.length ? `<dl>${rows.map(([a, c]) => `<div><dt>${a}</dt><dd>${c}</dd></div>`).join('')}</dl>` : ''}${this.done ? `<p class="dim">${this.o.coarse ? 'Tap Training for another exercise.' : 'Press 8 for another exercise.'}</p>` : ''}`; if (b.innerHTML !== h) b.innerHTML = h;
   }
   // Markers on the picture: where to go, the ring to fly into, and the place on the small map
   draw(g, W, H, cam) {
