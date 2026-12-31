@@ -118,3 +118,5 @@ export const PROFILES = {
   ...pick('ap'),
   joby: { to: 30, ld: 30, w: 15, vert: 1, est: 1, range: 160, at: 'reg ga intl hub mil', cc: W('US AE JP KR GB'), home: W('KOAR KEDW OMDB KJFK'), hist: 'Countries where it is tested or where services are planned.', notes: ['Takes off vertically, but the short range keeps it near one city.'] },
 };
+// Where the game needs a longer takeoff run than the real aircraft (tools/earth/takeoff.mjs)
+for (const [id, sim] of Object.entries(pick('sim'))) PROFILES[id].sim = sim;
