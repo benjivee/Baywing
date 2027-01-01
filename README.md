@@ -67,7 +67,7 @@ The menu is one screen. The chosen aircraft stands in a 3D hangar, and each choi
 - At the bottom, four boxes that show what is chosen now: **Aircraft**, **Where** (or **Battle**, or **Exercise**), **Weather and time**, **Fuel and weapons**. A click opens the box, another click or **Done** closes it
 - One red button, **Fly**, starts the flight. When something stops it, the button opens the box that needs a change
 
-**Aircraft** lists all 200 in nine groups with search, filters and favourites; **Details** and **Paint** are beside the aircraft. **Where** holds the globe, the airport search, the way to begin, and, after **Add a destination**, stops, landing runway, flight plan and saved routes. **Exercise** also holds the place and the rules. Keys: / searches, Escape closes a panel.
+**Aircraft** lists all 200 in nine groups with search, filters and favourites; **Details** (special features and figures) and **Paint** are beside the aircraft. **Where** holds the globe, the airport search, the way to begin, and, after **Add a destination**, stops, landing runway, flight plan and saved routes. **Exercise** also holds the place and the rules. Keys: / searches, Escape closes a panel.
 
 **Esc** or **P** in flight opens the flight menu and stops the flight: weather and time, aircraft (condition, repair, fuel, systems, ground crew), targets and traffic, replay and flight record, settings, restart, back to the hangar. **Tab** opens the same menu while you fly on.
 

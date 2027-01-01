@@ -14,6 +14,7 @@ import { GUNS } from './arms.js';
 import { U, UNITS, setUnits, spd, alt, climb, dist } from './units.js';
 import { KT, FT, isa } from './physics.js';
 import { COUNTRY, CLASS, specOf, figures, MAKERS, makerOf, ROLES, roleOf, PERIODS, isInterceptor } from './specs.js';
+import { featuresOf } from './features.js';
 import { icon } from './icons.js';
 import { MODES3, PAGES_, TABS, LESSONS, term } from './nav.js';
 import { PAGES } from './career.js';
@@ -115,7 +116,7 @@ export function setupMenu(app) {
       arms: armed(a.id) ? (o => { const A = armsFor(a.id, cfg()); return [...o.guns.map((g, i) => [GUNS[g[0]].name.replace(/s$/, '') + (g[1] > 1 ? ` ×${g[1]}` : ''), `${n(A.guns[i][2])} rounds`]), ...Object.keys(o.w).map(k => { const q = o.w[k][cfg()[k + 't'] || 0]; return [q[0] + (k === 'b' ? q[4] ? '' : ' bombs' : k === 'rk' ? ' rockets' : ' missiles'), A[k] ? `${A[k][1]}` : 'None']; }), ...(o.tk ? [['Drop tanks', A.tk ? n(A.tk[1]) : 'None']] : []), ...(o.fl ? [['Flares', n(A.fl)]] : []), ...(o.ch ? [['Chaff', n(A.ch)]] : []), ...gear(a.id)]; })(options(a.id)) : gear(a.id) };
   }, rows = S => S.map(([k, v, b]) => `<div><dt>${term(k)}</dt><dd>${v}</dd>${b !== undefined ? `<i style="--v:${clamp(b, .02, 1)}"></i>` : ''}</div>`).join(''), facts = () => {
     if (page !== 'details') return; const a = plane(), all4 = sheets();
-    { const s = info[a.id]; $('i-lead').textContent = `${a.name}. ${s.type}, made by ${makerOf(a.id)}, ${COUNTRY[s.country]}${s.year ? `, first flown ${s.year}` : ', not flown yet'}. ${a.blurb}`; $('allfacts').innerHTML = [['fly', 'Flight', 'physics'], ['eng', 'Engine', 'gameplay'], ['size', 'Airframe', 'aircraft'], ['arms', 'Weapons and systems', 'missions']].map(([k, t]) => `<section><h3>${t}</h3><dl class="figs list">${rows(all4[k]) || '<div><dt>None</dt><dd></dd></div>'}</dl></section>`).join('') + airfields(a) + `<p class="note">Bars compare it with the other ${CAT[a.cat].toLowerCase()}. ${a.est ? 'Few official figures exist, so some of its numbers are estimates.' : ''}</p>`; }
+    { const s = info[a.id]; $('i-lead').textContent = `${a.name}. ${s.type}, made by ${makerOf(a.id)}, ${COUNTRY[s.country]}${s.year ? `, first flown ${s.year}` : ', not flown yet'}. ${a.blurb}`; $('feats').innerHTML = featuresOf(a, prefs.control === 'aim').map(q => `<li${q.how ? ' class="ok"' : ''}><b>${q.title}</b><p>${q.text}</p>${q.how ? `<small>${q.how}</small>` : ''}</li>`).join(''); $('allfacts').innerHTML = [['fly', 'Flight', 'physics'], ['eng', 'Engine', 'gameplay'], ['size', 'Airframe', 'aircraft'], ['arms', 'Weapons and systems', 'missions']].map(([k, t]) => `<section><h3>${t}</h3><dl class="figs list">${rows(all4[k]) || '<div><dt>None</dt><dd></dd></div>'}</dl></section>`).join('') + airfields(a) + `<p class="note">Bars compare it with the other ${CAT[a.cat].toLowerCase()}. ${a.est ? 'Few official figures exist, so some of its numbers are estimates.' : ''}</p>`; }
   };
 
   // ---- Configuration ----
