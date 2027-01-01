@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<!-- Finds parts that touch nothing: loose.html?ids=f16,b738&gear=1&mach=.3 . Run with PAGE=loose node tools/look.mjs; the saved file is a list, not a picture: aircraft, then size of each loose part in metres, its middle from the nose, and its materials -->
+<meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"../vendor/three/three.module.min.js","three/addons/utils/":"../vendor/three/"}}</script>
+<script type="module">
+import * as T from 'three';
+import { FLEET } from '../js/fleet.js';
+import { buildAircraft } from '../js/airframe.js';
+import { lookOf } from '../js/looks.js';
+const Q = new URLSearchParams(location.search), n = (k, d) => +(Q.get(k) ?? d), ids = Q.get('ids') ? Q.get('ids').split(',') : Object.keys(FLEET), out = [];
+for (const id of ids) {
+  await new Promise(f => setTimeout(f)); const s = FLEET[id], G = lookOf(s).geo.z0, ac = buildAircraft(id, null), root = ac.root, h = Math.max(.03, (s.L || 20) / n('fine', 260)), f = { s, gearPos: n('gear', 1), spoilerPos: 0, flapPos: 0, surf: { a: 0, e: 0, r: 0 }, in: { yaw: 0 }, alpha: 0, mach: n('mach', .3), gs: 0, onGround: false, agl: 100, pos: { y: 100 }, eng: Array.from({ length: 8 }, () => ({ n1: 0, ab: 0, rev: 0 })), fuel: 1, contacts: Array.from({ length: 6 }, () => ({ d: 0, om: 0, hp: 1 })), tilt: 0, nac: 0, noz: 0, sweep: 0, ias: 100, tk: 1, lidPos: 0, bayPos: 0, sideL: 0, sideR: 0, hookPos: 0, t: 0, engRun: 0, g: 1, stopLidGone: 0 };
+  try { for (let k = 0; k < 40; k++) ac.update(f, .1, 0); } catch (e) { out.push(id + ' ERROR ' + e.message); continue; } root.updateMatrixWorld(true);
+  const V = new Map(), a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3(), names = new Map(Object.entries(ac.m).map(([k, m]) => [m, k])), key = (x, y, z) => (x + 2048) * 16777216 + (y + 2048) * 4096 + z + 2048;
+  root.traverse(o => { if (!o.isMesh || !o.geometry?.attributes.position || o.userData.in || o.material.isShaderMaterial) return; for (let q = o; q; q = q.parent) if (!q.visible) return; const nm = names.get(o.material) || '?', P = o.geometry.attributes.position, I = o.geometry.index, N = I ? I.count : P.count; for (let i = 0; i < N; i += 3) { const [A, B, C] = [0, 1, 2].map(j => I ? I.getX(i + j) : i + j); a.fromBufferAttribute(P, A).applyMatrix4(o.matrixWorld); b.fromBufferAttribute(P, B).applyMatrix4(o.matrixWorld); c.fromBufferAttribute(P, C).applyMatrix4(o.matrixWorld); const m = Math.min(400, Math.ceil(Math.max(a.distanceTo(b), b.distanceTo(c), c.distanceTo(a)) / h / .8) || 1); for (let u = 0; u <= m; u++) for (let v = 0; v <= m - u; v++) { const p = u / m, q = v / m, w = 1 - p - q, x = Math.round((a.x * w + b.x * p + c.x * q) / h), y = Math.round((a.y * w + b.y * p + c.y * q) / h), z = Math.round((a.z * w + b.z * p + c.z * q) / h), k = key(x, y, z); if (!V.has(k)) V.set(k, [x, y, z, nm]); } } });
+  const parts = []; while (V.size) { const [k0, v0] = V.entries().next().value, S = [v0], mt = new Set(), lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; let num = 0; V.delete(k0); while (S.length) { const q = S.pop(); num++; mt.add(q[3]); for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], q[i]); hi[i] = Math.max(hi[i], q[i]); } for (let x = -1; x < 2; x++) for (let y = -1; y < 2; y++) for (let z = -1; z < 2; z++) { const k = key(q[0] + x, q[1] + y, q[2] + z), e = V.get(k); if (e) { V.delete(k); S.push(e); } } } parts.push({ num, mt: [...mt].join('+'), size: lo.map((l, i) => ((hi[i] - l) * h).toFixed(2)).join('x'), at: lo.map((l, i) => ((hi[i] + l) / 2 * h - (i === 2 ? G : 0)).toFixed(2)).join(',') }); }
+  parts.sort((p, q) => q.num - p.num); if (parts.length > 1) out.push(id + ' main ' + parts[0].num + ' | ' + parts.slice(1, 14).map(p => `${p.size} at ${p.at} ${p.mt}`).join(' | ') + (parts.length > 14 ? ' | +' + (parts.length - 14) : ''));
+  root.traverse(o => { o.geometry?.dispose(); });
+}
+window.sheet = 'x,' + btoa(unescape(encodeURIComponent(out.join('\n') + '\n')));
+</script>
