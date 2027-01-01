@@ -12,7 +12,7 @@ There are also ten smaller environments for battles and training. San Francisco 
 
 ## The real Earth
 
-- **World** section of the menu and the first steps of the flight setup: turn and zoom the globe, search 45,592 airports, cities and countries by name or code, filter them, read what is known about an airport, and choose where to start, stop and land. **Free flight** needs only an airport: pick one and start there, without a destination
+- **Where** in the menu: turn and zoom the globe, search 45,592 airports, cities and countries by name or code, filter them, read what is known about an airport, and choose where to start, stop and land. **Free flight** needs only an airport: pick one and start there, without a destination
 - **Starts**: runway, parking stand, beside a hangar, final approach, in the air at any height, cruising, high and fast, or on open water in a seaplane
 - **No borders**: positions are latitude, longitude and height on the WGS84 ellipsoid. The scene is a local, level piece of it that moves along with the aircraft, so the physics keeps its precision anywhere, and the ground curves away as it should
 - **Navigation**: the box in the corner shows position, next point, distance, bearing and arrival. **M** opens the map of the world during the flight, where you can change the route. **2** lets the autopilot follow it, down to an automatic landing. On the map you can also jump ahead over a long stretch: time passes and fuel burns as if you had flown it. **T** speeds time up to 16 times in cruise
@@ -34,7 +34,7 @@ CesiumJS does the geodesy, the tile scheme and the scheduling of requests. Every
 
 ## Air traffic
 
-On the real Earth other aircraft fly with you. Choose the kind under **Settings, Air Traffic**, on the World page, or in the quick menu (**Tab**) during a flight. The two kinds never mix, and names and symbols always say which it is: blue and SIM, or green and LIVE.
+On the real Earth other aircraft fly with you. Choose the kind under **Settings, Game**, under **Where**, or in the flight menu. The two kinds never mix, and names and symbols always say which it is: blue and SIM, or green and LIVE.
 
 - **Simulated**: a daily timetable on real airline routes (OpenFlights, as of June 2014, with the types each airline used), plus invented private, military and cargo flights. It decides by the game's clock who is where, anywhere on Earth. Aircraft push back, taxi, wait, take off, climb, cruise, descend and land within the limits of their type and clear of the ground. A runway holds one of them at a time. These are not aircraft that are really in the air, so no airline is named: they have only a made-up flight number
 - **How much**: Very low, Low, Medium, High, Very high
@@ -61,26 +61,21 @@ Then open http://localhost:8080, and choose **Live**. The relay can also run on 
 
 ## Hangar and menu
 
-The game opens in a 3D hangar with the main menu beside the aircraft. Six sections hold everything, at most two steps deep:
+The menu is one screen. The chosen aircraft stands in a 3D hangar, and each choice is made in one place only:
 
-- **Fly**: Free Flight, Quick Flight (starts at once), Flight Challenges, Training
-- **Aircraft**: Hangar (walk round it and move its controls), Selection (all 200 with search, manufacturer, type, country, period and equipment filters, favourites and recently flown), Information, Customization (paint), Configuration (fuel, weapons, gun belts, chaff and flares, saved for each aircraft)
-- **World**: Global Map, Airport Selection, Military Airfields, Flight Planning, Saved Routes
-- **Missions**: Missions, Dogfights and Ground Attack over the Tarrow Isles, Combat Scenarios, Landing Challenges
-- **Career**: Pilot Profile, Statistics, Achievements, Flight Records, Career Progress. Counted from real flights of at least 20 seconds and kept in the browser
-- **Settings**: Graphics, Audio, Controls, Flight Physics, Gameplay, Interface
+- On top: **Free flight**, **Battle** or **Training**, with **Career** and **Settings** on the right
+- At the bottom, four boxes that show what is chosen now: **Aircraft**, **Where** (or **Battle**, or **Exercise**), **Weather and time**, **Fuel and weapons**. A click opens the box, another click or **Done** closes it
+- One red button, **Fly**, starts the flight. When something stops it, the button opens the box that needs a change
 
-Every flight uses the same setup: flight mode, aircraft, location, airport, runway and start, weather, time, fuel and weapons, review. Each step shows what is chosen now, and any step can be opened at any time. Exercises and battles leave out the steps they do not have. Keys: 1 to 6 open a section, Escape goes back, / searches.
+**Aircraft** lists all 200 in nine groups with search, filters and favourites; **Details** and **Paint** are beside the aircraft. **Where** holds the globe, the airport search, the way to begin, and, after **Add a destination**, stops, landing runway, flight plan and saved routes. **Exercise** also holds the place and the rules. Keys: / searches, Escape closes a panel.
 
-**Esc** or **P** pauses: flight information, controls, graphics, audio, more settings, flight tools (quick menu, training, condition, replay, record), restart and return to the hangar.
+**Esc** or **P** in flight opens the flight menu and stops the flight: weather and time, aircraft (condition, repair, fuel, systems, ground crew), targets and traffic, replay and flight record, settings, restart, back to the hangar. **Tab** opens the same menu while you fly on.
 
 The figures come from the flight model. Country, first flight, crew and engine names are commonly quoted facts that were not checked one by one.
 
-**Tab** opens the quick menu in flight: repair, rearm, refuel, weather, time, systems, targets, ground crew, rules, and a new start in the air.
-
 ## Training
 
-46 optional exercises, grouped into activities such as dogfight training, bombing range, carrier training and emergencies, under Fly and Missions or during any flight without a battle (press 0, or Flight Tools in the pause menu).
+46 optional exercises in six lists under **Training**, or during any flight without a battle (press 8, or Targets and traffic in the flight menu).
 
 - Air to air: balloons, drones, enemy fighters, guns-only dogfight, patrols, bombers, transports, helicopters, interception, missile training.
 - Ground attack: parked vehicles, moving convoy, tanks, installations, a factory district, an enemy airfield, a defended base, radar hunting, rockets, guided missiles, a bombing circle and an air defence range.
@@ -97,7 +92,7 @@ Rules can be changed: difficulty, markers, new targets for destroyed ones, and w
 - **Parked start**: green lights lead from the stand to the chosen runway
 - **Aircraft carrier**: 11 aircraft can use it. The ship lies at anchor or sails into the wind at 12 m/s, and turns round before it meets land. The catapult fires at full power, four wires stop you if the hook is down, and the deck crew directs you
 - **Ground crew**: stop on an airfield or on the deck and they drive up to refuel, rearm and repair. That takes time, and moving stops the work
-- **Cold start**: from a parking stand you can start the aircraft step by step (**I** does the next step), in the order that its type needs. Walk round it in the quick menu, or **Enter** once the start is done, gets you out to walk round it and look at the damage
+- **Cold start**: from a parking stand you can start the aircraft step by step (**I** does the next step), in the order that its type needs. Walk round it in the flight menu, or **Enter** once the start is done, gets you out to walk round it and look at the damage
 
 ## Combat
 
@@ -207,7 +202,7 @@ The default is mouse aim in the style of War Thunder: move the mouse to place th
 | V | Tap: change view (chase, cockpit, and a bomb camera on aircraft with bombs). Hold: look around with the mouse while the aircraft flies on |
 | C, Z | Open or close the canopy, zoom (hold) |
 | Y | Replay the last five minutes |
-| Tab | Quick menu |
+| Tab | Flight menu while you fly on |
 | M | Map of the world |
 | Enter | Stopped on the ground: walk round the aircraft |
 | B | Parking brake on the ground, tailhook in the air |
@@ -231,7 +226,7 @@ Gamepads, joysticks and touch screens also work. The full list is under Controls
 - `js/gfx.js`: ground materials, mountain shadows, the wide shadow map, leaves and grass, drawn the way FRACTURE does it
 - `js/effects.js`: contrails, vapour, dust, spray and lightning; `js/cameras.js`: every view; `js/replay.js`: the replay; `js/aero.js`: handling worked out from each aircraft's shape
 - `js/shock.js`: vapour cone, Mach cone and sonic boom; `js/units.js`: units for every readout
-- `js/menu.js`: the menu pages and the flight setup; `js/nav.js`: the list of sections and pages; `js/icons.js`: the icons; `js/career.js`: totals, records, achievements and rank; `js/hangar.js`: the 3D hangar; `js/props.js`: vehicles and equipment; `js/specs.js`: facts and figures for the aircraft cards; `js/loadout.js`: configuration and the weapons under the wings
+- `js/menu.js`: the one-screen menu; `js/nav.js`: its panels and the lists of exercises; `js/icons.js`: the icons; `js/career.js`: totals, records, achievements and rank; `js/hangar.js`: the 3D hangar; `js/props.js`: vehicles and equipment; `js/specs.js`: facts and figures for the aircraft cards; `js/loadout.js`: configuration and the weapons under the wings
 - `js/earth/photos.js`: aerial photos of countries that give them away, and where they are; `js/earth/pictures.js`: puts ground pictures together in the worker and matches their colours
 - `js/earth/profiles.js`: which airports and runways each aircraft may use (one line per aircraft, a new one goes here); `js/earth/compat.js`: checks an airport against that line, with weight and weather; `assets/earth/facilities.tsv`: towers, radio aids and runway condition from OurAirports, made by `tools/earth/facilities.py`
 - `js/earth/perf.js`: turning, climb and descent of each aircraft for planning; `js/earth/plan.js`: runways and the path; `js/earth/guide.js`: follows the path with the autopilot; `js/earth/routeview.js`: draws it. `test/route.test.mjs` checks routes for every aircraft and flies 46 of them
@@ -243,7 +238,7 @@ Gamepads, joysticks and touch screens also work. The full list is under Controls
 - `js/hud.js`: the flight display outside the cockpit; `js/audio.js`: all sound
 - `js/main.js`: menu, input, cameras, callouts and the approach logic
 - `js/ramp.js`: other aircraft at the airfields: parked ones stand on springs and are knocked over, torn and burnt, some taxi, take off, fly a circuit and land; `js/mirror.js`: puddles and reflections
-- `js/conditions.js`: own and changing weather, climates, emergencies; `js/quick.js`: the quick menu; `js/equip.js` and `js/threat.js`: radar and warning equipment per aircraft and what it sees; `js/lessons.js` and `js/modes.js`: more exercises and the activities; `js/service.js`: ground crew, engine start and walk round; `js/crew.js`: people; `js/recorder.js`: the flight recorder
+- `js/conditions.js`: own and changing weather, climates, emergencies; `js/quick.js`: what the flight menu changes; `js/equip.js` and `js/threat.js`: radar and warning equipment per aircraft and what it sees; `js/lessons.js` and `js/modes.js`: more exercises; `js/service.js`: ground crew, engine start and walk round; `js/crew.js`: people; `js/recorder.js`: the flight recorder
 - `test/testflight.test.mjs`: maps and their starting places, weather, emergencies and engine start in every aircraft, recorder, replay and exercise lists
 - `test/gear.test.mjs`: gear and airbrakes of every aircraft, moved through their whole travel, and the drag they make
 - `test/bombs.test.mjs`: bomb bays, racks and drops of every aircraft that carries bombs, whether the bomb cross is right, and missiles fired from inside bays

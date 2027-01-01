@@ -4,7 +4,7 @@
 import { readFileSync, existsSync } from 'node:fs'; import { inflateSync } from 'node:zlib';
 import { FLEET } from '../js/fleet.js'; import { Flight, KT } from '../js/physics.js'; import { MAPS, HOUSES, LOOK } from '../js/maps.js';
 import { ownWeather, climate, emergenciesFor, fault, emergencyPlace, wxFrom, Weather, EMERGENCY } from '../js/conditions.js'; import { PRESETS } from '../js/weather.js';
-import { Startup } from '../js/service.js'; import { Recorder } from '../js/recorder.js'; import { Replay } from '../js/replay.js'; import { ACTIVITIES } from '../js/modes.js'; import { EXTRA } from '../js/lessons.js'; import { equip, rcsOf } from '../js/equip.js';
+import { Startup } from '../js/service.js'; import { Recorder } from '../js/recorder.js'; import { Replay } from '../js/replay.js'; import { LESSONS } from '../js/nav.js'; import { EXTRA } from '../js/lessons.js'; import { equip, rcsOf } from '../js/equip.js';
 let n = 0, bad = 0; const ok = (c, m) => { n++; if (!c) { bad++; console.log('FAIL', m); } }, env = { height: () => 0, surface: () => 'runway', wind: () => [0, 0, 0], turb: 0 }, finite = o => Object.entries(o).every(([, v]) => typeof v !== 'number' || Number.isFinite(v));
 const root = new URL('../assets/', import.meta.url).pathname;
 
@@ -46,5 +46,5 @@ for (const [id, s] of Object.entries(FLEET)) {
   ok(!/NaN|undefined/.test(R.html(t => P.has(t), [R.entry()])), 'the report has no gaps'); ok(P.start(f, false, 200), 'replay starts'); const a = P.actor = new Flight(s, env, { assist: true }); P.seek(P.at(200)); const q = path.reduce((x, y) => Math.abs(y[0] - 200) < Math.abs(x[0] - 200) ? y : x); ok(Math.hypot(a.pos.x - q[1], a.pos.y - q[2], a.pos.z - q[3]) < 60, 'the replay shows the place where the aircraft was'); }
 
 // ---- Exercises ----
-{ const text = readFileSync(new URL('../js/training.js', import.meta.url), 'utf8') + readFileSync(new URL('../js/lessons.js', import.meta.url), 'utf8'), ids = new Set([...text.matchAll(/\{ id: '([a-z0-9]+)', g:/gi)].map(m => m[1])); for (const [k, a] of Object.entries(ACTIVITIES)) { ok(a[0] && a[1], `${k}: name and text`); for (const id of a[2] || []) ok(ids.has(id), `${k}: exercise ${id} exists`); } ok(new Set(EXTRA.map(e => e.id)).size === EXTRA.length, 'every exercise has its own id'); }
+{ const text = readFileSync(new URL('../js/training.js', import.meta.url), 'utf8') + readFileSync(new URL('../js/lessons.js', import.meta.url), 'utf8'), ids = new Set([...text.matchAll(/\{ id: '([a-z0-9]+)', g:/gi)].map(m => m[1])); const all = LESSONS.flatMap(g => g[2]); for (const id of ids) ok(all.filter(k => k === id).length === 1, `exercise ${id} stands in one list of the menu`); for (const id of all) ok(ids.has(id), `exercise ${id} exists`); ok(new Set(EXTRA.map(e => e.id)).size === EXTRA.length, 'every exercise has its own id'); }
 console.log(bad ? `${bad} of ${n} checks FAILED` : `${n} checks passed`); process.exit(bad ? 1 : 0);

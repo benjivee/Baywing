@@ -44,7 +44,7 @@ export class EarthFlight {
   static place(air, q) { return Array.isArray(q) ? { id: `P${q[0].toFixed(3)},${q[1].toFixed(3)}`, name: q[2] || place(q[0] * RAD, q[1] * RAD), lat: q[0] * RAD, lon: q[1] * RAD, free: true, rw: [] } : air?.get(q) || null; }
   trip() { const A = this.o.air, P = this.P; return [P.from, ...(P.solo ? [] : [...(P.via || []), P.to])].map(q => q && EarthFlight.place(A, q)).filter(Boolean); }
   plan() { this.stops = this.trip(); this.passed = new Set(); this.i = 0; this.nav = null; this.route = this.guide = null; this.phase = 'climb'; this.rounds = this.laps = 0; this.landing = false; this.over = null; this.wrong = new Set(); this.told = new Set(); }
-  // What the flight goes to now: the trip from the World section, or the runway of an automatic landing that was asked for on the way
+  // What the flight goes to now: the trip from the menu, or the runway of an automatic landing that was asked for on the way
   get T() { return this.over || (this.P.solo ? { via: [], to: '', land: '' } : this.P); }
   // The stops, the destination or the runway were changed: a new route from where the aircraft is now
   replan() { this.over = null; const A = this.w.air, P = this.T, last = this.last; this.wrong.clear(); this.told.clear(); this.rounds = this.laps = 0; this.w.ahead([A.get(this.P.from), P.to && !Array.isArray(P.to) ? A.get(P.to) : null]); if (this.landing) { const a = this.o.f.ap; this.landing = false; if (a.lat === 'APP') { a.lat = 'HDG'; a.loc = a.gs = a.flare = false; } } this.make(); if (!this.nav) this.follow = false; else if (last?.id !== this.last?.id) this.ask(); }

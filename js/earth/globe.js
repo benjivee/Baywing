@@ -1,4 +1,4 @@
-// The globe of the World section: the same map tiles as in flight, seen from space, with airports, cities and the route on top.
+// The globe of the menu: the same map tiles as in flight, seen from space, with airports, cities and the route on top.
 import * as T from 'three';
 import { Ground } from './ground.js';
 import { toEcef, fromEcef, near, wrap, RAD, R0, Leg, sunEcef, A as RE } from './geo.js';
