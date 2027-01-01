@@ -20,7 +20,7 @@ There are also ten smaller environments for battles and training. San Francisco 
 - **Landing runway**: the real direction of each runway comes from its two measured ends. The game suggests the one with the best wind and enough length, and you can choose another under **Land on**. Runways without a known position are listed but never given a made-up direction. Runways taken from OpenStreetMap and figures that are estimated say so
 - **Changes on the way**: a new destination, runway or aircraft, a lasting change of wind, too much speed, too much height or flying off the path brings a new route from where you are. An approach that is too high, too fast or not lined up becomes a go-around, and **2** during an automatic landing goes around too
 - **On the maps and in the view**: flown, climb, cruise, descent and approach each have a colour, the next point is marked, and gates show the glide path near the runway. **Flight plan** on the map lists course, height, speed, distance and time for every point
-- **Time and weather**: the sun stands where it really does for the date, time and place. Weather is your own choice or, if you ask for it, the live weather at the airport and along the way
+- **Time and weather**: free flight starts with the time of this moment and the live weather at the airport and along the way. Both can be set by hand instead. The sun stands where it really does for the date, time and place
 
 What is real, and what is filled in:
 
