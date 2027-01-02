@@ -89,7 +89,7 @@ Rules can be changed: difficulty, markers, new targets for destroyed ones, and w
 - Every airfield has hangars, a tower, parked aircraft, vehicles, signs, windsocks, holding points and floodlights. On the San Francisco Bay map the runways, aprons and building outlines are real, but the towers, fuel tanks and parked aircraft are placed by the program
 - **Cruising start**: every aircraft that takes off by itself can begin at its own normal cruising height and speed, from 1,200 m in the Joby to 20,400 m in the U-2
 - **High and fast start**: supersonic aircraft can begin at the height of their top speed, already near it. The SR-71 starts at Mach 3.0 and 24,400 m, which otherwise takes a climb of 8 to 13 minutes
-- **Helicopters**: the rotor is calculated from blade pitch, air flow and engine power, so ground effect, sinking in the rotor's own wash, limited power in the hover and landing with a dead engine all come out of the same sums. Top speed, climb and fuel use were matched to published figures. The keys are War Thunder's own defaults: **W** and **S** move the collective, which stays where you leave it and holds the height in the middle; the mouse or **Shift** sets the nose; **A D** rolls, **Q E** turns, **H** is hover mode. Nose up is **C** instead of Ctrl, because a browser closes the page on Ctrl with W. On the real Earth helicopters start on a helipad at the 2,929 airports that have one on the map (`assets/earth/helipads.tsv`, made by `tools/earth/helipads.py` from Overture Maps and OurAirports)
+- **Helicopters**: the rotor is calculated from blade pitch, air flow and engine power, so ground effect, sinking in the rotor's own wash, limited power in the hover and landing with a dead engine all come out of the same sums. Top speed, climb and fuel use were matched to published figures. The keys are War Thunder's own defaults: **W** and **S** move the collective, which stays where you leave it and holds the height in the middle; the mouse or **Shift** sets the nose; **A D** rolls, **Q E** turns, **H** is hover mode. Nose up is **Space** instead of Ctrl, because a browser closes the page on Ctrl with W. On the real Earth helicopters start on a helipad at the 2,929 airports that have one on the map (`assets/earth/helipads.tsv`, made by `tools/earth/helipads.py` from Overture Maps and OurAirports)
 - **Parked start**: green lights lead from the stand to the chosen runway
 - **Aircraft carrier**: 19 aircraft can use it. The ship lies at anchor or sails into the wind at 12 m/s, and turns round before it meets land. The catapult fires at full power, four wires stop you if the hook is down, and the deck crew directs you
 - **Ground crew**: stop on an airfield or on the deck and they drive up to refuel, rearm and repair. That takes time, and moving stops the work
@@ -197,7 +197,7 @@ The default is mouse aim in the style of War Thunder: move the mouse to place th
 | F, G, H | Flaps, gear, airbrake |
 | Left mouse | Fire guns (V with classic keys) |
 | R | Fire missile, or rockets (Enter with classic keys) |
-| Space, X | In a battle, in the air: drop bombs, release flares |
+| Space, X | In a battle, in the air: drop bombs (helicopters: C), release flares |
 | T, middle mouse | Next target |
 | 1, 2, 3, 4 | Autopilot, follow the route, automatic landing, autothrottle |
 | 5, 6, 7, 8 | Radar, follow your weapon or another aircraft, condition report, training |
