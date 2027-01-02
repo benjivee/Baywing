@@ -4,9 +4,9 @@ import { ARMS, GUNS } from '../js/arms.js';
 import { specOf, figures, COUNTRY, CLASS } from '../js/specs.js';
 import { options, defaults, configOf, preset, presetsOf, armsFor, weights, paints } from '../js/loadout.js';
 let bad = 0; const no = (id, t) => { bad++; console.log(`  FAIL ${id}: ${t}`); }, ids = Object.keys(FLEET);
-if (ids.length !== 200) no('fleet', `${ids.length} aircraft instead of 200`);
+if (ids.length !== 220) no('fleet', `${ids.length} aircraft instead of 220`);
 { const { GROUPS, TARGET } = await import('../js/fleet/all.js'), in_ = Object.values(GROUPS).flatMap(g => g[1]), names = new Set(ids.map(i => FLEET[i].name.toLowerCase())); // one group for each aircraft, nothing twice, nothing lost
-  if (new Set(ids).size !== 200 || names.size !== 200) no('fleet', `${names.size} different names`); if (in_.length !== 200 || new Set(in_).size !== 200 || !ids.every(i => in_.includes(i))) no('fleet', 'an aircraft is in no group or in two'); for (const k in TARGET) if (GROUPS[k][1].length !== TARGET[k]) no('fleet', `${k}: ${GROUPS[k][1].length} instead of ${TARGET[k]}`); }
+  if (new Set(ids).size !== 220 || names.size !== 220) no('fleet', `${names.size} different names`); if (in_.length !== 220 || new Set(in_).size !== 220 || !ids.every(i => in_.includes(i))) no('fleet', 'an aircraft is in no group or in two'); for (const k in TARGET) if (GROUPS[k][1].length !== TARGET[k]) no('fleet', `${k}: ${GROUPS[k][1].length} instead of ${TARGET[k]}`); }
 for (const id of ids) {
   const s = FLEET[id], k = specOf(id), f = figures(s); if (!COUNTRY[k.country] || !CLASS[k.cls] || !k.type || !k.engine) no(id, 'card is not complete');
   for (const q of ['load', 'ceiling', 'g', 'roll']) if (!(f[q] > 0)) no(id, `no figure for ${q}`); if (!s.vtol && !(f.stall > 8 && f.stall < 160)) no(id, `stalling speed ${f.stall}`);

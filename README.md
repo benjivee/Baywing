@@ -1,6 +1,6 @@
 # Contrail
 
-A flight simulator with air combat that runs in the browser. Fly 200 aircraft, and fight in 82 of them.
+A flight simulator with air combat that runs in the browser. Fly 220 aircraft, 20 of them helicopters, and fight in 87 of them.
 
 The main world is the **real Earth**: one continuous globe with real heights, coasts, roads, buildings and 45,592 airports, loaded while you fly (see below).
 
@@ -67,7 +67,7 @@ The menu is one screen. The chosen aircraft stands in a 3D hangar, and each choi
 - At the bottom, four boxes that show what is chosen now: **Aircraft**, **Where** (or **Battle**, or **Exercise**), **Weather and time**, **Fuel and weapons**. A click opens the box, another click or **Done** closes it
 - One red button, **Fly**, starts the flight. When something stops it, the button opens the box that needs a change
 
-**Aircraft** lists all 200 in nine groups with search, filters and favourites; **Details** (special features and figures) and **Paint** are beside the aircraft. **Where** holds the globe, the airport search, the way to begin, and, after **Add a destination**, stops, landing runway, flight plan and saved routes. **Exercise** also holds the place and the rules. Keys: / searches, Escape closes a panel.
+**Aircraft** lists all 220 in ten groups with search, filters and favourites; **Details** (special features and figures) and **Paint** are beside the aircraft. **Where** holds the globe, the airport search, the way to begin, and, after **Add a destination**, stops, landing runway, flight plan and saved routes. **Exercise** also holds the place and the rules. Keys: / searches, Escape closes a panel.
 
 **Esc** or **P** in flight opens the flight menu and stops the flight: weather and time, aircraft (condition, repair, fuel, systems, ground crew), targets and traffic, replay and flight record, settings, restart, back to the hangar. **Tab** opens the same menu while you fly on.
 
@@ -89,8 +89,9 @@ Rules can be changed: difficulty, markers, new targets for destroyed ones, and w
 - Every airfield has hangars, a tower, parked aircraft, vehicles, signs, windsocks, holding points and floodlights. On the San Francisco Bay map the runways, aprons and building outlines are real, but the towers, fuel tanks and parked aircraft are placed by the program
 - **Cruising start**: every aircraft that takes off by itself can begin at its own normal cruising height and speed, from 1,200 m in the Joby to 20,400 m in the U-2
 - **High and fast start**: supersonic aircraft can begin at the height of their top speed, already near it. The SR-71 starts at Mach 3.0 and 24,400 m, which otherwise takes a climb of 8 to 13 minutes
+- **Helicopters**: the rotor is calculated from blade pitch, air flow and engine power, so ground effect, sinking in the rotor's own wash, limited power in the hover and landing with a dead engine all come out of the same sums. Top speed, climb and fuel use were matched to published figures. **W** climbs, **S** goes down, released it holds its height; the mouse sets the nose: down flies faster, up slows down, and level at walking pace it hovers. **1** holds the hover over one spot
 - **Parked start**: green lights lead from the stand to the chosen runway
-- **Aircraft carrier**: 11 aircraft can use it. The ship lies at anchor or sails into the wind at 12 m/s, and turns round before it meets land. The catapult fires at full power, four wires stop you if the hook is down, and the deck crew directs you
+- **Aircraft carrier**: 19 aircraft can use it. The ship lies at anchor or sails into the wind at 12 m/s, and turns round before it meets land. The catapult fires at full power, four wires stop you if the hook is down, and the deck crew directs you
 - **Ground crew**: stop on an airfield or on the deck and they drive up to refuel, rearm and repair. That takes time, and moving stops the work
 - **Cold start**: from a parking stand you can start the aircraft step by step (**I** does the next step), in the order that its type needs. Walk round it in the flight menu, or **Enter** once the start is done, gets you out to walk round it and look at the damage
 
@@ -164,6 +165,7 @@ The recorder writes down every flight once a second. **Y** replays the last five
 | Fighter jets | F-16C, F-15 Eagle, F-22A, F-35A, F/A-18 Super Hornet, F-14 Tomcat, Typhoon, Rafale, JAS 39 Gripen, Su-57, Su-35, MiG-29, MiG-31, J-20, Mirage 2000 |
 | Bombers and attack aircraft | B-2 Spirit, B-21 Raider, B-52, B-1B Lancer, A-10C, Su-25, AV-8B Harrier, Tornado, F-111, A-1 Skyraider |
 | Cargo and transport planes | C-130 Hercules, C-17, C-5 Galaxy, A400M Atlas, An-124 Ruslan, An-225 Mriya, 767F, 777F, A330-200F, C-23 Sherpa |
+| Helicopters | Robinson R44, H125, H145, JetRanger, MD 500E, Bell 47G, AW139, UH-1H Huey, UH-60 Black Hawk, CH-47 Chinook, CH-53E, Mi-17, Mi-26, Lynx, S-64 Skycrane, AH-64D Apache, AH-1Z Viper, Mi-24, Ka-52, Tiger |
 | Historical aircraft | Spitfire, P-51 Mustang, Bf 109, A6M Zero, Fw 190, Hurricane, DC-3, B-17, Lancaster, Mosquito |
 | Special and unusual aircraft | SR-71 Blackbird, U-2, E-3 Sentry, E-2 Hawkeye, P-8 Poseidon, V-22 Osprey, V-280 Valor, Be-200, CL-415, Dornier Do 31 |
 | Experimental and futuristic aircraft | X-15, Bell X-1, X-47B, X-37B, X-59, XB-70 Valkyrie, X-43, Proteus, Boom Overture, Joby S4 |

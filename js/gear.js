@@ -3,6 +3,7 @@
 // wheels are, what it was built for and when.
 import { specOf, CARRIER } from './specs.js';
 import { having, pick } from './fleet/all.js';
+import { rotorPoints } from './rotor.js';
 const G = 9.80665, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 // Legs that are a sprung bar of steel or composite, or rubber cord, in place of an oil and gas strut. They give the landing back.
 const SPRUNG = new Set(['c172', 'c152', 'pa18', 'da40', 'sr22', 'pc6', ...having('spr')]);
@@ -22,7 +23,7 @@ export function groundData(s) {
     s.legs = [g.nose, ...g.mains].map((c, n) => {
       const share = n ? (1 - ns) / nm : ns, m = share * land, k = share * max * .8 * G / (g.travel * .38), q = Math.sqrt(k * share * max * .8), soft = SPRUNG.has(s.id) || tw && !n, L = { n, x: c[0], y: n ? g.y : g.noseY ?? g.y, z: c[1], main: n > 0, side: Math.sign(c[0]), share, stroke: g.travel, k, cc: q * (soft ? .42 : .95), cr: q * (soft ? .3 : 1.25), sprung: soft, r: g.wr || (jet ? .4 : s.kind === 'airliner' ? .56 : .24) };
       L.sink = vD; L.lim = Math.max(dropTest(L, m, vD), (n ? 2.1 : tw ? 5 : 4.2) * share * max * G); L.ult = L.lim * 1.5; // rules ask for half as much again before it breaks
-      L.mw = clamp(.0065 * share * max, 2, 1e4); L.abs = !ga && !old; L.brake = n || s.row?.bike ? g.brake : 0; if (s.row?.skid && n) L.skid = true; // the X-15 lands on two steel skids
+      L.mw = clamp(.0065 * share * max, 2, 1e4); L.abs = !ga && !old; L.brake = n || s.row?.bike ? g.brake : 0; if (s.row?.skid && n || s.heli?.skid) L.skid = true; // the X-15 lands on two steel skids
       return L;
     });
     if (!tw) { const N = s.legs[0]; N.lim = Math.max(N.lim, .8 * s.legs[1].lim * nm / 2 * (ga ? 1.15 : .8)); N.ult = N.lim * 1.5; } s.navy = navy;
@@ -39,7 +40,8 @@ function airframe(s, tw) {
   add('nose', ...nose, 13, 150, h * .4, { keep: 1 }); add('fuse', 0, -h * .46, z0 * .5, 15, 140, h * .3); add('fuse', ...mid, 16, 150, h * .3, { keep: 1 }); { const z = z1 * .45; add('fuse', 0, Math.max(mid[1] * .92, line(z) + .15), z, 15, 130, h * .3); } add('tail', ...tail, 9, 90, h * .3, { keep: 1, A: s.w * L * .03 });
   for (const sd of [-1, 1]) for (const z of [z0 * .5, z1 * .4]) add('fuse', sd * s.w * .5, 0, z, 14, 130, s.w * .3, { side: sd }); // the flanks, for an aircraft that comes to lie on its side
   add('roof', 0, h * .55, z0 * .4, 11, 110, h * .35); add('fin', 0, h * .5 + Math.min(L * .13, s.b * .22), z1 - L * .08, 5, 45, h * .5, { A: L * L * .004 });
-  const yr = q.yw ?? Math.min(tl[1], -h * .2), wing = (t, sd, at, v, a) => { const x = Math.abs(t[0]) * at, k = at === 1 ? 1 : at; add(sd < 0 ? 'wingL' : 'wingR', sd * x, yr + (t[1] - yr) * k - (at < 1 ? .1 : 0), t[2] * k, v, a, .5, { keep: at === 1, at, A: s.S * .05 }); }; for (const [t, sd] of [[tl, -1], [tr, 1]]) { wing(t, sd, 1, 6.5, 55); wing(t, sd, .5, 9, 80); }
+  const yr = q.yw ?? Math.min(tl[1], -h * .2), wing = (t, sd, at, v, a) => { const x = Math.abs(t[0]) * at, k = at === 1 ? 1 : at; add(sd < 0 ? 'wingL' : 'wingR', sd * x, yr + (t[1] - yr) * k - (at < 1 ? .1 : 0), t[2] * k, v, a, .5, { keep: at === 1, at, A: s.S * .05 }); }; if (!s.heli || s.heli.wing) for (const [t, sd] of [[tl, -1], [tr, 1]]) { wing(t, sd, 1, 6.5, 55); wing(t, sd, .5, 9, 80); }
+  if (s.heli) { for (const [[x, y, z], n] of rotorPoints(s)) add('prop', x, y, z, 1.5, 25, .6, { n, A: .05, keep: 1, rim: 1 }); return P; }
   const E = s.eng, prop = E.type === 'prop' && E.dia && !E.electric, lay = s.row?.E?.[0]; H.slice(5).forEach(p => { const n = E.y.reduce((b, y, i) => Math.abs(y - p[0]) < Math.abs(E.y[b] - p[0]) ? i : b, 0); add('eng', ...p, 7, 70, 1, { keep: 1, n }); });
   if (prop && lay !== 'tilt' && lay !== 'joby') E.y.forEach((x, n) => add('prop', x, (Math.abs(x) > .3 ? (q.yw ?? 0) : 0) - E.dia * .48, Math.abs(x) > .3 ? -s.c * .9 : z0 + .2, 1.5, 25, .6, { n, A: .05 }));
   return P;

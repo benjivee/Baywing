@@ -5,6 +5,7 @@ import { indK } from './aero.js';
 import { whole, newWheel, contact, structures, breakWing, breakLeg } from './contact.js';
 import { effects, systems, freshEngines, loseSurface, SIDES } from './damage.js';
 import { strut } from './gear.js';
+import { heliStep, placeHeli } from './rotor.js';
 export const G = 9.80665, KT = .514444, FT = .3048, DEG = Math.PI / 180;
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, sq = x => x * x;
 export const wrapPi = a => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
@@ -92,7 +93,8 @@ export class Flight {
     const s = this.s, W = this.mass * G;
     let alpha = 0;
     if (s.gear.fixed) this.gearDown = true; this.gearPos = this.gearDown ? 1 : 0; this.flapPos = this.flap;
-    if (!ground) {
+    if (s.heli) { alpha = placeHeli(this, { speed, ground, throttle, y }); this.air = ground ? 0 : 1; if (ground) { y = this.env.height(x, z) - s.gear.y - this.sag(); this.park = true; gamma = 0; } else this.gHold = null; }
+    else if (!ground) {
       const at = isa(y, this.env.dT), qS = .5 * at.rho * speed * speed * s.S, fl = this.flapData(this.flapPos);
       alpha = clamp((W * Math.cos(gamma) / qS - s.aero.CL0 - fl[0]) / s.aero.CLa, -.1, s.aero.aStall * .9);
       if (s.aero.Kv) for (let i = 0; i < 6; i++) alpha = clamp(alpha - (this.attached(alpha, fl[0]) - W * Math.cos(gamma) / qS) / (s.aero.CLa + 2 * s.aero.Kv * Math.abs(alpha)), -.1, s.aero.aStall * .9);
@@ -162,7 +164,7 @@ export class Flight {
       i.gsd = d > 150 ? Math.atan2(this.pos.y + this.s.gear.y - i.elev, d) - 3 * DEG : 0; i.dist = Math.hypot(dx, dz);
       i.valid = Math.abs(i.loc) < 35 * DEG && i.along > -i.len && i.dist < 46000;
     }
-    if (a.at) {
+    if (a.at && !this.s.heli) {
       const err = a.spd - this.ias, acc = (this.ias - (this.lastIas ?? this.ias)) / dt; this.lastIas = this.ias; this.accF = (this.accF || 0) + (acc - (this.accF || 0)) * Math.min(1, dt * 1.5);
       if (a.flare && this.ra < (this.vRef < 40 ? .6 : 9)) this.in.throttle = Math.max(0, this.in.throttle - dt * .25);
       else { const want = clamp(err * .12, -1.2, 1.2); this.in.throttle = clamp(this.in.throttle + clamp((want - this.accF) * .09, -.16, .16) * dt * (this.s.eng.ab ? .7 : 1), 0, this.s.eng.ab ? .85 : 1); }
@@ -269,6 +271,7 @@ export class Flight {
 
   step(dt) {
     if (this.crashed) { if (this.gone || this.still > 1.2) return; const i = this.in; i.pitch = i.roll = i.yaw = i.throttle = 0; i.reverse = false; i.brake = 0; this.aim = null; this.ap.on = this.ap.at = false; if (this.onGround || this.onWater) for (const e of this.eng) e.fail = true; }
+    if (this.s.heli) return heliStep(this, dt);
     const s = this.s, A = s.aero, i = this.in, dg = effects(this), B = this.body, tk = s.tank, df = (this.fuel - .4 * s.mass.fuel); this.t += dt; this.derive(dt); const sy = B.sys, pres = 1 - (dg.dry || 0); if ((this.sysT = (this.sysT || 0) + dt) > .0665) { systems(this, this.sysT); this.sysT = 0; if (this.gone) return; }
     this.I[0] = s.I[0] + df * tk.x; this.I[1] = s.I[1] + df * tk.y; this.I[2] = s.I[2] + df * (tk.x + tk.y); // fuel in the wings makes a heavy aircraft slower to roll, and lighter ones livelier as it burns off
     // Systems
@@ -346,7 +349,11 @@ export class Flight {
       const c = this.ap.on && this.ap.hov ? this.hc : { th: clamp(i.pitch, -1, 1) * .2, ph: clamp(i.roll, -1, 1) * .38, r: i.yaw * .55 }, h = this.hb * (this.onGround ? .25 : 1), J = this.I;
       Lm += (J[0] * clamp(3 * (clamp(1.6 * (c.ph - this.phi), -.6, .6) - p), -2, 2) - Lm) * h; Mm += (J[1] * clamp(3 * (clamp(1.6 * (c.th - this.theta), -.4, .4) - q), -1.5, 1.5) - Mm) * h; Nm += (J[2] * clamp(2.5 * (c.r - r), -1, 1) - Nm) * h; }
     // Landing gear and airframe contact
-    this.shake = Math.max(sep * .6 * Math.min(1, this.qbar / 3000), sh, this.strain * .9, vib * .8, sy.on ? smooth(.7, 1.1, sy.stress) * .6 : 0, this.shake - dt * 2); const was = this.onGround; let wow = 0;
+    this.shake = Math.max(sep * .6 * Math.min(1, this.qbar / 3000), sh, this.strain * .9, vib * .8, sy.on ? smooth(.7, 1.1, sy.stress) * .6 : 0, this.shake - dt * 2); this.settle(dt, Lm, Mm, Nm);
+  }
+  // Second half of a step: the ground pushes back on F and on the moments about the three axes, then everything moves
+  settle(dt, Lm, Mm, Nm) {
+    const s = this.s, m = this.mass, F = this.F, [p, q, r] = this.w, was = this.onGround; let wow = 0;
     const arm = (x, y, z, fx, fy, fz) => { // force in world axes at a body point
       const X = fx * this.r.x + fy * this.r.y + fz * this.r.z, Y = fx * this.u.x + fy * this.u.y + fz * this.u.z, Z = -(fx * this.f.x + fy * this.f.y + fz * this.f.z);
       Mm += y * Z - z * Y; Nm -= z * X - x * Z; Lm -= x * Y - y * X; F.x += fx; F.y += fy; F.z += fz;

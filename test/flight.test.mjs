@@ -4,7 +4,7 @@
 import { FLEET } from '../js/fleet.js'; import { Flight, KT, FT, DEG, wrapPi, isa } from '../js/physics.js';
 const env = { height: () => 0, surface: () => 'runway', wind: () => [0, 0, 0], turb: 0 }, dt = 1 / 240; let bad = 0;
 const run = (f, T, cb) => { for (let t = 0; t < T; t += dt) { f.step(dt); if (cb && cb(t)) return t; if (f.crashed) return -1; } return T; };
-const args = process.argv.slice(2), part = args[0] === '--part' ? args[1].split('/').map(Number) : null, ids = Object.keys(FLEET).filter((k, i) => part ? i % part[1] === part[0] - 1 : !args.length || args.includes(k));
+const args = process.argv.slice(2), part = args[0] === '--part' ? args[1].split('/').map(Number) : null, ids = Object.keys(FLEET).filter(k => !FLEET[k].heli).filter((k, i) => part ? i % part[1] === part[0] - 1 : !args.length || args.includes(k)); // helicopters have their own test, heli.test.mjs: no wing to stall
 const clampR = v => Math.max(-1, Math.min(1, v)); // the pilot holds the wings level against propeller torque
 for (const id of ids) {
   const s = FLEET[id], big = s.kind === 'airliner', light = s.kind === 'light', cr = s.v.cruise * KT, out = []; let fails = 0;

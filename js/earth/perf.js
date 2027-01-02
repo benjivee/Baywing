@@ -4,6 +4,7 @@
 import { CRUISE } from '../fleet.js';
 import { G, KT, FT, DEG, isa, maxDry, waveCD } from '../physics.js';
 import { indK } from '../aero.js';
+import { levelPower, shaft } from '../rotor.js';
 import { landingNeed } from './compat.js';
 const { min, max, sqrt, cos, tan, sin, acos, atan, PI } = Math, clamp = (x, a, b) => min(b, max(a, x));
 const sup = s => s.supersonic ?? s.kind !== 'airliner';
@@ -22,21 +23,22 @@ export class Perf {
     this.s = s; const m = s.mass; this.ref0 = s.mref || m.empty + m.payload + .45 * m.fuel; this.mass = mass || this.ref0; const A = s.aero, W = this.mass * G, war = s.kind === 'fighter' && s.eng.type === 'prop', big = m.max > 180000;
     this.ref = s.v.ref * KT * max(1, sqrt(this.mass / this.ref0)); // approach speed grows with weight
     const cl = a => A.CL0 + A.CLa * a + (A.Kv || 0) * a * a, a = min(A.aStall, (s.limits.alpha || 9)) * .94, d = s.flaps.at(-1)[1] || 0; this.stallClean = sqrt(2 * W / (1.225 * s.S * cl(a))); this.stallLand = min(this.ref / 1.15, sqrt(2 * W / (1.225 * s.S * (cl(a * .9) + d))));
+    if (s.heli) this.stallClean = this.stallLand = 8; // no wing that could stall
     // Bank that is planned for turns, what the autopilot allows and what the aircraft allows. The gap leaves room for wind and corrections
     this.bank = (s.kind === 'light' || big ? 20 : s.kind === 'airliner' ? 22 : war ? 27 : 30) * DEG; this.bankAP = (s.kind === 'fighter' ? 40 : 25) * DEG; this.bankMax = min(s.limits.bank, acos(1 / s.limits.nz[1]));
     this.roll = min(this.bank / (s.limits.p * .5) + 1.2, 6); // seconds until the bank is there
-    this.vsMax = s.vsL ?? (s.kind === 'airliner' ? 11 : 30); this.climbMax = this.vsMax * .8; // what the autopilot asks for
+    this.vsMax = s.vsL ?? (s.kind === 'airliner' ? 11 : 30); this.climbMax = min(this.vsMax * .8, s.heli ? s.heli.climb * .8 : 99); // what the autopilot asks for
     this.cruise = cruiseOf(s); this.jet = s.eng.type !== 'prop'; this.lift = d; this.climbs = new Map();
     this.cruise.burner = s.eng.ab > 0 && this.excess(this.cruise.y, this.cruise.v, 0) < 0; // needs the afterburner to cruise
     this.man = max(min(this.ref * 1.5, s.limits.Vmo * KT * .8), this.stallClean * 1.22); // speed for turning on to the approach, flaps up
     // The final approach: how high and how far out it begins. Slow aircraft fly a short one, fast ones get about the same time on it
-    this.gateH = clamp(this.ref / KT * 5, 300, 760); this.gate = this.gateH / tan(GS) - 300; this.can = !s.gear.none && !s.glide;
+    this.gateH = s.heli ? 180 : clamp(this.ref / KT * 5, 300, 760); this.gate = this.gateH / tan(GS) - 300; this.can = !s.gear.none && !s.glide;
     // Length of runway that is wanted for landing, from the profile of the aircraft (profiles.js)
     this.need = landingNeed(s, this.mass); this.cross = s.kind === 'light' ? 8 : 14; this.est = true;
   }
   tas(ias, y) { return min(ias / sqrt(isa(y).sigma), max(1.02 * this.cruise.v, 340 * this.s.limits.Mmo)); }
   // Thrust left over in level flight, as a share of the weight. idle: thrust at idle and airbrakes at this share instead
-  excess(y, v, gam = 0, idle) { const s = this.s, at = isa(y), M = v / at.a, q = .5 * at.rho * v * v * s.S, cl = this.mass * G * cos(gam) / q, D = (s.aero.CD0 + waveCD(s.aero, M, sup(s), cl) + indK(s.aero, M) * cl * cl + (idle === undefined ? 0 : (s.spoilerCD || 0) * idle)) * q, T = maxDry(s.eng, at, M) * (idle !== undefined ? .035 : this.burn && s.eng.ab ? 1 + .55 * (s.eng.ab / s.eng.mil - 1) : 1); return (T - D) / (this.mass * G); }
+  excess(y, v, gam = 0, idle) { const s = this.s, at = isa(y); if (s.heli) return ((idle === undefined ? shaft(s, at) * .95 : 0) - levelPower(s.heli, at.rho, this.mass * G, v)) / (max(5, v) * this.mass * G); const M = v / at.a, q = .5 * at.rho * v * v * s.S, cl = this.mass * G * cos(gam) / q, D = (s.aero.CD0 + waveCD(s.aero, M, sup(s), cl) + indK(s.aero, M) * cl * cl + (idle === undefined ? 0 : (s.spoilerCD || 0) * idle)) * q, T = maxDry(s.eng, at, M) * (idle !== undefined ? .035 : this.burn && s.eng.ab ? 1 + .55 * (s.eng.ab / s.eng.mil - 1) : 1); return (T - D) / (this.mass * G); }
   get burn() { return !!this.cruise?.burner; }
   // Indicated speed to fly. ph: climb, cruise or descent. left: distance to the runway, if there is one ahead
   speed(ph, y, left = 1e9) {

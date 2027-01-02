@@ -7,7 +7,7 @@ import { shapeOf } from './shapes.js';
 
 // #word: [does this aircraft have it, how to use it (a: the mouse flies, so some keys differ)]
 export const WORKS = {
-  vtol: [s => !!s.vtol, s => `Press . (full stop) to turn the ${s.vtol.prop ? 'rotors up' : 'nozzles down'}, and , (comma) to turn them forward.`],
+  vtol: [s => !!s.vtol, (s, a) => s.heli ? `${a ? 'W climbs and S goes down' : 'R climbs and F goes down'}. With both released it holds its height. Slow it down and it stands still in the air, and 1 makes it hold that spot.` : `Press . (full stop) to turn the ${s.vtol.prop ? 'rotors up' : 'nozzles down'}, and , (comma) to turn them forward.`],
   swing: [s => !!s.geo && !!shapeOf(s).swing, () => 'Happens by itself as you speed up.'],
   tvc: [s => !!s.eng.tvc, () => 'Works by itself when you pull hard at low speed.'],
   hook: [s => HOOK.has(s.id), (s, a) => `Press ${a ? 'B' : 'H'} in the air to lower it.`],
@@ -236,6 +236,26 @@ electra | All metal: Smooth and fast for 1934. | Two fins: They stand in the flo
 pby | Lands on water: The hull is a boat. #water | Floats become wingtips: On the real one they fold up after takeoff. | Glass blisters: The bulges at the sides are for lookouts. | Stays out all day: More than 15 hours are possible.
 geebee | All engine: 600 kW in an aircraft of 5.4 metres. | Seat by the tail: The pilot sits right in front of the fin. | World record: 476 km/h in 1932 for a land plane. | Dangerous: Small wings and little stability ended many of its flights badly.
 dc3 | Made money: The first airliner that could live from passengers alone. | Strong wing: Built so solidly that some still work today. | War hero: As the C-47 it dropped paratroopers on D-Day. | Lands on its front wheels: The tail comes down afterwards.
+r44 | Hovers: Stands still in the air and lands on any flat spot. #vtol | Two blades on a hinge: They rock like a seesaw, so the pilot must never push the nose down hard. | One stick for two: A T-shaped bar reaches both front seats. | Lands without its engine: The falling air keeps the rotor turning.
+h145 | Hovers: Lands between cars on a road. #vtol | Tail rotor in a ring: Safer for people who walk behind it, and quieter. | Five blades without hinges: The ride is smooth enough for a patient on board. | Doors at the back: A stretcher rolls straight in.
+uh1 | Hovers: Six metres of free ground on each side are enough. #vtol | The famous sound: Two very wide blades slap their own wake. | Stabilizer bar: The rod with two weights above the rotor keeps it steady. | First with a turbine: The first turbine helicopter built in thousands.
+uh60 | Hovers: Sets down a squad of eleven. #vtol | Tilted tail rotor: It leans by 20 degrees and carries a little of the weight. | Made to crash: Its gear and seats crush to save the people inside. | Blades that survive: They keep turning after a hit by a 23 mm shell.
+ah64 | Hovers: Waits behind trees and pops up to look. #vtol | Chain gun: The 30 mm cannon under the nose follows the helmet of the real crew. | Radar on the mast: The dome looks over a hill while the helicopter stays hidden. | Pilot behind: The gunner sits in front, 48 cm lower.
+mi24 | Hovers: Heavy for it, so the real one prefers a rolling start. #vtol | Wings that lift: At speed they carry up to a quarter of its weight. | Room for eight soldiers: No other attack helicopter has a cabin like it. | Armoured tub: The cockpit floor stops heavy machine gun bullets.
+ch47 | Hovers: Can rest only its back wheels on a mountain roof. #vtol | No tail rotor: Two rotors turn against each other, so all the power lifts. | Rotors that mesh: Shafts join them, and each blade passes between two others. | Flies on one engine: Either one can turn both rotors.
+md5 | Hovers: Steady enough to work on live power lines. #vtol | Shaped like an egg: The round shell is light and very strong. | Five short blades: Small enough to land where others cannot. | Very quick to answer: Its light body follows the stick at once.
+ka52 | Hovers: No tail rotor, so wind from the side matters less. #vtol | Two rotors on one mast: They turn against each other, and it can turn at any speed. | Ejection seats: The blades are blown off first. | Side by side: Pilot and gunner sit next to each other.
+mi26 | Hovers: With a load of 20 tonnes. #vtol | Eight blades: Few other helicopters have that many. | Rotor of 32 metres: As wide as the wing of a small airliner. | Carries helicopters: It has flown broken Chinooks home under its belly.
+b47 | Hovers: The first helicopter cleared for civil use, in 1946. #vtol | Bubble of plastic: The pilot sees almost everything around. | Open tail: Steel tubes instead of a skin save weight. | Stabilizer bar: It keeps the rotor level by itself.
+b206 | Hovers: Lands on roofs and in back yards. #vtol | Two blades on a hinge: Simple, strong and cheap to look after. | Turbine behind the mast: Its two exhausts point up. | Very safe: One of the best safety records among helicopters with one engine.
+h125 | Hovers: Even high in the mountains. #vtol | Landed on Everest: In 2005, at 8,848 metres. | Rotor head of glass fibre: It bends instead of turning on hinges. | Turns clockwise: The rotor goes the other way from American ones.
+aw139 | Hovers: Lands on ships and oil rigs. #vtol | Wheels that fold away: That makes it fast for a helicopter. | Strong on one engine: It can go on from almost any point of the takeoff. | Room for 15: The cabin floor is flat and without posts.
+mi8 | Hovers: Works from ice, sand and village fields. #vtol | Built by the thousand: More than 12,000 of its family. | Clamshell doors: The whole back of the cabin opens for a small car. | Tail rotor on the left: On the later models it pulls instead of pushing.
+ah1z | Hovers: Hides low and looks over the edge. #vtol | One metre wide: Both crew members sit in a line. | Self-defence missiles: It carries heat-seekers for other aircraft. | Shares its parts: 85 percent are the same as in the newest Huey.
+ch53 | Hovers: Lifts 16 tonnes from a ship. #vtol | Three engines: The third sits behind the mast on the left. | Seven blades: Each is as long as a bus. | Leaning tail: It tilts the tail rotor, which then helps to lift. | Fuel probe: The long tube takes fuel in flight.
+tiger | Hovers: Waits for its target in the trees. #vtol | Can loop: The stiff rotor head holds the blades firmly. | Plastic body: Most of it is carbon fibre, light and hard for radar to see. | Pilot in front: Most attack helicopters do it the other way round.
+lynx | Hovers: And can press itself onto a moving deck. #vtol | Fastest of all: A special one flew at 400 km/h in 1986. | Loops and rolls: The rotor head is one solid piece of titanium. | Paddle tips: The record blades had wide ends.
+s64 | Hovers: While it drinks water for a fire through a hose. #vtol | No cabin: Only a beam, so loads of any shape fit under it. | Seat that looks back: A third pilot can fly it while watching the load. | Wide legs: It can drive over its load and pick it up.
 `;
 
 export const FEATURES = {};

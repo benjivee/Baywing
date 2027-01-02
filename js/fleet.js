@@ -8,6 +8,7 @@ import { groundData } from './gear.js';
 import { fitSystems } from './systems.js';
 import { pick } from './fleet/all.js';
 import { engineSet } from './engines.js';
+import { fitHeli, levelPower } from './rotor.js';
 const D = Math.PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
 export const CATEGORIES = [['ga', 'Small propeller planes'], ['biz', 'Private and business jets'], ['air', 'Passenger planes'], ['fgt', 'Fighter jets'], ['bmb', 'Bombers and attack aircraft'], ['crg', 'Cargo and transport planes'], ['his', 'Historical aircraft'], ['spc', 'Special and unusual aircraft'], ['exp', 'Experimental and futuristic aircraft']];
@@ -148,10 +149,12 @@ export const CRUISE = {
 Object.assign(CLIMB, pick('cl')); Object.assign(SPEED, pick('sp')); Object.assign(CRUISE, pick('cr'));
 // Moves an engine's fuel use until the cruise burns what the real aircraft does. Drag is worked out as in level flight.
 export function cruiseBurn(s, [ft, v0]) { const at = isa(ft * FT), v = v0 < 5 ? v0 * at.a : v0 * KT, M = v / at.a, q = .5 * at.rho * v * v * s.S, A = s.aero, e = s.eng, cl = (s.mass.empty + s.mass.payload + .5 * s.mass.fuel) * G / q, D = (A.CD0 + waveCD(A, M, s.supersonic ?? s.kind !== 'airliner', cl) + indK(A, M) * cl * cl) * q, full = maxDry(e, at, M); return { D, full, cl, kgh: 3600 * (e.type === 'prop' ? e.n * (.08 + .92 * D / full * powerLeft(e, at)) * e.power * e.sfc : D * e.tsfc * (1 + .45 * M) + e.n * e.mil * (e.idle || 1e-6)) }; }
-function matchBurn(s, c) { if (!c[2]) return; const k = s.burnK = clamp(c[2] * (c[3] || 1) / cruiseBurn(s, c).kgh, .5, 1.8), e = s.eng; if (e.type === 'prop') e.sfc *= k; else { e.tsfc *= k; e.idle = 1e-6 * k; } }
+const heliBurn = (s, [ft, v]) => { const e = s.eng, P = e.n * e.power; return 3600 * (.12 * P + .88 * (levelPower(s.heli, isa(ft * FT).rho, s.mref * G, v * KT) + .02 * s.heli.box)) * e.sfc; };
+function matchBurn(s, c) { if (!c[2]) return; const k = s.burnK = clamp(c[2] * (c[3] || 1) / (s.heli ? heliBurn(s, c) : cruiseBurn(s, c).kgh), .5, 1.8), e = s.eng; if (e.type === 'prop') e.sfc *= k; else { e.tsfc *= k; e.idle = 1e-6 * k; } }
 function matchSpeed(s, [kmh, y]) { const at = isa(y), v = kmh / 3.6, M = v / at.a, q = .5 * at.rho * v * v * s.S, A = s.aero, sup = s.supersonic ?? s.kind !== 'airliner', cl = (s.mass.empty + s.mass.payload + .5 * s.mass.fuel) * G / q; let lo = A.Mcrit - .14, hi = A.Mcrit + .1; for (let i = 0; i < 14; i++) { A.Mcrit = (lo + hi) / 2; if (maxDry(s.eng, at, M) > (A.CD0 + waveCD(A, M, sup, cl) + indK(A, M) * cl * cl) * q) hi = A.Mcrit; else lo = A.Mcrit; } }
 function matchClimb(s, want) { const at = isa(0), W = s.mass.max * G, e = s.eng, A = s.aero, sup = s.supersonic ?? s.kind !== 'airliner', best = () => { let b = -99; for (let v = 50; v < 300; v += 5) { const M = v / at.a, q = .6125 * v * v * s.S, cl = W / q; if (cl > 1.2 || v > s.limits.Vmo * KT) continue; b = Math.max(b, (maxDry(e, at, M) * (e.ab ? e.ab / e.mil * (1 + .12 * M) : 1) - (A.CD0 + waveCD(A, M, sup, cl) + indK(A, M) * cl * cl) * q) * v / W); } return b; }; let lo = .45, hi = 1.3; for (let i = 0; i < 14; i++) { e.mid = (lo + hi) / 2; if (best() > want) hi = e.mid; else lo = e.mid; } }
 // Extra thrust near the design Mach number, found by flying each aircraft level at its published top speed until it held it (test/limits.test.mjs).
+const HEL = pick('hel');
 const TOP = { sr71: 1.32, mig31: 1.37, conc: 1.24, tor: 1.2, ef2k: 1.04, su57: 1.035, j20: 1.025, m2000: 1.015 };
 Object.assign(TOP, pick('tp'));
 const CLASS = { // damping and control derivatives by type of aircraft
@@ -221,5 +224,6 @@ function eyeOf(s, r) { const { z0 } = s.geo, L = s.L, h = s.h; if (r.eye) return
 
 const MINE = { b738: ['air', 39.5, 3.76, 4], a320: ['air', 37.6, 3.95, 4.14], b744: ['air', 70.6, 6.5, 7.8], f16: ['fgt', 15.06, 1.5, 1.6], f22: ['fgt', 18.9, 3.5, 1.7], a10: ['bmb', 16.26, 1.25, 1.8] };
 export const FLEET = {}; for (const id in R) { const r = R[id]; if (r) FLEET[id] = build(id, r); else { const s = AIRCRAFT[id], [cat, L, w, h] = MINE[id]; FLEET[id] = Object.assign(s, { id, cat, L, w, h, size: s.b, hud: s.kind === 'fighter' }); fitSystems(s); } }
+for (const id in HEL) fitHeli(FLEET[id], FLEET[id].row, HEL[id]);
 for (const id in TOP) FLEET[id].eng.hi = TOP[id]; FLEET.f16.aero.wave = .84; FLEET.xb70.eng.rMx *= 1.38; // the XB-70 needs it over the whole range, or it stops at Mach 2.4
-for (const id in SPEED) matchSpeed(FLEET[id], SPEED[id]); for (const id in CLIMB) matchClimb(FLEET[id], CLIMB[id]); for (const id in pick('cl')) if (SPEED[id]) matchSpeed(FLEET[id], SPEED[id]); for (const id in CRUISE) matchBurn(FLEET[id], CRUISE[id]); for (const id in FLEET) { characterise(FLEET[id]); groundData(FLEET[id]); }
+for (const id in SPEED) matchSpeed(FLEET[id], SPEED[id]); for (const id in CLIMB) matchClimb(FLEET[id], CLIMB[id]); for (const id in pick('cl')) if (SPEED[id]) matchSpeed(FLEET[id], SPEED[id]); for (const id in CRUISE) matchBurn(FLEET[id], CRUISE[id]); for (const id in FLEET) { HEL[id] || characterise(FLEET[id]); groundData(FLEET[id]); }

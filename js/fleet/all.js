@@ -7,6 +7,7 @@
 //   br  airbrake: figures (systems.js), at and row its place (airbrakes.js); 0 it has none     dm toughness (damage.js), rad and wat its cooling
 //   ar weapons (arms.js)  b2 and rk2 second choices (loadout.js)  eq radar and warning, dt drop tanks, lid canopy, hook (equip.js)
 //   pl propeller blades, jl jet nacelles (airframe.js)   pi piston engine sound (audio.js)   sk paint seen from the seat, cp cockpit style (cockpit.js)
+//   hel rotors and everything else that makes a helicopter: explained in helis.js
 //   ap  the airports it belongs at (earth/profiles.js)   ref published figures that the tests compare with (test/reference.mjs)
 import { FIGHTERS } from './fighters.js';
 import { AIRLINERS } from './airliners.js';
@@ -15,8 +16,9 @@ import { TRANSPORTS } from './transports.js';
 import { LIGHT } from './light.js';
 import { TRAINERS } from './trainers.js';
 import { HISTORIC } from './historic.js';
+import { HELIS } from './helis.js';
 
-export const NEW = { ...FIGHTERS, ...AIRLINERS, ...BOMBERS, ...TRANSPORTS, ...LIGHT, ...TRAINERS, ...HISTORIC };
+export const NEW = { ...FIGHTERS, ...AIRLINERS, ...BOMBERS, ...TRANSPORTS, ...LIGHT, ...TRAINERS, ...HISTORIC, ...HELIS };
 // One column of the table: { id: value } for every new aircraft that has it
 export const pick = k => { const o = {}; for (const id in NEW) if (NEW[id][k] !== undefined) o[id] = NEW[id][k]; return o; };
 export const having = k => Object.keys(NEW).filter(id => NEW[id][k]);
@@ -41,7 +43,8 @@ export const GROUPS = {
   biz: ['Business Jets', W('cj4 cx g75 g650 g700 f7x e55p hdjt lj75 pc24')],
   trainer: ['Trainers and Aerobatic', ['c152', ...Object.keys(TRAINERS)]],
   historic: ['Historical', ['dc3', ...Object.keys(HISTORIC)]],
+  heli: ['Helicopters', Object.keys(HELIS)],
   special: ['Experimental and Special', W('x15 x1 x47b x37b x59 xb70 x43 prot sr71 u2')],
 };
-export const TARGET = { fighter: 55, airliner: 35, bomber: 20, transport: 20, prop: 25, biz: 10, trainer: 15, historic: 10, special: 10 }, FULL = 200;
+export const TARGET = { fighter: 55, airliner: 35, bomber: 20, transport: 20, prop: 25, biz: 10, trainer: 15, historic: 10, heli: 20, special: 10 }, FULL = 220;
 export const groupOf = id => { for (const k in GROUPS) if (GROUPS[k][1].includes(id)) return k; };
