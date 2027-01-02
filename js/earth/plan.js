@@ -85,7 +85,7 @@ function great(P, a, b, k, tot) { const l = new Leg(a.lat, a.lon, b.lat, b.lon),
 // perf: what the aircraft can do. from: { end } on a runway, or { lat, lon, trk, y, v } in the air. stops: places on the way
 // { lat, lon, name }. to: the last place { lat, lon, name, elev }. land: the runway end to land on, or null.
 // wx: weather for the wind. rough(points): extra cost in metres for ground that is in the way. missed: begin with a go-around
-export function makeRoute({ perf, from, stops = [], to, land = null, wx = null, rough = null, missed = null, top = Infinity }) {
+export function makeRoute({ perf, from, stops = [], to, land = null, wx = null, rough = null, missed = null, top = Infinity, direct = false }) {
   const P = new Path(), S = perf, wind = y => meanWind(wx, y, 1500), W = y => hypot(...wind(y)), notes = []; let p, y0, v0; P.perf = perf; P.land = land; P.notes = notes; P.to = to;
   const all = [...stops, to], cr = min(S.top, S.cruise.y), Rat = (ph, y, v = 0) => { const i = S.speed(ph, y), t = max(v, S.tas(i, y)); return S.radius(t, max(i, v * .9), W(y)); };
   // ---- Departure ----
@@ -109,10 +109,10 @@ export function makeRoute({ perf, from, stops = [], to, land = null, wx = null, 
   const e = land, th = pose(e.lat, e.lon, e.crs), w = wind(e.elev + 500), tail = max(0, w[0] * sin(e.crs) + w[1] * cos(e.crs)), Rl = S.radius(S.tas(S.man, e.elev + S.gateH), S.man, W(e.elev + 600)); P.R2 = Rl; const gate = S.gate, base = gate + S.steady + tail * 25;
   // How far there is to fly at least: down to the glide path at a slope the aircraft can hold, and slow enough by then
   const low = e.elev + S.gateH, slow = v => { const m = S.tas(S.man, low); return v > m ? (v * v - m * m) / (2 * S.brakeAt((v + m) / 2, max(low, min(y0, 6000)), 0)) : 0; }, must = (y, v) => { let d = 0; for (let h = low; h < y; h += 300) d += min(300, y - h) / tan(S.slope(h, W(h))); return max(d + (d > 0 || v > S.tas(S.man, low) * 1.1 ? S.decel : 0), slow(v)); };
-  const q0 = p, dist = near(p.lat, p.lon, th.lat, th.lon), fastNow = v0 && !stops.length, here = P.length, far = dist > 6 * (R + Rl) + base + 3e4; let best = null; const lost = max(0, must(yAt(here) > y0 || !fastNow ? min(cr, max(y0, yAt(here))) : y0, fastNow ? v0 : 0));
+  const q0 = p, dist = near(p.lat, p.lon, th.lat, th.lon), fastNow = v0 && !stops.length, here = P.length, far = dist > 6 * (R + Rl) + base + 3e4; let best = direct ? { c: { L: [] }, J: ahead(th, -dist), R: Rl, loops: 0, len: 0 } : null; const lost = max(0, must(yAt(here) > y0 || !fastNow ? min(cr, max(y0, yAt(here))) : y0, fastNow ? v0 : 0));
   // Different lengths of the final are tried. Close in, the shortest path of arcs and lines that leaves enough room wins;
   // from far away it is a great circle, then one turn on to the final
-  for (const more of [0, .5, 1, 2, 3, 5, 8, 12]) {
+  for (const more of direct ? [] : [0, .5, 1, 2, 3, 5, 8, 12]) { // direct: lined up already, so straight in
     const J = ahead(th, -(base + more * (1500 + Rl))); if (far) {
       for (const t of [1, -1]) { // from the turn back: the aircraft comes off its great circle and turns to the course of the runway
         let s = null, ang = 0, a = aimAt(q0, J, R); if (!a) continue; let hin = bearing(J.lat, J.lon, q0.lat, q0.lon) + PI; const C = new Chart(J.lat, J.lon, 0); for (let i = 0; i < 14; i++) { ang = mod(t * (J.h - hin)); if (ang > T2 - .02) ang = 0; const b = go(0, 0, J.h + PI, -t, ang * Rl, Rl), g = C.ll(b[0], -b[1]); s = { lat: g[0], lon: g[1] }; a = aimAt(q0, s, R) || a; const L = new Leg(a.g[0], a.g[1], s.lat, s.lon), n = C.north(b[0], -b[1]), h = L.end + n; if (abs(wrap(h - hin)) < 1e-5) { hin = h; break; } hin = h; }

@@ -10,3 +10,5 @@ const n = v => Math.round(v).toLocaleString('en');
 // All take SI values: metres and metres per second.
 export const spd = v => `${n(v * U.spd)} ${U.spdU}`, alt = v => `${n(Math.round(v * U.alt / U.altRound) * U.altRound)} ${U.altU}`, dist = v => `${(v * U.dist).toFixed(1)} ${U.distU}`;
 export const climb = v => U.metric ? `${v.toFixed(1)} m/s` : `${n(Math.round(v * U.vs / 50) * 50)} ft/min`;
+// A name with the right article in front: an F-15, a Su-25, an Airbus, a Eurofighter
+export const an = n => `${/^([FHLMNRSX](?=[-A-Z0-9])|[AIO]|E(?!u))/.test(n) ? 'an' : 'a'} ${n}`;

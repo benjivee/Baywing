@@ -1,7 +1,7 @@
 // Everything that happens when an aircraft touches something: tyres, struts and brakes, the airframe on runway, soil and water,
 // buildings, and what breaks. Forces come first; damage follows from the load on a part and the energy it had to take up.
 import { strut } from './gear.js';
-import { climb, spd } from './units.js';
+import { an, climb, spd } from './units.js';
 import { freshHp, freshSys, cascade, cascadeTail, loseSurface, jolt, ignite } from './damage.js';
 const G = 9.80665, DEG = Math.PI / 180, clamp = (x, a, b) => x < a ? a : x > b ? b : x, smooth = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const least = (a, b) => a * b <= 0 ? 0 : Math.abs(a) < Math.abs(b) ? a : b;
@@ -151,8 +151,8 @@ function clash(f, n, p, o, h) {
   const J = 1.2 * vn / (1 / p.m + 1 / h.m), felt = vn * Math.min(1, 2 * h.m / (h.m + p.m)), at = new f.vel.constructor(o.x, o.y, o.z), push = at.clone().set(dx * J, dy * J, dz * J), tip = p.part === 'wingL' || p.part === 'wingR'; h.push(push, at, vn * Math.min(1, 2 * p.m / (h.m + p.m)));
   f.events.push({ knock: p.part, v: vn, sp, x: o.x, y: o.y, z: o.z, metal: true }); f.shake = Math.max(f.shake, Math.min(1, felt / 15)); f.struck = h.name; v.x -= dx * J / f.mass; v.y -= dy * J / f.mass * .5; v.z -= dz * J / f.mass; f.w[2] += Math.sign(p.x) * Math.min(.9, Math.abs(p.x) * J / s.I[2]); f.w[0] += Math.sign(p.x) * Math.min(.5, Math.abs(p.x) * J * .15 / s.I[0]);
   if (felt < 5) return true; if (tip) { breakWing(f, p.x < 0 ? -1 : 1, p.at === 1 ? .7 : .24); return true; } if (p.part === 'eng') { breakEngine(f, p.n, true); return true; } if (p.part === 'fin') { B.pts[n].gone = true; loseSurface(f, 'fin'); return true; } if (p.part === 'tail' && felt > 12) { breakTail(f); return true; }
-  if (felt > 55) { f.body.log.push('Aircraft destroyed'); f.events.push({ smash: sp, sp, x: o.x, y: o.y, z: o.z, wall: true }); f.gone = true; if (!f.crashed) f.crash(`You hit another aircraft, a ${h.name}, at ${spd(sp)}.`); return true; }
-  B.hp.nose = Math.min(B.hp.nose, 1 - felt / 45); B.v++; note(f, 'Nose damaged'); if (s.eng.type === 'prop' && Math.abs(s.eng.y[0]) < .3) breakProp(f, 0); if (felt > 24 && !f.crashed) wreck(f, `You hit another aircraft, a ${h.name}, at ${spd(sp)}.`); return true;
+  if (felt > 55) { f.body.log.push('Aircraft destroyed'); f.events.push({ smash: sp, sp, x: o.x, y: o.y, z: o.z, wall: true }); f.gone = true; if (!f.crashed) f.crash(`You hit another aircraft, ${an(h.name)}, at ${spd(sp)}.`); return true; }
+  B.hp.nose = Math.min(B.hp.nose, 1 - felt / 45); B.v++; note(f, 'Nose damaged'); if (s.eng.type === 'prop' && Math.abs(s.eng.y[0]) < .3) breakProp(f, 0); if (felt > 24 && !f.crashed) wreck(f, `You hit another aircraft, ${an(h.name)}, at ${spd(sp)}.`); return true;
 }
 // Buildings and other solid things. Checked for the nose, the tail and both wing tips.
 export function structures(f, pt) {
@@ -164,4 +164,12 @@ export function structures(f, pt) {
     if (sp > 34) { const w = `You flew into a structure at ${spd(sp)}.`; f.body.log.push('Aircraft destroyed'); f.events.push({ smash: sp, sp, x: o.x, y: o.y, z: o.z, wall: true }); f.gone = true; if (!f.crashed) f.crash(w); return; }
     // slow: it stops there, with a crushed nose
     B.hp.nose = Math.min(B.hp.nose, 1 - sp / 24); if (sp > 3) { B.v++; note(f, 'Nose damaged'); } v.multiplyScalar(-.12); f.w[0] *= .3; f.w[1] *= .3; f.w[2] *= .3; for (let k = 0; k < (s.heli ? 2 : f.eng.length); k++) if (s.eng.type === 'prop' && sp > 3) breakProp(f, k); if (sp > 20 && !f.crashed) wreck(f, `You hit a structure at ${spd(sp)}.`); return; }
+}
+
+// Rudder that keeps an aircraft on the centreline while it slows down after an automatic landing, in side wind too.
+// L: the runway, { x, z, crs }. It asks for a small angle towards the line, damps the swing, and learns what the wind takes.
+const wrapPi = a => Math.atan2(Math.sin(a), Math.cos(a));
+export function keepLine(f, L, dt) {
+  const x = (f.pos.x - L.x) * Math.cos(L.crs) + (f.pos.z - L.z) * Math.sin(L.crs), V = Math.max(8, f.gs), want = clamp(-x / (V * 6), -.06, .06), t = wrapPi(f.track - L.crs), h = wrapPi(f.hdg - L.crs), e = want - t * .6 - h * .4, lim = Math.min(.8, 45 / Math.max(1, f.gs));
+  f.lineI = clamp((f.lineI || 0) + (Math.abs(e) < .07 ? e : 0) * dt, -.35, .35); return clamp(e * 5 + f.lineI - f.w[2] * 5, -lim, lim);
 }

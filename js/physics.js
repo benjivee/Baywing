@@ -166,7 +166,7 @@ export class Flight {
     }
     if (a.at && !this.s.heli) {
       const err = a.spd - this.ias, acc = (this.ias - (this.lastIas ?? this.ias)) / dt; this.lastIas = this.ias; this.accF = (this.accF || 0) + (acc - (this.accF || 0)) * Math.min(1, dt * 1.5);
-      if (a.flare && this.ra < (this.vRef < 40 ? .6 : 9)) this.in.throttle = Math.max(0, this.in.throttle - dt * .25);
+      if (a.flare && this.ra < (this.vRef < 40 ? .6 : this.vRef < 50 ? 2.5 : 9)) this.in.throttle = Math.max(0, this.in.throttle - dt * .25);
       else { const want = clamp(err * .12, -1.2, 1.2); this.in.throttle = clamp(this.in.throttle + clamp((want - this.accF) * .09, -.16, .16) * dt * (this.s.eng.ab ? .7 : 1), 0, this.s.eng.ab ? .85 : 1); }
     } else this.lastIas = null;
     if (this.s.airbus && this.alpha > 12.5 * DEG && this.ra > 30 && !this.onGround) { if (!this.afloor) this.events.push('afloor'); this.afloor = true; this.in.throttle = 1; } else if (this.alpha < 9 * DEG) this.afloor = false;
