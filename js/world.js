@@ -51,7 +51,7 @@ export class World {
     this.mask = new Uint8Array(2048 * 2048 * 3); for (let i = 0; i < 2048 * 2048; i++) { this.mask[i * 3] = M.d[i * 4]; this.mask[i * 3 + 1] = M.d[i * 4 + 1]; this.mask[i * 3 + 2] = M.d[i * 4 + 2]; }
     this.tiles = {}; ['0_0_0', '1_0_0', '1_1_0', '1_0_1', '1_1_1'].forEach((k, i) => this.tiles[k] = L[i]);
     this.u.uMask.value = mt; this.u.uDet.value = noiseCanvas(256, 3); this.u.tSurf.value = (World.surf ||= makeSurfaces(this.r)).texture; this.tl = new TerrainLight(this.r, this.h, this.n, this.S); this.u.tNor.value = this.tl.nor.texture; this.u.tLit.value = this.tl.lit.texture;
-    this.waves = new Waves(this.r, this.q.low); this.u.tWav.value = this.waves.t.texture;
+    this.waves = new Waves(this.r, this.q.low, !this.q.ao); this.u.tWav.value = this.waves.t.texture;
     this.relief = new Relief(this.h, this.n, this.S, (x, z) => { if (this.maskAt(x, z, 0) > .05 || this.maskAt(x, z, 2) > .08) return 0; let k = 1; for (const c in W.airports) { const a = W.airports[c]; k = Math.min(k, clamp((Math.hypot(x - a.x, z - a.z) - 3200) / 900, 0, 1)); } return k; }); this.u.tRel.value = this.relief.tex; this.u.tAmp.value = this.relief.amp;
     this.makeMaterial(); if (this.map.gen) addPads(this.data); this.buildAirports(); this.fields = new Airfields(this); this.buildOuter(); this.beacons = []; if (!this.map.gen) this.buildBridges(); this.buildLights(); await this.buildBig(); this.initTrees(); if (this.q.grass && this.look.grass) this.grass = new Grass(this.group, this.u, this.tl, this.S, this.q.grass); this.farTrees();
     if (this.map.gen) { this.roads = new Roads(this, await unpack(A + 'bld/roads.png')); await this.loadTrees(); }
@@ -203,7 +203,7 @@ outgoingLight+=wGlow;
   }
 
   // Light that is worked out ahead of drawing: mountain shadows, the wide shadow map and grass
-  light(cam, sky, warm) { const p = cam.position, g = Math.max(0, this.height(p.x, p.z)); this.tl.update(sky.sun); if (this.q.wide) this.wide.update(cam, sky.sun, g, warm); this.grass?.update(cam, p.y - g, this, sky.dir, sky.hemi); this.far?.update(cam, p.y - g, this, sky.dir, sky.hemi); this.u.tLut.value = sky.lut.texture; if (p.y - g < 25000) this.waves.update(this.u.uTime.value, sky.w.dir); }
+  light(cam, sky, warm) { const p = cam.position, g = Math.max(0, this.height(p.x, p.z)); this.tl.update(sky.sun); if (this.q.wide) this.wide.update(cam, sky.sun, g, warm); this.grass?.update(cam, p.y - g, this, sky.dir, sky.hemi); this.far?.update(cam, p.y - g, this, sky.dir, sky.hemi); this.u.tLut.value = sky.lut.texture; if (p.y - g < 25000) this.waves.update(this.u.uTime.value, sky.w.dir, p.y - g); }
 
   // ---- Airports ----
   buildAirports() {

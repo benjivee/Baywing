@@ -1,0 +1,5 @@
+// Simpler copies for the distance keep their size and lose most of their triangles.
+import assert from 'node:assert'; import * as T from 'three'; import { Lod, shrink } from '../js/lod.js';
+const g = new T.SphereGeometry(10, 120, 80), n = g.index.count / 3, full = shrink(g), low = shrink(g, .8); assert.equal(full.index.count / 3, n); assert(full.attributes.position.count <= g.attributes.position.count); assert(low.index.count / 3 < n / 3, `${low.index.count / 3} of ${n}`); assert(Math.abs(low.boundingBox.max.y - 10) < .8 && Math.abs(low.boundingBox.min.x + 10) < .8); for (const q of [full, low]) for (const k in q.attributes) assert(q.attributes[k].array.every(Number.isFinite));
+const m = new T.InstancedMesh(g, new T.MeshBasicMaterial(), 2), L = new Lod(); L.add(m, [[0, 0, 0], [500, 0, 0]]); const t = (x, all = true) => { L.update({ x, y: 0, z: 0 }, all); return m.geometry.index.count / 3; }; assert.equal(t(10), n); assert(m.castShadow); const a = t(-400); assert(a < n); assert(!m.castShadow); assert(t(-3000) < a); assert.equal(t(510, false), n, 'the nearest copy decides');
+console.log('distance copies ok');

@@ -21,7 +21,7 @@ export class Earth extends World {
   constructor(scene, quality, map, renderer) { super(scene, quality, map, renderer); this.earth = true; this.S = 24e4; this.u.uS.value = 1; this.u.uIsle.value = 0; this.fields = new Map(); this.ends = []; this.paved = []; this.beacons = []; this.data = { size: this.S, airports: {}, runways: [], taxi: [], apron: [], ex: [], cells: [] }; this.extra = []; this.frame = 0; this.moves = 0; this.date = new Date(); this.E = { uLod: { value: 2 }, uOff: { value: new T.Vector2() }, tCoast: { value: null } }; this.t = [0, 0]; this.lightU = { uInt: { value: 1 }, uH: { value: 800 }, uFar: { value: 30000 }, uDay: { value: 1 } }; this.facade(); }
   async load(onP) {
     const step = k => onP(k); step(.05); const [air, B] = await Promise.all([DB.load(), baseMaps()]); step(.6); this.air = air; const S = this.store = storeOf(this.q); S.coast = this.coast = B.coast; this.E.tCoast.value = B.base.mask;
-    this.u.uDet.value = noiseCanvas(256, 3); this.u.tSurf.value = (World.surf ||= makeSurfaces(this.r)).texture; this.u.tLit.value = one(255, 255, 255); this.waves = new Waves(this.r, this.q.low); this.u.tWav.value = this.waves.t.texture; const white = this.white = one(20, 34, 60); white.colorSpace = T.SRGBColorSpace; const black = this.black = one(0, 0, 0); step(.75);
+    this.u.uDet.value = noiseCanvas(256, 3); this.u.tSurf.value = (World.surf ||= makeSurfaces(this.r)).texture; this.u.tLit.value = one(255, 255, 255); this.waves = new Waves(this.r, this.q.low, !this.q.ao); this.u.tWav.value = this.waves.t.texture; const white = this.white = one(20, 34, 60); white.colorSpace = T.SRGBColorSpace; const black = this.black = one(0, 0, 0); step(.75);
     this.g = new Ground(S, this.group, () => groundMat(this.u, this.E, B.base.color, black, this.q.low), { max: 16 }); this.g.base = B.base.color; this.g.onTile = (t, o) => this.dress(t, o); this.initTrees(); this.scenery = new Scenery(this); step(.85);
     this.place(43.677 * RAD, -79.63 * RAD); step(1);
   }
@@ -99,7 +99,7 @@ export class Earth extends World {
   prefetch(lat, lon) { if (offMap(lat)) return; const x = mercX(lon), y = mercY(lat); for (let z = 0; z <= 13; z++) { const n = 2 ** z, r = z > 11 ? 1 : 1; for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) this.store.height(z, floor(x * n) + i, floor(y * n) + j, 13 - z + (i || j ? 14 : 0)); } }
   // How far there is something to see: beyond the horizon, up to the top of the highest mountains
   far(cam) { const h = max(10, cam.position.y); return min(3e6, max(3e5, sqrt(2 * R0 * h) * 1.05 + 25e4)); }
-  light(cam, sky, warm) { const p = cam.position, g = max(0, this.height(p.x, p.z)); if (this.q.wide) this.wide.update(cam, sky.sun, g, warm || this.rewarm); this.rewarm = false; this.u.tLut.value = sky.lut.texture; if (p.y - g < 25000) this.waves.update(this.u.uTime.value, sky.w.dir); }
+  light(cam, sky, warm) { const p = cam.position, g = max(0, this.height(p.x, p.z)); if (this.q.wide) this.wide.update(cam, sky.sun, g, warm || this.rewarm); this.rewarm = false; this.u.tLut.value = sky.lut.texture; if (p.y - g < 25000) this.waves.update(this.u.uTime.value, sky.w.dir, p.y - g); }
   updateLights() {}
   get tiles() { return {}; }
   set tiles(v) { void v; }
