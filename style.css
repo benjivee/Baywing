@@ -203,3 +203,15 @@ em.best,em.no{white-space:nowrap;margin-left:8px;font-style:normal;font-weight:6
 #w-fix .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;align-items:baseline;width:100%;min-height:40px;margin-top:3px;padding:7px 10px;border-radius:3px;background:var(--field);text-align:left}#w-fix .row b{font-size:16px}#w-fix .row small{font:13px/1.25 Barlow,"Segoe UI",sans-serif;color:var(--dim)}#w-fix .row:hover{background:var(--hover)}.note.moved{margin:0 0 6px;color:#ffe08a}
 #allfacts .wide{grid-column:1/-1}#allfacts .wide .figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0 28px}#allfacts .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:4px 28px}#allfacts h4{margin:12px 0 2px;font-size:15px}#allfacts ul{margin:0;padding-left:16px;font-size:14px;line-height:1.4;color:var(--dim)}
 #w-golden{width:100%;margin-top:8px;min-height:38px}#w-golden[aria-pressed="true"]{outline:2px solid currentColor}
+/* Phones: room for the notch and the home bar, no text selection or magnifier under a held finger, buttons large enough for a thumb */
+:root{--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px)}
+html,body{overscroll-behavior:none}#flight,#touch,#top,#go{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#setup{padding-left:var(--sl);padding-right:var(--sr)}#pad{left:calc(14px + var(--sl));bottom:calc(18px + var(--sb))}#thr{right:calc(14px + var(--sr));bottom:calc(18px + var(--sb))}#tb{right:calc(84px + var(--sr));bottom:calc(18px + var(--sb))}#tw{right:calc(84px + var(--sr));bottom:calc(172px + var(--sb))}#tools{right:calc(10px + var(--sr))}#tbox,#gbox{left:calc(10px + var(--sl))}
+#touch button:active{background:#d5e8f5;color:#0d1621}
+/* Menus with a gamepad: the chosen thing is always outlined */
+body.pad :focus{outline:3px solid var(--focus);outline-offset:2px}body.pad input:focus+span{outline:3px solid var(--focus);outline-offset:-3px}
+@media(pointer:coarse){#tools button{min-height:44px}.esc{display:none}#tb button,#tw button{padding:0 3px;white-space:nowrap}.battle #msg{top:112px}#strip.top{left:calc(10px + var(--sl))}
+@media(max-width:620px){#tb,#tw{width:142px;right:calc(80px + var(--sr))}#strip,#strip.top{top:60px}#msg,.battle #msg{top:244px}}
+@media(max-height:480px){#strip.top{top:10px;max-width:calc(100vw - 300px - var(--sl) - var(--sr))}#strip:not(.top){left:calc(154px + var(--sl));right:calc(290px + var(--sr))}.battle #msg{top:84px}}}
+@media(pointer:coarse){#navbox{left:calc(122px + var(--sl));top:130px;width:min(250px,calc(100vw - 132px))}#navbox dl div:nth-child(n+4){display:none}
+@media(max-height:480px){#navbox{left:calc(10px + var(--sl));top:10px;width:270px}#strip.top~#navbox{left:calc(96px + var(--sl));top:66px;width:208px}#navbox small{font-size:10px}#msg{left:50%;max-width:min(280px,36vw)}}}

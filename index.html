@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Contrail flight simulator</title>
 <meta name="claude:search" content="Contrail is a 3D flight simulator and air combat game that runs in the browser. Dogfight computer pilots, bomb ships and tanks, and dodge missiles over a fictional map, the Tarrow Isles, with War Thunder style mouse aim. Fly 220 aircraft: fighters, bombers, helicopters, warbirds, airliners, private jets and rocket planes. Fly anywhere on the real Earth, and train in ten environments: countryside, winter, desert, mountains, jungle, coasts, islands, Arctic. Working cockpits, an autopilot with automatic landing, weather and time of day. Also called a plane game, flight sim or flying game.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=B612+Mono&family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
 <script src="js/cover.js"></script>
@@ -101,7 +101,7 @@
 <div id="flight" hidden>
   <div id="strip" aria-hidden="true"></div>
   <div id="msg" role="status" aria-live="polite"></div>
-  <nav id="tools"><button id="b-view">View</button><button id="b-ap">Autopilot</button><button id="b-pause">Menu (Esc)</button></nav>
+  <nav id="tools"><button id="b-view">View</button><button id="b-ap">Autopilot</button><button id="b-pause">Menu<span class="esc"> (Esc)</span></button></nav>
   <div id="navbox" hidden></div>
   <div id="tbox" hidden></div>
   <div id="gbox" hidden></div>
@@ -132,7 +132,7 @@
   <div id="touch" hidden>
     <div id="pad"><i></i></div><div id="thr"><i></i><b>Throttle</b></div>
     <div id="tw" hidden><button data-w="guns">Guns</button><button data-w="sec">Missile</button><button data-w="bomb">Bombs</button><button data-w="flare">Flares</button><button data-w="next">Target</button></div>
-    <div id="tb"><button data-k="KeyG">Gear</button><button data-k="BracketRight">Flaps +</button><button data-k="BracketLeft">Flaps −</button><button data-h="Space">Brake</button><button data-h="KeyQ">Left rudder</button><button data-h="KeyE">Right rudder</button></div>
+    <div id="tb"><button data-k="KeyG">Gear</button><button data-k="BracketRight">Flaps +</button><button data-k="BracketLeft">Flaps −</button><button data-h="Space">Brake</button><button data-h="KeyQ" aria-label="Left rudder">← Rudder</button><button data-h="KeyE" aria-label="Right rudder">Rudder →</button></div>
   </div>
 </div>
 

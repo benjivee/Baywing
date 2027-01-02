@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "test": "node test/earth.test.mjs && node test/ramp.test.mjs && node test/traffic.test.mjs && node test/compat.test.mjs && node test/route.test.mjs && node test/testflight.test.mjs && node test/loadout.test.mjs && node test/flight.test.mjs && node test/handling.test.mjs && node test/performance.test.mjs && node test/limits.test.mjs && node test/landing.test.mjs && node test/heli.test.mjs && node test/damage.test.mjs && node test/gear.test.mjs && node test/bombs.test.mjs && node test/features.test.mjs",
+    "test": "node test/earth.test.mjs && node test/ramp.test.mjs && node test/traffic.test.mjs && node test/compat.test.mjs && node test/route.test.mjs && node test/testflight.test.mjs && node test/loadout.test.mjs && node test/flight.test.mjs && node test/handling.test.mjs && node test/performance.test.mjs && node test/limits.test.mjs && node test/landing.test.mjs && node test/heli.test.mjs && node test/damage.test.mjs && node test/gear.test.mjs && node test/bombs.test.mjs && node test/features.test.mjs && node test/pad.test.mjs",
     "start": "python3 -m http.server 8000"
   },
   "devDependencies": {

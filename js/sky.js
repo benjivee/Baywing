@@ -226,6 +226,8 @@ float K=uKeepT*mix(1.,.9,smoothstep(2.,30.,length(mv*n)));gl_FragColor=vec4(up(m
     if (!cut) { const m = new T.Matrix4(), d = c.clone().sub(W.c); u.uWas.value.copy(W.now).multiply(m.makeTranslation(d.x, d.y, d.z)); if (pose) { const a = c.clone().sub(pose.p), b = W.pose.p.clone().sub(W.c); u.uWasA.value.copy(W.now).multiply(m.makeTranslation(b.x, b.y, b.z)).multiply(m.makeRotationFromQuaternion(W.pose.q.clone().multiply(pose.q.clone().invert()))).multiply(m.makeTranslation(a.x, a.y, a.z)); u.uAc.value.set(-a.x, -a.y, -a.z, F.s.size * .62 + 1); } else u.uAc.value.w = 0; }
     this.was = { now, c, pose, fw, F, shot: this.shot };
   }
+  // Lets go prepare surfaces for the picture that the scene is drawn into
+  ready(cam, go) { this.r.setRenderTarget(this.main); try { return go(); } finally { this.r.setRenderTarget(null); } }
   render(cam, target = null) {
     const steady = this.old && !target; if (steady) { const n = this.jn = (this.jn || 0) % 16 + 1, hal = b => { let f = 1, v = 0, i = n; while (i) { f /= b; v += f * (i % b); i = Math.floor(i / b); } return v - .5; }; (this.plain ||= new T.Matrix4()).copy(cam.projectionMatrix); const e = cam.projectionMatrix.elements; e[8] += hal(2) * 2 / this.main.width; e[9] += hal(3) * 2 / this.main.height; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); }
     const r = this.r, D = this.D, go = (sc, to) => { r.setRenderTarget(to); r.render(sc, cam0); }, auto = r.shadowMap.autoUpdate; r.setRenderTarget(this.main); r.setClearColor(0, 0); r.clear(); r.render(this.scene, cam); r.shadowMap.autoUpdate = false;
