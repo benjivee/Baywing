@@ -58,7 +58,7 @@ const lever = (H, th) => clamp((th - REST) / (H.thMax - REST), 0, 1);
 // What the pilot wants, worked out from the stick, the mouse or the autopilot: pitch (th), bank (ph), turn rate (r) and climb (vs).
 // Hands off, the help keeps the speed it has, or stands still when that is almost nothing.
 function want(f, c, dt, { V, live }) {
-  const s = f.s, H = s.heli, i = f.in, a = f.ap, on = f.onGround, L = s.limits, sh = Math.sin(f.hdg), ch = Math.cos(f.hdg), gu = f.vel.x * sh - f.vel.z * ch, gv = f.vel.x * ch + f.vel.z * sh, slow = 1 - smooth(9, 20, V), vh = Math.sqrt(f.mass * G / (2 * f.at.rho * H.A));
+  const s = f.s, H = s.heli, i = f.in, a = f.ap, on = f.onGround, L = s.limits, sh = Math.sin(f.hdg), ch = Math.cos(f.hdg), gu = f.vel.x * sh - f.vel.z * ch, gv = f.vel.x * ch + f.vel.z * sh, hm = f.hov && !a.on, slow = hm ? 1 - smooth(16, 26, V) : 1 - smooth(9, 20, V), vh = Math.sqrt(f.mass * G / (2 * f.at.rho * H.A));
   const down = (H.nose || 24) * DEG * (1 - f.over), turn = ph => G / Math.max(9, V) * Math.tan(ph) * smooth(5, 16, V), slip = V > 8 ? clamp(f.beta, -.4, .4) * smooth(8, 20, V) * 1.2 : 0; let key = null;
   // Keeps a forward speed by pitch. The integral learns how far the nose must hang at this speed
   const hold = (v, k = .55) => { const e = clamp(v - gu, -9, 9); c.i = clamp((c.i ?? f.theta) - e * dt * .022, -down, .2); return clamp(c.i - e * k / G, -down, .24); }, still = (x = 0) => { const e = clamp(x - gv, -4, 4); c.j = clamp((c.j || 0) + e * dt * .012, -.12, .12); return clamp(.6 * e / G + c.j, -.3, .3); };
@@ -69,20 +69,26 @@ function want(f, c, dt, { V, live }) {
     c.vs = clamp(Math.sin(f.apGamma || 0) * Math.max(s.kind === 'light' ? 22 : 40, V), -8, 10) ; if (c.vs > 0) c.vs *= 1 - f.over; c.vs = Math.max(c.vs, -Math.max(2.5, slow > .5 ? .4 * vh : 9)); return;
   }
   const aim = f.aim, pk = Math.abs(i.pitch) > .03 ? i.pitch : null, rk = Math.abs(i.roll) > .03 ? i.roll : null, yk = Math.abs(i.yaw) > .03 ? i.yaw : null;
+  // Hover mode, as in War Thunder: the stick asks for a walking speed ahead, back or to a side, and let go the helicopter stops and stays over its spot
+  let go = 0, across = 0; if (hm) {
+    const idle = pk === null && rk === null; if (!idle || on || Math.hypot(gu, gv) > 6) f.spot = null; else if (!f.spot && Math.hypot(gu, gv) < .6) f.spot = [f.pos.x, f.pos.z];
+    if (f.spot) { const dx = f.spot[0] - f.pos.x, dz = f.spot[1] - f.pos.z; go = clamp((dx * sh - dz * ch) * .25, -2, 2); across = clamp((dx * ch + dz * sh) * .25, -2, 2); } else { go = -(pk || 0) * 10; across = (rk || 0) * 7; }
+  } else f.spot = null;
   // Pitch: the nose goes to the mark, or as far as the stick says
-  if (pk !== null) { c.th = clamp(pk * .42, -down, .38); c.v0 = null; c.i = f.theta; }
+  if (hm) { c.v0 = null; c.th = hold(go); }
+  else if (pk !== null) { c.th = clamp(pk * .42, -down, .38); c.v0 = null; c.i = f.theta; }
   else if (aim && Math.abs(aim.y) < .05 && Math.abs(gu) < 7 && !on) { if (c.v0 !== 0) { c.v0 = 0; c.i = 0; } c.th = hold(0); } // a level mark at walking pace: stand still
   else if (aim) { c.th = clamp(Math.asin(clamp(aim.y, -1, 1)), -down, .45); c.v0 = null; c.i = f.theta; }
   else { if (c.v0 == null) { c.v0 = Math.abs(gu) < 5 ? 0 : gu; if (c.v0 === 0) c.i = 0; } c.th = hold(c.v0); }
   if (H.slow && V > H.vt - 5 && !(c.v0 != null && c.v0 < H.vt) && !f.eng.every(e => e.fail)) c.th = Math.max(c.th, hold(H.vt)); // some could pull themselves faster than they are allowed to go
   // Bank and turn
-  const most = L.bank * .8; c.ph = rk !== null ? rk * most : slow > 0 ? still() * slow : 0; c.r = yk !== null ? yk * (.9 * slow + .25) : 0; if (V > 9) c.r += turn(f.phi) + (yk === null ? slip : 0);
+  const most = L.bank * .8; c.ph = hm ? still(across) * slow : rk !== null ? rk * most : slow > 0 ? still() * slow : 0; c.r = yk !== null ? yk * (.9 * slow + .25) : 0; if (V > (hm ? 20 : 9)) c.r += turn(f.phi) + (yk === null ? slip : 0);
   if (aim && yk === null) { // below walking pace the tail rotor turns the nose, at speed the helicopter banks into the turn
-    const e = wrapPi(Math.atan2(aim.x, -aim.z) - f.hdg), rr = clamp(e * 1.9, -.9, .9), b = clamp(Math.atan(rr * V / G), -most, most); if (rk === null) { c.ph = b * (1 - slow) + still() * slow * (Math.abs(aim.y) < .97 ? 1 : 0); c.r = rr * slow + (1 - slow) * (turn(f.phi) + clamp(e, -.12, .12) * 1.8 + slip * .5); } else c.r = rr * slow + (1 - slow) * turn(f.phi);
+    const e = wrapPi(Math.atan2(aim.x, -aim.z) - f.hdg), rr = clamp(e * 1.9, -.9, .9), b = clamp(Math.atan(rr * V / G), -most, most); if (hm) { c.ph = b * (1 - slow) + still(across) * slow; c.r = rr * slow + (1 - slow) * (turn(f.phi) + slip * .5); } else if (rk === null) { c.ph = b * (1 - slow) + still() * slow * (Math.abs(aim.y) < .97 ? 1 : 0); c.r = rr * slow + (1 - slow) * (turn(f.phi) + clamp(e, -.12, .12) * 1.8 + slip * .5); } else c.r = rr * slow + (1 - slow) * turn(f.phi);
   }
   if (on && i.throttle < .45 && yk === null) c.r = 0;
   // Climb: the middle of the lever holds the height
-  const x = (clamp(i.throttle, 0, 1) - .5) * 2, k = Math.abs(x) < .05 ? 0 : x; c.vs = k > 0 ? k * (H.climb || 9) * (1 - f.over) : k * (slow > .5 ? Math.max(2.5, .45 * vh) : 9); if (f.ra < 12 && c.vs < 0) c.vs = Math.max(c.vs, -(.7 + f.ra * .25)); if (on && x < -.05) c.vs = -2; if (on && pk === null && c.vs <= .05) { c.th = s.gear.rest; c.i = 0; } // stands as its wheels stand
+  const x = (clamp(i.throttle, 0, 1) - .5) * 2, k = Math.abs(x) < .1 ? 0 : (x - Math.sign(x) * .1) / .9; c.vs = k > 0 ? k * (H.climb || 9) * (1 - f.over) : k * (slow > .5 ? Math.max(2.5, .45 * vh) : 9); if (f.ra < 12 && c.vs < 0) c.vs = Math.max(c.vs, -(.7 + f.ra * .25)); if (on && x < -.05) c.vs = -2; if (on && pk === null && c.vs <= .05) { c.th = s.gear.rest; c.i = 0; } // stands as its wheels stand
   // No engine: the rotor lives on the air that comes from below. The help keeps the best speed, flares near the ground and spends the rotor's speed on a soft landing
   if (live < .2 && on && f.gs < 30 && !H.skid) i.brake = Math.max(i.brake, .7);
   if (live < .2 && !on) { c.auto = true; const flare = c.fl = f.ra < 60 && (c.fl || f.ra < (gu * .6 - f.vs * .9) * (s.L > 30 ? 1.2 : 1)); if (pk === null && !aim) { c.v0 = null; c.th = f.ra < (s.L > 20 ? 8 : 6) ? .05 : flare ? clamp((gu - 3) * .035, -.02, .36) : Math.max(-.2, hold(H.vy * KT)); } c.soft = f.ra < 24; c.vs = -Math.min(14, 1 + f.ra * .5); } else c.auto = c.fl = false;

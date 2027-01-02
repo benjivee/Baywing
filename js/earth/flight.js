@@ -8,6 +8,7 @@ import { alt, spd, U } from '../units.js';
 import { ownWeather, weatherOf, climate } from '../conditions.js';
 import { goldenAt, Leg, near, mercX, mercY, RAD, place, wrap } from './geo.js';
 import { codeOf, known } from './field.js';
+import { DB } from './earth.js';
 import { farEnds } from './field.js';
 import { liveWeather } from './weather.js';
 import { Perf, cruiseOf, meanWind } from './perf.js';
@@ -85,7 +86,7 @@ export class EarthFlight {
   trace() { const R = this.route, out = []; for (const q of R.n) { if (q.d > this.guide.d) break; out.push([q.lat, q.lon]); } if (this.guide.d > 0) out.push(R.at(this.guide.d)); return out; }
 
   // Ways to begin that this aircraft can use here
-  starts(s) { return s.drop ? (s.gear.none ? ['drop'] : ['drop', 'final']) : ['takeoff', ...(s.gear.none ? [] : ['park', 'hangar']), ...(s.sea ? ['water'] : []), 'final', 'air', 'emer', 'cruise', ...(s.limits.Mmo > 1.1 ? ['fast'] : [])]; }
+  starts(s) { const a = s.heli && DB.air?.get(this.P.from); if (a?.pads && known(a).length) return ['pad', 'park', 'hangar', 'final', 'air', 'emer', 'cruise']; return s.drop ? (s.gear.none ? ['drop'] : ['drop', 'final']) : ['takeoff', ...(s.gear.none ? [] : ['park', 'hangar']), ...(s.sea ? ['water'] : []), 'final', 'air', 'emer', 'cruise', ...(s.limits.Mmo > 1.1 ? ['fast'] : [])]; }
   // In the menu: the airport of departure stands ready without its scenery
   home_() { const W = this.w, a = W.air?.get(this.P.from) || W.air?.get('CYYZ'); if (!a) return; this.on = false; this.plan(); if (W.moves !== this.home || near(W.chart.lat, W.chart.lon, a.lat, a.lon) > 1) { W.place(a.lat, a.lon); this.home = W.moves; } W.ahead([a, this.last]); const id = codeOf(a), L = W.ends.filter(e => e.ap === id); if (!L.length) { const e = W.nowhere(a); W.ends.unshift(e); W.data.airports[id] ||= { name: a.name, x: 0, z: 0, a }; L.push(e); } if (!L.some(e => e.id === this.o.prefs.runway)) this.o.prefs.runway = ''; W.map.first = (L.find(e => e.id === this.o.prefs.runway) || this.bestOf(L, a, this.o.plane)).id; W.map.name = 'Earth'; W.map.sea = null; this.clock(); }
   // The best end of a list from the scene for a take-off: long enough, into the wind, and in the direction of the route when there is little wind
@@ -105,7 +106,7 @@ export class EarthFlight {
     if (!L.length) { const e = W.nowhere(a); W.ends.unshift(e); L.push(e); } const e0 = L.find(e => e.id === o.prefs.runway) || (L.some(e => e.none) ? L[0] : this.bestOf(L, a, s)) || bestEnd(L, s, w.wind || 0, (w.dir || 0) * DEG) || L[0]; W.map.first = e0.id; this.auto = e0.id !== o.prefs.runway; if (this.auto) o.prefs.runway = '';
     // Where flights in the air begin: beside the airport, already on the way when there is somewhere to go
     this.crs0 = e0.crs; const b0 = this.stops[1], leg = b0 && new Leg(a.lat, a.lon, b0.lat, b0.lon), crs = leg?.length > 3000 ? leg.start + W.chart.north(0, 0) : e0.crs, side = [a.lat, a.lon], p = W.chart.xz(...side), q = [p[0] + sin(crs) * 3000, p[1] - cos(crs) * 3000]; W.map.air = W.map.high = [q[0], q[1], crs / DEG]; W.map.drop = [e0.x - sin(e0.crs) * 42000, e0.z + cos(e0.crs) * 42000, e0.crs / DEG]; W.map.land = this.flat(e0); W.map.range = W.map.land;
-    const ground = /^(takeoff|park|hangar|water)$/.test(start), far = start === 'final' || start === 'emer' ? 9000 : 0, at = ground ? [e0.x, e0.z] : far ? [e0.x - sin(e0.crs) * far, e0.z + cos(e0.crs) * far] : start === 'drop' ? W.map.drop : q; W.map.sea = s.sea ? this.water(e0) : null;
+    const ground = /^(takeoff|pad|park|hangar|water)$/.test(start), pad = start === 'pad' && W.padStand(f.id, s, e0), far = start === 'final' || start === 'emer' ? 9000 : 0, at = pad ? [pad.x, pad.z] : ground ? [e0.x, e0.z] : far ? [e0.x - sin(e0.crs) * far, e0.z + cos(e0.crs) * far] : start === 'drop' ? W.map.drop : q; W.map.sea = s.sea ? this.water(e0) : null;
     await this.settle(at, ground ? 12 : 700, e0.crs, go, k => say(.6 + .4 * k, 'Loading the ground around you'), ground ? 25000 : 14000); return go() ? e0 : null;
   }
   // Loads what can be seen from scene point p

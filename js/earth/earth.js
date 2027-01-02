@@ -60,6 +60,12 @@ export class Earth extends World {
   // An airport without a known runway still is a place: flights there begin in the air
   nowhere(a) { const p = this.chart.xz(a.lat, a.lon), id = codeOf(a), h = a.elev || 0; return { id: `${id} --`, ap: id, rwy: 'none', x: p[0], z: p[1], sx: p[0], sz: p[1], crs: 0, len: 0, full: 0, w: 30, elev: h, none: true, off: s => [p[0], p[1] - s], at: (t, s) => [p[0] + s, p[1] - t] }; }
   // In front of the largest hangar door that opens to paved ground
+  // The helipad for a helicopter: large enough, clear of buildings and parked aircraft, and near the chosen runway end e
+  padStand(ap, s, e) {
+    const q = this.fields.get(ap); if (q?.state !== 'on' || !q.pads?.length) return null; const R = s.size / 2, S = q.w.fields.ap[q.id]?.stands || []; let b = null;
+    for (const p of q.pads) { const [x, z] = q.out([p.x, p.z]), y = this.height(x, z) + 2.5; if (this.surface(x, z) === 'water' || [[0, 0], [R, 0], [-R, 0], [0, R], [0, -R]].some(([i, j]) => this.hit({ x: x + i, y, z: z + j })) || S.some(t => hypot(t.x - p.x, t.z - p.z) < R + (t.r || 15))) continue; const k = hypot(x - e.x, z - e.z) + (p.r < R * .6 ? 1e5 - p.r * 1e3 : 0); if (!b || k < b[0]) b = [k, x, z, p.h + q.n]; }
+    if (!b) return null; let h = b[3]; const d = wrap(e.crs - h); h += Math.round(d / (PI / 2)) * PI / 2; return { x: b[1], z: b[2], h };
+  }
   hangarStand(ap, s) { const q = this.fields.get(ap); if (q?.state !== 'on' || !q.hangars?.length) return null; let b = null; for (const g of q.hangars) { const n = g.length / 2; let cx = 0, cz = 0; for (let i = 0; i < n; i++) { cx += g[i * 2] / n; cz += g[i * 2 + 1] / n; } for (let i = 0; i < n; i++) { const j = (i + 1) % n, x0 = g[i * 2], z0 = g[i * 2 + 1], dx = g[j * 2] - x0, dz = g[j * 2 + 1] - z0, l = hypot(dx, dz); if (l < s.b * .8) continue; const mx = x0 + dx / 2, mz = z0 + dz / 2; let nx = -dz / l, nz = dx / l; if ((mx - cx) * nx + (mz - cz) * nz < 0) { nx = -nx; nz = -nz; } const d = s.L / 2 + 5, x = mx + nx * d, z = mz + nz * d; if (q.w.surface(x, z) !== 'runway' || q.w.surface(mx + nx * (d + s.L * .7), mz + nz * (d + s.L * .7)) !== 'runway') continue; const k = l - abs(l - s.b * 1.4) * .5; if (!b || k > b[0]) b = [k, x, z, Math.atan2(nx, -nz)]; } } if (!b) return null; const o = q.out([b[1], b[2]]); return { x: o[0], z: o[1], h: b[3] + q.n, r: max(s.b, s.L) / 2 }; }
   // A small map around the aircraft: height, water, airports and the route
   get span() { return this.agl > 5000 ? 160000 : 40000; }
